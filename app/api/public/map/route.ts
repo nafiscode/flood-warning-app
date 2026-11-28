@@ -1,6 +1,7 @@
 import { toGauge, withSea, type MapData } from "@/lib/map-data";
 import { toMapZones } from "@/lib/zone-layer";
 import { toSafePlace } from "@/lib/places";
+import { createPlacesCache } from "@/lib/places-cache";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { CACHE_60S, createPublicClient, unavailable } from "@/lib/supabase/public";
 
@@ -17,14 +18,33 @@ type PlaceRow = Record<string, unknown> & { point: { coordinates: [number, numbe
 const PAGE = 1000;
 const MAX_PAGES = 6;
 
+/**
+ * The places are kept in the running server for 5 minutes (they barely change), and for up to 30
+ * if the database cannot answer. See lib/places-cache.ts.
+ */
+const placesMemory = createPlacesCache<unknown[]>(5 * 60_000, 30 * 60_000);
+
 export async function GET() {
   if (!supabaseConfigured()) return unavailable();
   const supabase = createPublicClient();
   /*
-   * Every safe place, read a page at a time. One request with a large limit looked right and
-   * silently returned the first thousand: the map said "1000" when the table held 2,566.
+   * Every safe place in one call: map_places() (migration ..a10_map_places_one_call) looks each
+   * tambon's level up once. The old way - a page of 1,000 at a time, with the two computed fields
+   * worked out row by row - cost about a second a page and 10 GB of temporary files on the free
+   * database. It stays as the fallback for a database that does not have the function yet.
    */
-  const allPlaces = async () => {
+  const placesOneCall = async () => {
+    const { data, error } = await supabase.rpc("map_places");
+    if (error || !Array.isArray(data)) {
+      return { data: null, error: error ?? new Error("map_places gave no list") };
+    }
+    return { data: data as unknown[], error: null };
+  };
+  /*
+   * The fallback reads a page at a time. One request with a large limit looked right and silently
+   * returned the first thousand: the map said "1000" when the table held 2,566.
+   */
+  const placesPaged = async () => {
     const rows: unknown[] = [];
     for (let page = 0; page < MAX_PAGES; page++) {
       const { data, error } = await supabase
@@ -39,11 +59,22 @@ export async function GET() {
         .order("id")
         .range(page * PAGE, (page + 1) * PAGE - 1);
       if (error) return { data: null, error };
-      rows.push(...(data ?? []));
+      rows.push(
+        ...((data ?? []) as PlaceRow[]).map((row) => ({
+          ...row,
+          lon: row.point.coordinates[0],
+          lat: row.point.coordinates[1],
+        })),
+      );
       if ((data ?? []).length < PAGE) break;
     }
     return { data: rows, error: null };
   };
+  const allPlaces = () =>
+    placesMemory(async () => {
+      const one = await placesOneCall();
+      return one.error ? placesPaged() : one;
+    });
   const [places, reports, gauges, sea, zones] = await Promise.all([
     allPlaces(),
     supabase.rpc("report_hex_bins"),
@@ -55,9 +86,7 @@ export async function GET() {
   ]);
   if (places.error || reports.error || gauges.error) return unavailable();
   const body: MapData = {
-    places: ((places.data ?? []) as PlaceRow[]).map((row) =>
-      toSafePlace({ ...row, lon: row.point.coordinates[0], lat: row.point.coordinates[1] }),
-    ),
+    places: ((places.data ?? []) as Record<string, unknown>[]).map(toSafePlace),
     reports: ((reports.data ?? []) as Record<string, unknown>[]).map((row) => ({
       hex: row.hex as MapData["reports"][number]["hex"],
       count: Number(row.reports),
