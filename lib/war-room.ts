@@ -311,7 +311,7 @@ export function boardWindow(cases: SosCase[], now: number, hours: number): SosCa
     (c) =>
       isOpen(c) ||
       Date.parse(c.createdAt) > cutoff ||
-      (c.lastEvent === "cleared_obsolete" &&
+      ((c.lastEvent === "cleared_obsolete" || c.lastEvent === "cancelled_by_admin") &&
         c.closedAt !== null &&
         Date.parse(c.closedAt) > cutoff),
   );

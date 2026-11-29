@@ -1812,3 +1812,11 @@ Follow-up to the entry above, same day. The owner: a person outside the area mus
 - **Both ways in are on the home screen for every watched place** (an SOS button and a food-and-water button under each place, as well as the SOS button the high-alert banner already had). Before, the SOS link only appeared in that banner.
 - The place itself is what is checked: a watched place that is outside the four provinces gets the hotlines notice, with no "choose my place" (there is nothing to re-pick for a saved place).
 - Open, not changed: a repeat request from the same device while one is open merges into that case (safety rule 1's merge). That is the existing behaviour for an SOS on behalf, and is now true for food and water too, so two places asked for from one phone in a row would merge into the first case.
+
+## 2026-11-29 - An admin can cancel any open SOS no unit holds, at any age
+The owner: an admin can cancel, at any time, an SOS that is still pending, for a request from outside the service area.
+- **`admin_sos_cancel(case, reason)`** (migration `20261129120000_a6_admin_cancel_sos`) closes any open case at once, with no 72-hour wait. A reason is required. The case is closed as `dismissed` with its own history event `cancelled_by_admin` and an `audit_log` line (`cancel_sos`); nothing is deleted.
+- **A case a unit holds is refused**, as in the 72-hour clearing: a team's own work is not taken from it by this. If the owner wants admins to cancel those too, that is a separate decision.
+- **Reopen undoes either way of closing** (`admin_sos_reopen` now accepts `cancelled_by_admin` as well as `cleared_obsolete`). A sender still waiting can send again at once (safety rule 1).
+- **The war room** shows Cancel on every open case without a unit, and flags a case with no tambon ("may be outside the four provinces"), pre-filling the reason for it. Never automatic: code cancels nothing.
+- Why: a request from outside the area, which no team can reach, should not have to sit three days on the board. New th/ms/en copy awaits reviewers.

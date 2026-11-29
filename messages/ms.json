@@ -2389,7 +2389,8 @@
       "phoneLogged": "Setiap kali nombor ini dibuka, ia dicatat dalam log capaian.",
       "phoneNone": "Pengirim tidak beri nombor telefon.",
       "noHistory": "Belum ada sejarah.",
-      "directionsWarning": "Arah jalan tidak tahu jalan mana yang banjir."
+      "directionsWarning": "Arah jalan tidak tahu jalan mana yang banjir.",
+      "outsideFlag": "Tiada tambon ditemui untuk titik ini. Mungkin di luar 4 wilayah."
     },
     "capability": {
       "coordination": "Penyelarasan",
@@ -2420,7 +2421,8 @@
       "spam_dismissed": "Bendera dibuang",
       "details_added": "Butiran ditambah",
       "media_added": "Gambar atau suara ditambah",
-      "location_added": "Lokasi dikemas kini"
+      "location_added": "Lokasi dikemas kini",
+      "cancelled_by_admin": "Pentadbir membatalkan kes"
     },
     "assign": {
       "title": "Serah kepada unit mana",
@@ -2504,7 +2506,8 @@
       "spam": "Bendera sudah diberi.",
       "spamDismissed": "Bendera sudah dibuang.",
       "damSent": "Dicatat: amaran dihantar",
-      "damDismissed": "Dicatat: tiada amaran dihantar"
+      "damDismissed": "Dicatat: tiada amaran dihantar",
+      "cancelled": "Dibatalkan. Ada di bawah Ditutup dan boleh dibuka semula."
     },
     "error": {
       "notStale": "Penghantar menghubungi dalam masa 72 jam lalu, jadi kes ini tidak boleh ditutup.",
@@ -2583,6 +2586,14 @@
     "supplies": {
       "mark": "Makanan dan air",
       "open": "Permintaan makanan dan air yang masih terbuka: {count}"
+    },
+    "cancel": {
+      "action": "Batalkan kes ini",
+      "title": "Batalkan kes ini",
+      "note": "Tutup kes serta-merta, tanpa menunggu 72 jam. Guna untuk kes yang dihantar dari luar kawasan perkhidmatan atau yang tiada siapa boleh bantu. Kes kekal dalam rekod dan boleh dibuka semula. Jika ada unit yang memegangnya, kes tidak boleh dibatalkan.",
+      "why": "Sebab (wajib)",
+      "reasonOutside": "Dihantar dari luar kawasan perkhidmatan (bukan 4 wilayah)",
+      "confirm": "Batalkan kes"
     }
   },
   "impactPublic": {

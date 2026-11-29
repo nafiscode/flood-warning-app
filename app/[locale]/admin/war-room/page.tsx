@@ -17,6 +17,7 @@ import {
 import { warRoomMessages } from "@/lib/messages";
 import {
   assignCase,
+  cancelCase,
   clearStaleCase,
   judgeSpam,
   noteCase,
@@ -79,6 +80,7 @@ export default async function WarRoomPage({
   const note = id(query.note);
   const spam = id(query.spam);
   const clear = id(query.clear);
+  const cancel = id(query.cancel);
   const search = one(query.q).slice(0, 80);
   const offset = Math.max(0, Math.min(5000, Number(one(query.from)) || 0));
 
@@ -106,7 +108,9 @@ export default async function WarRoomPage({
         ? { kind: "spam", caseId: spam }
         : clear
           ? { kind: "clear", caseId: clear }
-          : null;
+          : cancel
+            ? { kind: "cancel", caseId: cancel }
+            : null;
 
   return (
     <NextIntlClientProvider messages={warRoomMessages(await getMessages())}>
@@ -132,6 +136,7 @@ export default async function WarRoomPage({
             note: noteCase.bind(null, locale),
             spam: judgeSpam.bind(null, locale),
             clear: clearStaleCase.bind(null, locale),
+            cancel: cancelCase.bind(null, locale),
             reopen: reopenCase.bind(null, locale),
           }}
           reviewDam={reviewDamNotice.bind(null, locale)}

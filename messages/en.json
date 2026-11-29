@@ -2389,7 +2389,8 @@
       "phoneLogged": "Every look at this number is written to the access log.",
       "phoneNone": "The sender gave no phone number.",
       "noHistory": "Nothing has happened yet.",
-      "directionsWarning": "Road directions don't know which roads are flooded."
+      "directionsWarning": "Road directions don't know which roads are flooded.",
+      "outsideFlag": "No tambon found for this point. It may be outside the four provinces."
     },
     "capability": {
       "coordination": "Coordination",
@@ -2420,7 +2421,8 @@
       "spam_dismissed": "Flag removed",
       "details_added": "Details added",
       "media_added": "Photo or voice added",
-      "location_added": "Location updated"
+      "location_added": "Location updated",
+      "cancelled_by_admin": "An admin cancelled it"
     },
     "assign": {
       "title": "Which unit takes it",
@@ -2504,7 +2506,8 @@
       "spam": "Flagged.",
       "spamDismissed": "Flag removed.",
       "damSent": "Recorded: the notice was sent",
-      "damDismissed": "Recorded: no notice sent"
+      "damDismissed": "Recorded: no notice sent",
+      "cancelled": "Cancelled. It is under Closed and can be reopened."
     },
     "error": {
       "notStale": "The sender was heard from in the last 72 hours, so this case can't be cleared.",
@@ -2583,6 +2586,14 @@
     "supplies": {
       "mark": "Food and water",
       "open": "Food and water requests open: {count}"
+    },
+    "cancel": {
+      "action": "Cancel this case",
+      "title": "Cancel this case",
+      "note": "Closes the case at once, with no 72-hour wait. For a request sent from outside the service area, or one nobody can act on. It stays in the record and can be reopened. A case a unit holds cannot be cancelled.",
+      "why": "Reason (required)",
+      "reasonOutside": "Sent from outside the service area (not the four provinces)",
+      "confirm": "Cancel case"
     }
   },
   "impactPublic": {

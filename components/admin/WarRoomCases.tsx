@@ -18,6 +18,7 @@ import {
   caseState,
   directionsHref,
   hasNoUnit,
+  isOpen,
   STALE_HOURS,
   triage,
   vulnerableKeys,
@@ -43,6 +44,8 @@ export type CaseActions = {
   spam: (form: FormData) => Promise<void>;
   /** Clear one case (or, with all=yes, the whole 72-hour fold) as obsolete. */
   clear: (form: FormData) => Promise<void>;
+  /** Cancel one open case at any age, with a reason. */
+  cancel: (form: FormData) => Promise<void>;
   /** Undo a clearing. */
   reopen: (form: FormData) => Promise<void>;
 };
@@ -53,7 +56,7 @@ export type CasePanels = {
   assign: { caseId: string; units: UnitOption[] } | null;
   history: { caseId: string; rows: HistoryRow[] } | null;
   /** A form that needs nothing from the server to open. */
-  form: { kind: "release" | "note" | "spam" | "clear"; caseId: string } | null;
+  form: { kind: "release" | "note" | "spam" | "clear" | "cancel"; caseId: string } | null;
 };
 
 type Shared = CasePanels & {
@@ -274,6 +277,7 @@ function CaseCard({
       {c.onBehalfNote && <p className={hint}>{c.onBehalfNote}</p>}
 
       {hasNoUnit(c) && <Flag>{t("case.noUnit")}</Flag>}
+      {isOpen(c) && c.tambon === null && c.lat != null && <Flag>{t("case.outsideFlag")}</Flag>}
       {c.suspectedSpam && <Flag>{t("case.spamFlag")}</Flag>}
       {c.possibleDuplicateOf && (
         <Flag>{t("case.possibleDuplicate", { id: shortId(c.possibleDuplicateOf) })}</Flag>
@@ -318,6 +322,13 @@ function CaseCard({
             icon={<CheckIcon size={20} />}
           />
         )}
+        {isOpen(c) && !c.unitId && (
+          <Act
+            href={link({ cancel: c.id })}
+            label={t("cancel.action")}
+            icon={<CheckIcon size={20} />}
+          />
+        )}
         {state === "stale" && (
           <Act
             href={link({ clear: c.id })}
@@ -325,14 +336,15 @@ function CaseCard({
             icon={<CheckIcon size={20} />}
           />
         )}
-        {c.status === "dismissed" && c.lastEvent === "cleared_obsolete" && (
-          <form action={actions?.reopen} className="contents">
-            <input type="hidden" name="sos" value={c.id} />
-            <button type="submit" className={actClass} disabled={!actions}>
-              {t("stale.reopen")}
-            </button>
-          </form>
-        )}
+        {c.status === "dismissed" &&
+          (c.lastEvent === "cleared_obsolete" || c.lastEvent === "cancelled_by_admin") && (
+            <form action={actions?.reopen} className="contents">
+              <input type="hidden" name="sos" value={c.id} />
+              <button type="submit" className={actClass} disabled={!actions}>
+                {t("stale.reopen")}
+              </button>
+            </form>
+          )}
         <Act href={link({ case: c.id })} label={t("case.history")} />
       </div>
 
@@ -418,6 +430,31 @@ function CaseCard({
           <input id={`note-${c.id}`} name="note" required maxLength={500} className={input} />
           <button type="submit" className={buttonPrimary} disabled={!actions}>
             {t("note.confirm")}
+          </button>
+        </form>
+      )}
+
+      {mine("cancel") && (
+        <form
+          action={actions?.cancel}
+          className="flex flex-col gap-2 border-t border-jaga-line pt-3"
+        >
+          <input type="hidden" name="sos" value={c.id} />
+          <p className="font-medium">{t("cancel.title")}</p>
+          <p className={hint}>{t("cancel.note")}</p>
+          <label className={label} htmlFor={`cancel-${c.id}`}>
+            {t("cancel.why")}
+          </label>
+          <input
+            id={`cancel-${c.id}`}
+            name="reason"
+            required
+            maxLength={500}
+            className={input}
+            defaultValue={c.tambon === null ? t("cancel.reasonOutside") : ""}
+          />
+          <button type="submit" className={buttonPrimary} disabled={!actions}>
+            {t("cancel.confirm")}
           </button>
         </form>
       )}

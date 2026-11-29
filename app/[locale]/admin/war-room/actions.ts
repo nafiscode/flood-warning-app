@@ -121,6 +121,22 @@ export async function clearStaleCase(locale: string, form: FormData) {
   back(locale, { done: "cleared" });
 }
 
+/**
+ * Cancel an open case at any age (owner, 29 Nov 2026), for a request from outside the service
+ * area or one nobody can act on. The database needs a reason and refuses a case a unit holds or
+ * one already closed. The case is closed, never deleted, and can be reopened.
+ */
+export async function cancelCase(locale: string, form: FormData) {
+  const sos = field(form, "sos");
+  const reason = field(form, "reason");
+  if (!UUID.test(sos)) back(locale, { error: "save" });
+  if (reason === "") back(locale, { error: "reason", cancel: sos });
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_sos_cancel", { p_sos_id: sos, p_reason: reason });
+  if (error) back(locale, { error: why(error), cancel: sos });
+  back(locale, { done: "cancelled" });
+}
+
 /** Undo a clearing: the case comes back to the board (it will sit in the fold again until heard). */
 export async function reopenCase(locale: string, form: FormData) {
   const sos = field(form, "sos");

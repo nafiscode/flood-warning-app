@@ -165,6 +165,12 @@ describe("which cases a wide read keeps on the board", () => {
           createdAt: ago(300 * 60),
           lastEvent: "cleared_obsolete",
         }),
+        a("cancelled-now", {
+          status: "dismissed",
+          closedAt: ago(30),
+          createdAt: ago(300 * 60),
+          lastEvent: "cancelled_by_admin",
+        }),
         a("cleared-long-ago", {
           status: "dismissed",
           closedAt: ago(100 * 60),
@@ -175,7 +181,7 @@ describe("which cases a wide read keeps on the board", () => {
       NOW,
       72,
     ).map((c) => c.id);
-    expect(kept).toEqual(["open-old", "closed-recent", "cleared-now"]);
+    expect(kept).toEqual(["open-old", "closed-recent", "cleared-now", "cancelled-now"]);
   });
 });
 
