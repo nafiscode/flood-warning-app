@@ -11,6 +11,8 @@ import { enqueue } from "@/lib/queue";
 import { DEPTHS, ROAD_ACCESS, TRENDS } from "@/lib/sos";
 import { REPORT_BUCKET, uploadMedia } from "@/lib/upload";
 import { useLocation, useQueue } from "@/lib/use-sending";
+import { OutsideArea } from "@/components/sos/OutsideArea";
+import { isOutsideServiceArea } from "@/lib/service-area";
 import {
   buttonPrimary,
   buttonSecondary,
@@ -48,12 +50,17 @@ export function ReportForm() {
   useQueue();
 
   const point = pin ?? gps.point;
+  // Clearly outside the four provinces (owner, 29 Nov 2026): a report there reaches nobody and
+  // would sit on no tambon, so the send button gives way to the hotlines. A place the person
+  // pinned themselves is exact; only the phone's own fix carries an accuracy.
+  const outside = isOutsideServiceArea(point, pin ? null : gps.accuracy);
 
   async function send() {
     if (!point) {
       setShowMap(true);
       return;
     }
+    if (outside) return;
     setState("sending");
     setMediaFailed(0);
     const body = {
@@ -244,16 +251,20 @@ export function ReportForm() {
 
       {state === "rate" && <p className={errorNotice}>{t("rateLimited")}</p>}
       {state === "failed" && <p className={errorNotice}>{t("failed")}</p>}
-      <button
-        type="button"
-        onClick={() => void send()}
-        disabled={state === "sending"}
-        data-report-send="true"
-        className={buttonPrimary}
-      >
-        <SendIcon size={22} />
-        {state === "sending" ? t("sending") : t("send")}
-      </button>
+      {outside ? (
+        <OutsideArea kind="report" onChoose={() => setShowMap(true)} />
+      ) : (
+        <button
+          type="button"
+          onClick={() => void send()}
+          disabled={state === "sending"}
+          data-report-send="true"
+          className={buttonPrimary}
+        >
+          <SendIcon size={22} />
+          {state === "sending" ? t("sending") : t("send")}
+        </button>
+      )}
       {/* What this person already reported, and the button that says the water has gone. */}
       <MyReports always />
     </section>

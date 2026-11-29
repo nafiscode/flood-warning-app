@@ -3,6 +3,8 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CallNow } from "@/components/CallNow";
+import { OutsideArea } from "@/components/sos/OutsideArea";
+import { isOutsideServiceArea } from "@/lib/service-area";
 import { AreaChooser } from "@/components/home/AreaChooser";
 import {
   HouseIcon,
@@ -82,7 +84,12 @@ export function SendSupplies() {
     () => (cases ?? []).find((c) => OPEN_STATUSES.includes(c.status)) ?? null,
     [cases],
   );
-  const point = useMemo(() => gps.point ?? pin, [gps.point, pin]);
+  // A place the person picked wins over the phone's fix: it is how someone whose fix is wrong
+  // (or outside the area) says where they really are.
+  const point = useMemo(() => pin ?? gps.point, [gps.point, pin]);
+  // Clearly outside the four provinces (owner, 29 Nov 2026): the send button gives way to 1784 and
+  // 1669. Only a known place can be outside; no fix at all leaves the button where it was.
+  const outside = isOutsideServiceArea(point, pin ? null : gps.accuracy);
 
   // The queue got it through: the case is now on the phone, so follow it.
   useEffect(() => {
@@ -97,6 +104,7 @@ export function SendSupplies() {
       setShowMap(true);
       return;
     }
+    if (outside) return;
     sent.current = true;
     setPhase("sending");
     const count = Number(people);
@@ -157,6 +165,7 @@ export function SendSupplies() {
     people,
     cases,
     router,
+    outside,
   ]);
 
   const toSos = (
@@ -336,9 +345,9 @@ export function SendSupplies() {
             : t("location.failed")}
       </p>
 
-      {!point && (
+      {(!point || outside) && (
         <div className="flex flex-col gap-3" data-supplies-nolocation="true">
-          <p className={notice}>{t("location.needed")}</p>
+          {!point && <p className={notice}>{t("location.needed")}</p>}
           <button
             type="button"
             onClick={gps.locate}
@@ -378,17 +387,23 @@ export function SendSupplies() {
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={() => void send()}
-        disabled={phase === "sending"}
-        data-supplies-send="true"
-        className={`${buttonPrimary} min-h-16 gap-3 text-h3 font-bold`}
-      >
-        <ParcelIcon size={28} />
-        {phase === "sending" ? t("supplies.sending") : t("supplies.send")}
-      </button>
-      <p className={hint}>{t("supplies.scope")}</p>
+      {outside ? (
+        <OutsideArea kind="supplies" onChoose={() => setShowMap(true)} />
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={() => void send()}
+            disabled={phase === "sending"}
+            data-supplies-send="true"
+            className={`${buttonPrimary} min-h-16 gap-3 text-h3 font-bold`}
+          >
+            <ParcelIcon size={28} />
+            {phase === "sending" ? t("supplies.sending") : t("supplies.send")}
+          </button>
+          <p className={hint}>{t("supplies.scope")}</p>
+        </>
+      )}
 
       <CallNow />
     </section>

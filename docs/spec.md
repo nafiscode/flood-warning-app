@@ -205,6 +205,7 @@ This is the main page, served on MapLibre with the OpenFreeMap basemap.
 **Sending:**
 - SOS button → one confirmation screen → sent. That is two taps at most from home.
 - Location is sent immediately, and is required: GPS, or a pin or a typed place when GPS fails.
+- **Outside the four provinces there is no send button** (owner, 29 Nov 2026), here and on the food-and-water request and the flood report: the screen says Jaga cannot take it from that place, shows 1784 and 1669, and offers "I'm in one of the four provinces: choose my place". The place must be more than 10 km past the provinces' outline plus the fix's own accuracy; no fix is never outside, and a place the person picks wins over the phone's fix. The server still accepts everything it is sent.
 - **The phone number is asked for before sending** (owner, 27 Nov 2026: nine requests in five days arrived with none, so no team could call back). The confirmation screen shows the phone field with the hint "Without a number, rescuers can't call you." and, under it, a tick "I can't give a number (no phone, or I can't be called back)". Send is held back, with the reason in words, until there is a number or the tick. The tick is the one way out, so no request is ever refused for want of a number (safety rule 1). The server accepts a request without a number exactly as before: only this screen asks.
 
 **Optional details** (after sending, not before):

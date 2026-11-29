@@ -3,6 +3,8 @@
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CallNow } from "@/components/CallNow";
+import { OutsideArea } from "@/components/sos/OutsideArea";
+import { isOutsideServiceArea } from "@/lib/service-area";
 import { AreaChooser } from "@/components/home/AreaChooser";
 import {
   HouseIcon,
@@ -100,10 +102,15 @@ export function SendSOS({ projectLine, place }: Props) {
   );
 
   // The place's own point for an SOS on someone's behalf; otherwise GPS, a pin, or a chosen area.
+  // A place the person picked wins over the phone's fix: it is how someone whose fix is wrong
+  // (or outside the area) says where they really are.
   const point = useMemo(
-    () => (place ? { lat: place.lat, lon: place.lon } : (gps.point ?? pin)),
+    () => (place ? { lat: place.lat, lon: place.lon } : (pin ?? gps.point)),
     [place, gps.point, pin],
   );
+  // Clearly outside the four provinces (owner, 29 Nov 2026): the send button gives way to 1784 and
+  // 1669. Only a known place can be outside; no fix at all leaves the button where it was.
+  const outside = isOutsideServiceArea(point, place || pin ? null : gps.accuracy);
 
   // The queue got it through: the case is now on the phone, so follow it.
   useEffect(() => {
@@ -118,6 +125,7 @@ export function SendSOS({ projectLine, place }: Props) {
       setShowMap(true);
       return;
     }
+    if (outside) return;
     // A number rescuers can call, or the tick saying there is none. Typed but not a number at all
     // counts as missing: the person is told, and the tick is right there under it.
     if (!phoneOk) {
@@ -183,6 +191,7 @@ export function SendSOS({ projectLine, place }: Props) {
     battery,
     cases,
     router,
+    outside,
   ]);
 
   const smsHref =
@@ -257,16 +266,22 @@ export function SendSOS({ projectLine, place }: Props) {
       )}
 
       {/* The send button comes first: on a small screen it must be reachable without scrolling. */}
-      <button
-        type="button"
-        onClick={() => void send()}
-        disabled={phase === "sending"}
-        data-sos-send="true"
-        className="flex min-h-20 w-full items-center justify-center gap-3 rounded-2xl bg-sos px-6 py-3 text-sos-fg shadow-md active:translate-y-px disabled:opacity-70"
-      >
-        <LifebuoyIcon size={36} />
-        <span className="text-h2 font-bold">{phase === "sending" ? t("sending") : t("send")}</span>
-      </button>
+      {outside ? (
+        <OutsideArea kind="sos" onChoose={place ? undefined : () => setShowMap(true)} />
+      ) : (
+        <button
+          type="button"
+          onClick={() => void send()}
+          disabled={phase === "sending"}
+          data-sos-send="true"
+          className="flex min-h-20 w-full items-center justify-center gap-3 rounded-2xl bg-sos px-6 py-3 text-sos-fg shadow-md active:translate-y-px disabled:opacity-70"
+        >
+          <LifebuoyIcon size={36} />
+          <span className="text-h2 font-bold">
+            {phase === "sending" ? t("sending") : t("send")}
+          </span>
+        </button>
+      )}
 
       <p role="status" className={hint} data-sos-location={gps.state}>
         {place
@@ -278,9 +293,9 @@ export function SendSOS({ projectLine, place }: Props) {
               : t("location.failed")}
       </p>
 
-      {!place && !point && (
+      {!place && (!point || outside) && (
         <div className="flex flex-col gap-3" data-sos-nolocation="true">
-          <p className={notice}>{t("location.needed")}</p>
+          {!point && <p className={notice}>{t("location.needed")}</p>}
           <button
             type="button"
             onClick={gps.locate}

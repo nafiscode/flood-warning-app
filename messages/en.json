@@ -551,6 +551,19 @@
         "urgent": "If things get worse, don't wait: press the rescue button below, or call."
       },
       "soonBody": "Asking for food and water through Jaga opens on 25 October 2026. Until then nobody receives requests from this app. If you are in danger, call straight away."
+    },
+    "outside": {
+      "body": "Jaga serves only Pattani, Yala, Narathiwat and Songkhla. In an emergency call 1784 or 1669 now. If this place is wrong and you are in one of those four provinces, choose where you are yourself.",
+      "choose": "I'm in one of the four provinces: choose my place",
+      "sos": {
+        "title": "Jaga can't send a request for help from this place"
+      },
+      "supplies": {
+        "title": "Jaga can't take a request for food and water from this place"
+      },
+      "report": {
+        "title": "Jaga can't take a flood report from this place"
+      }
     }
   },
   "hotlines": {
