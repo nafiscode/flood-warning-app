@@ -1804,3 +1804,11 @@ The owner saw that someone outside the service area could press SOS. They could:
 - **What it is not:** the server still accepts every request it is sent (rule 1), so a script or a request queued before this change still lands, without a tambon, where the admins see it. The home screen's SOS button still opens the SOS page: the home screen does not ask for a location, so the check happens on the page that does.
 - **Rule 1 changes:** CLAUDE.md rule 1 now says a person clearly outside the four provinces is shown the hotlines instead of a send button. Reason: a request from Bangkok reaches no team Jaga knows, and the person is better served calling 1784 or 1669 at once.
 - The new Thai, Malay and English lines (`sos.outside.*`) await the reviewers.
+
+## 2026-11-29 - Outside the four provinces, a person can still send SOS and ask for food and water for a place they watch inside them
+Follow-up to the entry above, same day. The owner: a person outside the area must still be able to send an SOS and ask for food and water **for their watched places, not their own position**.
+- **SOS for a watched place already worked this way** (`/sos?place=<id>`): it is sent from the place's own point and the phone's position is never read, so a Bangkok GPS fix does not matter. A test now pins it.
+- **Food and water had no watched-place version.** `/supplies?place=<id>` now does the same: sent from the place's point, `onBehalf` with the place's label as the note, the phone's position never asked for, a field for the number of the person there. No migration: `submit_sos()` already takes an on-behalf request of either kind.
+- **Both ways in are on the home screen for every watched place** (an SOS button and a food-and-water button under each place, as well as the SOS button the high-alert banner already had). Before, the SOS link only appeared in that banner.
+- The place itself is what is checked: a watched place that is outside the four provinces gets the hotlines notice, with no "choose my place" (there is nothing to re-pick for a saved place).
+- Open, not changed: a repeat request from the same device while one is open merges into that case (safety rule 1's merge). That is the existing behaviour for an SOS on behalf, and is now true for food and water too, so two places asked for from one phone in a row would merge into the first case.

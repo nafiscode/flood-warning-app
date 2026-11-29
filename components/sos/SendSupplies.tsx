@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CallNow } from "@/components/CallNow";
 import { OutsideArea } from "@/components/sos/OutsideArea";
 import { isOutsideServiceArea } from "@/lib/service-area";
+import type { WatchedPlace } from "@/lib/watched-place";
 import { AreaChooser } from "@/components/home/AreaChooser";
 import {
   HouseIcon,
@@ -59,7 +60,7 @@ type Phase = "ready" | "sending" | "queued" | "failed";
  * location is required. The way to a real SOS is at the top of the screen, never further than one
  * tap, for anyone who opened this page while in danger.
  */
-export function SendSupplies() {
+export function SendSupplies({ place = null }: { place?: WatchedPlace | null }) {
   const t = useTranslations("sos");
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("ready");
@@ -75,7 +76,10 @@ export function SendSupplies() {
   const [before, setBefore] = useState<string[] | null>(null);
   const cases = useStored<RememberedCase[]>("sos.cases");
   const live = useOnPhone();
-  const gps = useLocation();
+  // A request for a watched place is sent from that place's own point, so the phone is not asked
+  // where it is (spec 4.9).
+  const gps = useLocation({ start: !place });
+  const [sitePhone, setSitePhone] = useState("");
   const battery = useBattery();
   const queue = useQueue({ poll: phase === "queued" });
   const sent = useRef(false);
@@ -86,10 +90,13 @@ export function SendSupplies() {
   );
   // A place the person picked wins over the phone's fix: it is how someone whose fix is wrong
   // (or outside the area) says where they really are.
-  const point = useMemo(() => pin ?? gps.point, [gps.point, pin]);
+  const point = useMemo(
+    () => (place ? { lat: place.lat, lon: place.lon } : (pin ?? gps.point)),
+    [place, gps.point, pin],
+  );
   // Clearly outside the four provinces (owner, 29 Nov 2026): the send button gives way to 1784 and
   // 1669. Only a known place can be outside; no fix at all leaves the button where it was.
-  const outside = isOutsideServiceArea(point, pin ? null : gps.accuracy);
+  const outside = isOutsideServiceArea(point, place || pin ? null : gps.accuracy);
 
   // The queue got it through: the case is now on the phone, so follow it.
   useEffect(() => {
@@ -111,7 +118,7 @@ export function SendSupplies() {
     const body: SendSos = {
       lat: point.lat,
       lon: point.lon,
-      accuracy: gps.accuracy,
+      accuracy: place ? null : gps.accuracy,
       locationText: locationText.trim() || null,
       deviceId: deviceId(),
       // This phone's own open case, if any: a repeat then updates it (submit_sos).
@@ -124,6 +131,10 @@ export function SendSupplies() {
       needsNote: needsNote.trim() || null,
       suppliesLeft: left,
       peopleCount: Number.isFinite(count) && count >= 1 ? Math.round(count) : null,
+      // For someone at a watched place: the request says so, and the number to reach them there.
+      onBehalf: !!place,
+      onBehalfNote: place ? place.label : null,
+      onSitePhone: place ? normalizePhone(sitePhone) : null,
     };
     try {
       const response = await fetch("/api/sos", {
@@ -155,6 +166,8 @@ export function SendSupplies() {
     }
   }, [
     point,
+    place,
+    sitePhone,
     gps.accuracy,
     locationText,
     phone,
@@ -225,7 +238,7 @@ export function SendSupplies() {
       </Link>
       <h1 className="flex items-center gap-2 text-h3 font-bold text-jaga-ink">
         <ParcelIcon size={28} />
-        {t("supplies.title")}
+        {place ? t("supplies.forPlace.title", { place: place.label }) : t("supplies.title")}
       </h1>
       <p>{t("supplies.intro")}</p>
       {toSos}
@@ -312,7 +325,7 @@ export function SendSupplies() {
 
       <div className={card}>
         <label className="flex flex-col gap-2">
-          <span className={label}>{t("phoneLabel")}</span>
+          <span className={label}>{place ? t("forPlace.yourPhone") : t("phoneLabel")}</span>
           <input
             type="tel"
             inputMode="tel"
@@ -324,6 +337,18 @@ export function SendSupplies() {
           />
           <span className="font-medium text-jaga-ink">{t("phoneHint")}</span>
         </label>
+        {place && (
+          <label className="flex flex-col gap-2">
+            <span className={label}>{t("forPlace.sitePhone")}</span>
+            <input
+              type="tel"
+              inputMode="tel"
+              value={sitePhone}
+              onChange={(event) => setSitePhone(event.target.value)}
+              className={input}
+            />
+          </label>
+        )}
         <label className="flex flex-col gap-2">
           <span className={label}>{t("location.textLabel")}</span>
           <input
@@ -338,14 +363,16 @@ export function SendSupplies() {
       </div>
 
       <p role="status" className={hint} data-supplies-location={gps.state}>
-        {gps.state === "locating"
-          ? t("location.locating")
-          : point
-            ? t("location.found", { meters: Math.round(gps.accuracy ?? 0) })
-            : t("location.failed")}
+        {place
+          ? t("forPlace.locationHint")
+          : gps.state === "locating"
+            ? t("location.locating")
+            : point
+              ? t("location.found", { meters: Math.round(gps.accuracy ?? 0) })
+              : t("location.failed")}
       </p>
 
-      {(!point || outside) && (
+      {!place && (!point || outside) && (
         <div className="flex flex-col gap-3" data-supplies-nolocation="true">
           {!point && <p className={notice}>{t("location.needed")}</p>}
           <button
@@ -388,7 +415,7 @@ export function SendSupplies() {
       )}
 
       {outside ? (
-        <OutsideArea kind="supplies" onChoose={() => setShowMap(true)} />
+        <OutsideArea kind="supplies" onChoose={place ? undefined : () => setShowMap(true)} />
       ) : (
         <>
           <button

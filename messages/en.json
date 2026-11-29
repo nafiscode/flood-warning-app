@@ -142,7 +142,8 @@
       "unknown": "Status not known yet",
       "manage": "Manage the places I watch",
       "addFirst": "Add a place you watch, such as Mum's house",
-      "details": "See the alert details"
+      "details": "See the alert details",
+      "suppliesFor": "Food and water for {label}"
     },
     "mapLink": "Open the Risk & Live Map",
     "projectLine": "Jaga help line",
@@ -550,7 +551,10 @@
         "accepted": "A team will bring your supplies",
         "urgent": "If things get worse, don't wait: press the rescue button below, or call."
       },
-      "soonBody": "Asking for food and water through Jaga opens on 25 October 2026. Until then nobody receives requests from this app. If you are in danger, call straight away."
+      "soonBody": "Asking for food and water through Jaga opens on 25 October 2026. Until then nobody receives requests from this app. If you are in danger, call straight away.",
+      "forPlace": {
+        "title": "Ask for food and water for someone at {place}"
+      }
     },
     "outside": {
       "body": "Jaga serves only Pattani, Yala, Narathiwat and Songkhla. In an emergency call 1784 or 1669 now. If this place is wrong and you are in one of those four provinces, choose where you are yourself.",

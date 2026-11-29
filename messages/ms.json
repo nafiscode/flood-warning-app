@@ -142,7 +142,8 @@
       "unknown": "Status belum diketahui",
       "manage": "Urus tempat yang saya jaga",
       "addFirst": "Tambah tempat yang anda jaga, contohnya rumah mak",
-      "details": "Lihat butiran amaran"
+      "details": "Lihat butiran amaran",
+      "suppliesFor": "Minta makanan dan air untuk {label}"
     },
     "mapLink": "Buka Peta Risiko & Semasa",
     "projectLine": "Talian bantuan Jaga",
@@ -550,7 +551,10 @@
         "accepted": "Ada pasukan sudah setuju membawa bekalan kepada anda",
         "urgent": "Jika keadaan bertambah buruk, jangan tunggu: tekan butang menyelamat di bawah, atau telefon."
       },
-      "soonBody": "Permintaan makanan dan air melalui Jaga akan dibuka pada 25 Oktober 2026. Sebelum itu tiada sesiapa menerima permintaan daripada aplikasi ini. Jika dalam bahaya, telefon segera."
+      "soonBody": "Permintaan makanan dan air melalui Jaga akan dibuka pada 25 Oktober 2026. Sebelum itu tiada sesiapa menerima permintaan daripada aplikasi ini. Jika dalam bahaya, telefon segera.",
+      "forPlace": {
+        "title": "Minta makanan dan air untuk seseorang di {place}"
+      }
     },
     "outside": {
       "body": "Jaga hanya melayani Pattani, Yala, Narathiwat dan Songkhla. Dalam kecemasan, hubungi 1784 atau 1669 sekarang. Jika tempat ini salah dan anda berada di salah satu empat wilayah ini, pilih sendiri tempat anda.",

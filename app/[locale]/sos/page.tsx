@@ -7,7 +7,7 @@ import { getPathname } from "@/i18n/navigation";
 import { sosSendingEnabled } from "@/lib/features";
 import { projectLine } from "@/lib/hotlines";
 import { sosMessages } from "@/lib/messages";
-import { createClient } from "@/lib/supabase/server";
+import { readWatchedPlace } from "@/lib/watched-place";
 import { alternates } from "@/lib/seo";
 
 /**
@@ -23,8 +23,6 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/sos">): 
   const t = await getTranslations({ locale, namespace: "sos" });
   return { title: t("label"), alternates: alternates(locale, "/sos") };
 }
-
-type Place = { id: string; label: string; lat: number; lon: number };
 
 /**
  * The SOS confirmation screen (spec 4.6): one screen between the home screen's button and a sent
@@ -50,33 +48,10 @@ export default async function SosPage({ params, searchParams }: PageProps<"/[loc
   }
 
   const { place: placeId } = await searchParams;
-  const place = typeof placeId === "string" ? await watchedPlace(placeId) : null;
+  const place = await readWatchedPlace(placeId);
   return (
     <NextIntlClientProvider messages={sosMessages(await getMessages())}>
       <SendSOS projectLine={projectLine()} place={place} />
     </NextIntlClientProvider>
   );
-}
-
-/** The watched place this SOS is for, read with the person's own session (their rows only). */
-async function watchedPlace(id: string): Promise<Place | null> {
-  try {
-    const supabase = await createClient();
-    const { data } = await supabase
-      .from("saved_places")
-      .select("id, label, point")
-      .eq("id", id)
-      .maybeSingle();
-    const point = data?.point as { coordinates: [number, number] } | null;
-    if (!data || !point) return null;
-    return {
-      id: data.id as string,
-      label: data.label as string,
-      lat: point.coordinates[1],
-      lon: point.coordinates[0],
-    };
-  } catch {
-    // Not signed in, or the database can't be reached: send a plain SOS instead of failing.
-    return null;
-  }
 }

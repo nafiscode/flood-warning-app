@@ -1,7 +1,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { AlertBadge } from "@/components/alerts/AlertBadge";
 import { AlertStatus } from "@/components/alerts/AlertStatus";
-import { LifebuoyIcon, PhoneIcon } from "@/components/icons";
+import { LifebuoyIcon, ParcelIcon, PhoneIcon } from "@/components/icons";
 import { Link } from "@/i18n/navigation";
 import { areaName, tambonName } from "@/lib/area";
 import type { WatchedPlace } from "@/lib/me";
@@ -19,6 +19,45 @@ function CallButton({ place }: { place: WatchedPlace }) {
       <PhoneIcon size={22} />
       {t("call", { name: place.contactName ?? place.label })}
     </a>
+  );
+}
+
+/**
+ * Ask for food and water for someone at this place (spec 4.10, 4.9). Sent from the place's own
+ * point, so it works from anywhere - including from outside the four provinces, for a place inside
+ * them (owner, 29 Nov 2026).
+ */
+function SuppliesForPlace({ place }: { place: WatchedPlace }) {
+  const t = useTranslations("home.watched");
+  return (
+    <Link
+      href={{ pathname: "/supplies", query: { place: place.id } }}
+      prefetch={false}
+      data-supplies-for={place.id}
+      className={`${buttonSecondary} gap-2`}
+    >
+      <ParcelIcon size={22} />
+      {t("suppliesFor", { label: place.label })}
+    </Link>
+  );
+}
+
+/** SOS and food-and-water for this place, from the place's own point and not the person's. */
+function SosLinks({ place }: { place: WatchedPlace }) {
+  const t = useTranslations("home.watched");
+  return (
+    <>
+      <Link
+        href={{ pathname: "/sos", query: { place: place.id } }}
+        prefetch={false}
+        data-sos-for={place.id}
+        className="inline-flex min-h-tap w-full items-center justify-center gap-2 rounded-xl bg-sos px-5 py-2 text-center font-bold text-sos-fg active:translate-y-px"
+      >
+        <LifebuoyIcon size={24} />
+        {t("sosFor", { label: place.label })}
+      </Link>
+      <SuppliesForPlace place={place} />
+    </>
   );
 }
 
@@ -103,6 +142,7 @@ export function WorseBanner({ item, now }: { item: WatchedStatus; now: number })
         <LifebuoyIcon size={24} />
         {t("sosFor", { label: place.label })}
       </Link>
+      <SuppliesForPlace place={place} />
     </section>
   );
 }
@@ -129,6 +169,7 @@ export function WatchedPlaces({ items, now }: { items: WatchedStatus[]; now: num
             <PlaceStatus status={item.status} now={now} />
             <PlaceAlert place={item.place} status={item.status} />
             <CallButton place={item.place} />
+            <SosLinks place={item.place} />
           </li>
         ))}
       </ul>
