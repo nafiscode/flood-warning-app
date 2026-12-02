@@ -1,5 +1,8 @@
 import type { Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
 
+import { tilesBase } from "./hazard-layer";
+import { type IntroClouds, startIntroClouds } from "./intro-clouds";
+
 /** The four covered provinces, with a little margin: [west, south, east, north]. */
 export const SERVICE_BOUNDS: [number, number, number, number] = [99.95, 5.55, 102.25, 8.0];
 
@@ -557,6 +560,14 @@ export async function createServiceAreaMap(
   // The worker is served from public/vendor (scripts/vendor-maplibre.mjs), not from the bundle.
   maplibre.setWorkerUrl(`/vendor/maplibre/${maplibre.getVersion()}/maplibre-gl-worker.mjs`);
   await registerPmtiles(maplibre);
+  // The opening flight starts from a hidden map, so the real extent never shows first.
+  if (introWanted()) {
+    container.setAttribute("data-map-intro", "wait");
+    window.setTimeout(() => {
+      if (container.getAttribute("data-map-intro") === "wait")
+        container.removeAttribute("data-map-intro");
+    }, 12000);
+  }
   const map = new maplibre.Map({
     container,
     style: startStyle(mapIsDark()),
@@ -617,6 +628,354 @@ export async function createServiceAreaMap(
   // A failed basemap or tile must not break the picker: the outlines are enough to choose on.
   map.on("error", () => {});
   return map;
+}
+
+/**
+ * The opening shot (the owner, 25 Oct 2026): the map starts as the whole Earth seen from space
+ * and glides down to the four provinces. By day the globe is NASA's Blue Marble picture of the
+ * Earth, seamless, in a halo of atmosphere; after dark it is the Earth at night, city lights on black (NASA
+ * GIBS, free, no key; the same day/night as the rest of the map, nightNow). The picture fades out
+ * as the flight nears the provinces, leaving Jaga's ordinary map. It is only decoration and never
+ * stands in anyone's way: the map answers touch from the first frame, the first touch, scroll or
+ * key stops the flight where it is, and it is skipped when the visitor asks for less motion or has
+ * Data Saver on. Once per browser tab, so a second visit to the map is not slowed down by it.
+ */
+const INTRO_KEY = "jaga.map.intro";
+const INTRO_MS = 7500;
+/*
+ * The camera work (the owner, 2 Dec 2026: "more epic ... cinematic"). The Earth starts turned a
+ * little, and the camera tilts forward as it dives, so the land comes up at an angle like a plane
+ * on its way in; through the cloud deck (lib/intro-clouds.ts); then it levels out and looks
+ * straight down at the four provinces, the way the map is always used.
+ */
+const INTRO_BEARING = -28;
+const INTRO_PITCH = 42;
+const INTRO_SETTLE_MS = 1800;
+/** The cloud deck, in zoom levels below the final view. */
+const INTRO_CLOUDS: [number, number] = [3.7, 1.5];
+const INTRO_SOURCE = "jaga-intro-earth";
+const INTRO_LAYER = "jaga-intro-earth";
+const GIBS = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best";
+/*
+ * A single crisp, cloud-free picture of the service area and its surroundings, prepared once and
+ * served from the app (public/intro/region.jpg, EOX Sentinel-2 cloudless, the same free mosaic the
+ * satellite basemap can fall back to). The global imagery is coarse, so without this the descent
+ * blurred as it closed in before the real tiles had loaded (the owner, 27 Oct 2026). It fades in as
+ * the flight nears the provinces and hands over to the live map at the end. Its corners are the
+ * lon/lat box it was cut to, clockwise from the top-left.
+ */
+const INTRO_REGION_SOURCE = "jaga-intro-region";
+const INTRO_REGION_LAYER = "jaga-intro-region";
+/*
+ * Served from the public tile bucket on R2, not from the app (the owner, 2 Dec 2026): a picture
+ * the app served cost Vercel bandwidth on every new tab. Keys are write-once, so a new picture
+ * gets a new dated folder (scripts/gen-intro-region.mjs prints the r2sync commands). With no tile
+ * bucket the flight plays without it, over the coarser globe imagery.
+ */
+export const INTRO_REGION_VERSION = "2026-12-02";
+export function introRegionUrl(night: boolean, base = tilesBase()): string | null {
+  if (!base) return null;
+  return `${base}/assets/intro/${INTRO_REGION_VERSION}/${night ? "region-night" : "region"}.webp`;
+}
+const INTRO_REGION_BOX: [[number, number], [number, number], [number, number], [number, number]] = [
+  [98, 10],
+  [104.5, 10],
+  [104.5, 4],
+  [98, 4],
+];
+
+/** Few, coarse tiles: the descent never waits on the network, and the picture is gone before it blurs. */
+function introTiles(night: boolean): { tiles: string[]; maxzoom: number; attribution: string } {
+  if (night) {
+    return {
+      tiles: [
+        `${GIBS}/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png`,
+      ],
+      maxzoom: 5,
+      attribution: "Night lights: NASA Earth Observatory / NOAA / GIBS",
+    };
+  }
+  // Blue Marble: one seamless picture of the whole Earth, no scan strips or gaps.
+  return {
+    tiles: [
+      `${GIBS}/BlueMarble_NextGeneration/default/2004-08-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg`,
+    ],
+    maxzoom: 5,
+    attribution: "Earth: NASA Earth Observatory / Blue Marble / GIBS",
+  };
+}
+
+/** Whether this visit gets the opening flight: not with reduced motion or Data Saver, once a tab. */
+export function introWanted(): boolean {
+  try {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
+    const link = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (link?.saveData) return false;
+    return !sessionStorage.getItem(INTRO_KEY);
+  } catch {
+    return false;
+  }
+}
+
+export function playIntro(map: MapLibreMap): void {
+  const container = map.getContainer();
+  if (!introWanted()) {
+    container.removeAttribute("data-map-intro");
+    return;
+  }
+  const target = map.cameraForBounds(
+    [
+      [SERVICE_BOUNDS[0], SERVICE_BOUNDS[1]],
+      [SERVICE_BOUNDS[2], SERVICE_BOUNDS[3]],
+    ],
+    { padding: 8 },
+  );
+  if (!target?.center || typeof target.zoom !== "number") {
+    container.removeAttribute("data-map-intro");
+    return;
+  }
+  const center = target.center as { lng: number; lat: number };
+  const goal = target.zoom;
+  const sky = map.getSky?.();
+  const maxBounds = map.getMaxBounds();
+  const minZoom = map.getMinZoom();
+
+  // The Earth picture goes over everything, solid while far away and gone before the end. A
+  // style swap (the basemap settling in just after the map loads) wipes it, so it is put back.
+  const night = nightNow();
+  /*
+   * While the Earth is a globe, the basemap's own layers are switched off: wrapped round a sphere
+   * they look like a candy wrapper. They come back under the Earth picture, which is still solid,
+   * a little before it fades into the flat map.
+   */
+  const hidden = new Set<string>();
+  let revealed = false;
+  const hideBasemap = () => {
+    if (revealed) return;
+    for (const layer of map.getStyle()?.layers ?? []) {
+      if (
+        layer.id === INTRO_LAYER ||
+        layer.id === INTRO_REGION_LAYER ||
+        map.getLayoutProperty(layer.id, "visibility") === "none"
+      )
+        continue;
+      map.setLayoutProperty(layer.id, "visibility", "none");
+      hidden.add(layer.id);
+    }
+  };
+  const reveal = () => {
+    if (revealed) return;
+    revealed = true;
+    for (const id of hidden)
+      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "visible");
+    hidden.clear();
+  };
+  // Hold the basemap back until the globe has flattened into the ordinary map, so it is never seen
+  // wrapped round a sphere. By then the Earth picture, still solid, covers it; the picture then fades.
+  const revealAt = () => {
+    if (map.getZoom() >= goal - 0.8) reveal();
+  };
+  const dress = () => {
+    try {
+      if (!map.getSource(INTRO_SOURCE)) {
+        // Clamp to Web Mercator's own range: nothing is drawn past ~85 degrees, so the imagery is
+        // never stretched up to the poles (it was pulled into points there - "a lemon" - the owner).
+        map.addSource(INTRO_SOURCE, {
+          type: "raster",
+          tileSize: 256,
+          bounds: [-180, -85.0511, 180, 85.0511],
+          ...introTiles(night),
+        });
+      }
+      if (!map.getLayer(INTRO_LAYER)) {
+        map.addLayer({
+          id: INTRO_LAYER,
+          type: "raster",
+          source: INTRO_SOURCE,
+          paint: {
+            "raster-fade-duration": 300,
+            "raster-opacity": ["interpolate", ["linear"], ["zoom"], goal - 0.7, 1, goal - 0.15, 0],
+          },
+        });
+      }
+      // The crisp service-area picture, over the coarse globe. It fades in as the flight closes on
+      // the provinces and cross-fades to the live map at the very end, so the zoom-in never blurs.
+      const regionUrl = introRegionUrl(night);
+      if (regionUrl && !map.getSource(INTRO_REGION_SOURCE)) {
+        map.addSource(INTRO_REGION_SOURCE, {
+          type: "image",
+          url: regionUrl,
+          coordinates: INTRO_REGION_BOX,
+        });
+      }
+      if (map.getSource(INTRO_REGION_SOURCE) && !map.getLayer(INTRO_REGION_LAYER)) {
+        map.addLayer({
+          id: INTRO_REGION_LAYER,
+          type: "raster",
+          source: INTRO_REGION_SOURCE,
+          paint: {
+            "raster-fade-duration": 0,
+            "raster-opacity": [
+              "interpolate",
+              ["linear"],
+              ["zoom"],
+              goal - 2.8,
+              0,
+              goal - 1.3,
+              1,
+              goal - 0.25,
+              1,
+              goal - 0.02,
+              0,
+            ],
+          },
+        });
+      }
+    } catch {
+      // No Earth picture this time; the flight still plays over the ordinary map.
+    }
+    /*
+     * No atmosphere halo. The Earth picture is Web Mercator and stops near 85 degrees, so it is a
+     * touch smaller than the full sphere the halo would ring; that left a faint second, smaller
+     * globe inside the glow (the owner, 25 Oct 2026). Turned off, there is just the one clean Earth
+     * on black.
+     */
+    try {
+      map.setSky({ "atmosphere-blend": 0 });
+    } catch {
+      // Nothing to turn off.
+    }
+    // A globe up high that flattens into the ordinary map before the end of the descent.
+    map.setProjection({
+      type: ["interpolate", ["linear"], ["zoom"], 0, "vertical-perspective", goal - 1, "mercator"],
+    } as never);
+    hideBasemap();
+  };
+  // The Earth and the crisp service-area picture are kept on top after any redraw, in that order,
+  // so a layer a redraw adds can never cover them while the flight is on.
+  const lift = () => {
+    hideBasemap();
+    if (map.getLayer(INTRO_LAYER)) map.moveLayer(INTRO_LAYER);
+    if (map.getLayer(INTRO_REGION_LAYER)) map.moveLayer(INTRO_REGION_LAYER);
+  };
+  container.setAttribute("data-map-intro", "wait");
+  dress();
+  map.setMaxBounds(null);
+  map.setMinZoom(0);
+  /*
+   * A large round Earth, centred on Jaga's part of the world, with its two poles just off the top
+   * and bottom of the view. Web Mercator imagery stops near 85 degrees, and some machines draw the
+   * last sliver to the pole as a stretched point ("a lemon", the owner, 25 Oct 2026) - so the poles
+   * are kept off screen, where there is nothing to misdraw, while the globe still curves away on
+   * the left and right. About 172 px across at zoom 0, doubling with each step.
+   */
+  const height = map.getCanvas().clientHeight || 600;
+  const fit = Math.log2((1.35 * height) / 172);
+  const restBearing = map.getBearing();
+  const restPitch = map.getPitch();
+  map.jumpTo({
+    center: [center.lng, center.lat],
+    zoom: Math.max(1.8, fit),
+    bearing: INTRO_BEARING,
+    pitch: 0,
+  });
+  let clouds: IntroClouds | null = null;
+
+  let done = false;
+  const stops = ["pointerdown", "mousedown", "touchstart", "wheel"] as const;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    // Anywhere on the page, not only the canvas: the zoom, locate and reset buttons sit outside it.
+    stops.forEach((name) => window.removeEventListener(name, interrupt, true));
+    window.removeEventListener("keydown", interrupt);
+    map.off("moveend", settle);
+    map.off("moveend", finish);
+    map.off("sourcedata", loadedYet);
+    window.clearTimeout(wait);
+    map.off("style.load", dress);
+    map.off("styledata", lift);
+    map.off("zoom", revealAt);
+    reveal();
+    clouds?.stop();
+    map.getContainer().removeAttribute("data-map-intro");
+    // Cut short mid-dive, the camera still drops back to the ordinary straight-down view.
+    if (map.getPitch() !== restPitch || map.getBearing() !== restBearing)
+      map.jumpTo({ pitch: restPitch, bearing: restBearing });
+    map.setProjection({ type: "mercator" });
+    try {
+      map.setSky(sky ?? { "atmosphere-blend": 0 });
+    } catch {
+      // Left as it is.
+    }
+    map.setMinZoom(minZoom);
+    if (maxBounds) map.setMaxBounds(maxBounds);
+    if (map.getLayer(INTRO_REGION_LAYER)) map.removeLayer(INTRO_REGION_LAYER);
+    if (map.getSource(INTRO_REGION_SOURCE)) map.removeSource(INTRO_REGION_SOURCE);
+    if (map.getLayer(INTRO_LAYER)) map.removeLayer(INTRO_LAYER);
+    if (map.getSource(INTRO_SOURCE)) map.removeSource(INTRO_SOURCE);
+  };
+  function interrupt() {
+    // Finish first, so the stop's own moveend does not start the settle.
+    finish();
+    map.stop();
+  }
+  // Capture phase, before the button's own click handler moves the map.
+  stops.forEach((name) =>
+    window.addEventListener(name, interrupt, { passive: true, once: true, capture: true }),
+  );
+  window.addEventListener("keydown", interrupt, { once: true });
+  map.on("style.load", dress);
+  map.on("styledata", lift);
+  map.on("zoom", revealAt);
+  // Leave only when the Earth tiles are in (or after 5 s), or the descent starts over black.
+  let started = false;
+  const start = () => {
+    if (started || done) return;
+    started = true;
+    container.setAttribute("data-map-intro", "fly");
+    map.off("sourcedata", loadedYet);
+    window.clearTimeout(wait);
+    try {
+      sessionStorage.setItem(INTRO_KEY, "1");
+    } catch {
+      // Private window: it may play again next time.
+    }
+    clouds = startIntroClouds(map, {
+      bottom: goal - INTRO_CLOUDS[0],
+      top: goal - INTRO_CLOUDS[1],
+      night,
+    });
+    map.flyTo({
+      center: [center.lng, center.lat],
+      zoom: goal,
+      bearing: 0,
+      pitch: INTRO_PITCH,
+      duration: INTRO_MS,
+      curve: 1.5,
+      easing: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+      essential: false,
+    });
+    map.once("moveend", settle);
+  };
+  // Landed: the bars slide away and the camera levels out to look straight down.
+  function settle() {
+    if (done) return;
+    clouds?.stop();
+    map.easeTo({
+      pitch: restPitch,
+      bearing: restBearing,
+      duration: INTRO_SETTLE_MS,
+      easing: (t) => 1 - Math.pow(1 - t, 3),
+      essential: false,
+    });
+    map.once("moveend", finish);
+  }
+  const wait = window.setTimeout(start, 5000);
+  const loadedYet = () => {
+    if (map.getSource(INTRO_SOURCE) && map.isSourceLoaded(INTRO_SOURCE)) start();
+  };
+  map.on("sourcedata", loadedYet);
 }
 
 /**

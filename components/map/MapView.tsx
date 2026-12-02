@@ -103,6 +103,7 @@ import {
   mapIsDark,
   nightNow,
   photoNow,
+  playIntro,
   PROVINCE_LINE_LAYER,
   PROVINCE_SOURCE,
   provinceLinePaint,
@@ -1956,6 +1957,8 @@ export function MapView({
           redraw();
           setState("ready");
           setLoaded(created);
+          // After the first fit has been made, or they would cut the flight short.
+          window.setTimeout(() => playIntro(created), 400);
         });
         // After the basemap replaces the style, sources may hold their first data again.
         created.on("style.load", () => held.current.clear());

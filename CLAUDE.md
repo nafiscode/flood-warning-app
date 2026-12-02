@@ -167,6 +167,7 @@ A session started from the Claude mobile app or claude.ai/code has the repositor
 - `npm run push:gate -- https://<site address>`: set up web push for requests for help on a Supabase project (the token the server proves itself with, and the address the database knocks on each minute). Run once per project, and again if the site's address or the VAPID keys change.
 - `npm run line:menu -- publish https://<site address>`: draw the menu under the LINE chat (`public/line/richmenu-3.png`: six buttons in two rows of three, words from `messages/*.json` `line.menu*`) and make it the Official Account's menu; `npm run line:menu -- draw` only draws it.
 - `npm run icons`: re-render the PNG icons in `public/icons/` from the SVGs in `public/brand/` (after a logo change)
+- `node scripts/gen-intro-region.mjs [YYYY-MM-DD]`: make the map opening flight's two approach pictures in `pipeline/out/intro/<date>/` and print the `r2sync push` commands that put them on the tile bucket (`assets/intro/`). The date must match `INTRO_REGION_VERSION` in `lib/map.ts`.
 - `npm run test:rls`: RLS policy tests. On the laptop they run against `jaga-dev` (`SUPABASE_DB_URL`); in CI against a throwaway Supabase on the GitHub runner. Each test runs in a transaction that is rolled back.
 - `cd pipeline && uv run <script>`: science pipeline; `uv run pytest` for its tests
 - `cd pipeline && uv run python -m ingest_thaiwater refresh`: refresh the ThaiWater archive in `pipeline/data/` (also `waterlevel`, `rain-daily`, `rain-hourly`, `backfill`, `coverage`, `snapshot`)

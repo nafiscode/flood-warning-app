@@ -2141,6 +2141,22 @@ body {
   }
 }
 
+/* The opening flight (playIntro in lib/map.ts): the clouds and pins wait until it has landed. */
+.maplibregl-marker {
+  transition: opacity 0.8s ease;
+}
+[data-map-intro] {
+  background: #05080d;
+}
+[data-map-intro] .maplibregl-marker {
+  /* MapLibre writes a marker's opacity inline on a globe, so only !important wins. */
+  opacity: 0 !important;
+  transition: none;
+}
+[data-map-intro="wait"] .maplibregl-canvas-container {
+  visibility: hidden;
+}
+
 /*
  * The SITREP (lib/sitrep.ts, 18 Nov 2026): the one page in Jaga whose real output is a sheet of
  * A4 on somebody's desk. `Save as PDF` in the browser's own print dialogue is how a unit makes
