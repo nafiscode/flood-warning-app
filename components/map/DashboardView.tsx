@@ -92,6 +92,7 @@ import { buttonQuiet, buttonSecondary, card, hint, notice } from "@/lib/ui";
 import type { LoadState } from "@/lib/use-public";
 import { ConsoleSky, ConsoleWeather } from "./ConsoleSky";
 import { ConsoleTiles } from "./ConsoleTiles";
+import { MapBoundary } from "./MapBoundary";
 import { OrbitGlobe } from "./OrbitGlobe";
 import { HazardPlaceholder } from "./HazardPlaceholder";
 import { SatelliteFloodPanel } from "./SatelliteFlood";
@@ -1791,10 +1792,9 @@ export function DashboardView(props: DashboardViewProps) {
             <p className="font-medium">{t("gauge.week.days", { count: gauge.roseDays })}</p>
             {gauge.weekChange != null && (
               <p className={hint}>
-                {t(
-                  gauge.weekChange >= 0 ? "gauge.week.changeUp" : "gauge.week.changeDown",
-                  { value: Math.abs(gauge.weekChange).toFixed(2) },
-                )}
+                {t(gauge.weekChange >= 0 ? "gauge.week.changeUp" : "gauge.week.changeDown", {
+                  value: Math.abs(gauge.weekChange).toFixed(2),
+                })}
               </p>
             )}
             {/*
@@ -2114,102 +2114,102 @@ export function DashboardView(props: DashboardViewProps) {
              * exactly as it was; app/globals.css folds this (whole bar elsewhere, this alone in ms).
              */}
             <div data-hazard-fields="true" id="map-filters" className="contents">
-            <p className="font-medium" id="hazard-label">
-              {t("hazard.label")}
-            </p>
-            <ul aria-labelledby="hazard-label" className="flex flex-wrap gap-2">
-              {hazards.map((h) => (
-                <li
-                  key={h.code}
-                  /*
-                   * `max-lg:hidden` is the phone band's half of this; the attribute is the
-                   * tablet's, because the tablet band starts at the same 1,024 px that `lg:`
-                   * does and so cannot be told apart from a laptop by a breakpoint alone
-                   * (app/globals.css, the tablet block).
-                   */
-                  data-hazard-extra={h.code === hazard.code || moreHazards ? undefined : "true"}
-                  className={h.code === hazard.code || moreHazards ? undefined : "max-lg:hidden"}
-                >
-                  <button
-                    type="button"
-                    aria-pressed={h.code === hazard.code}
-                    data-hazard={h.code}
-                    data-hazard-status={h.status}
-                    onClick={() => {
-                      setHazardCode(h.code);
-                      setSelection(null);
-                    }}
-                    className={`${h.code === hazard.code ? `${chip} ${chipOn}` : `${chipQuiet} ${chipOff}`}`}
+              <p className="font-medium" id="hazard-label">
+                {t("hazard.label")}
+              </p>
+              <ul aria-labelledby="hazard-label" className="flex flex-wrap gap-2">
+                {hazards.map((h) => (
+                  <li
+                    key={h.code}
+                    /*
+                     * `max-lg:hidden` is the phone band's half of this; the attribute is the
+                     * tablet's, because the tablet band starts at the same 1,024 px that `lg:`
+                     * does and so cannot be told apart from a laptop by a breakpoint alone
+                     * (app/globals.css, the tablet block).
+                     */
+                    data-hazard-extra={h.code === hazard.code || moreHazards ? undefined : "true"}
+                    className={h.code === hazard.code || moreHazards ? undefined : "max-lg:hidden"}
                   >
-                    {localName(h.name, locale)}
-                    {h.status !== "active" && (
-                      <span className="text-small font-normal">({t("hazard.comingSoon")})</span>
-                    )}
-                  </button>
-                </li>
-              ))}
-              {/*
-               * Only flood is live for now, so on a phone or tablet the other four wait behind
-               * one button that says what they are (the owner, 16 Oct); a laptop has the room
-               * to show them all.
-               */}
-              {others.length > 0 && (
-                <li data-hazard-more="true" className="lg:hidden">
-                  <button
-                    type="button"
-                    aria-expanded={moreHazards}
-                    data-more-hazards="true"
-                    onClick={() => setMoreHazards((open) => !open)}
-                    className={`${chipQuiet} ${chipOff} gap-1`}
-                  >
-                    {t(othersSoon ? "hazard.moreSoon" : "hazard.more", { count: others.length })}
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 20 20"
-                      className={`size-5 transition-transform motion-reduce:transition-none ${moreHazards ? "rotate-180" : ""}`}
+                    <button
+                      type="button"
+                      aria-pressed={h.code === hazard.code}
+                      data-hazard={h.code}
+                      data-hazard-status={h.status}
+                      onClick={() => {
+                        setHazardCode(h.code);
+                        setSelection(null);
+                      }}
+                      className={`${h.code === hazard.code ? `${chip} ${chipOn}` : `${chipQuiet} ${chipOff}`}`}
                     >
-                      <path
-                        d="M5 8l5 5 5-5"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </button>
-                </li>
-              )}
-            </ul>
-            {props.hazardsState === "unavailable" && <p className={hint}>{t("hazard.failed")}</p>}
-            {/*
-             * The province goes on the hazard line (the owner, 16 Oct), which on the console is
-             * inside the weather bar. It shares the row with the hazard buttons and wraps under
-             * them when they leave no room - which they do in every language - so it comes to
-             * rest at the start of its own line, directly under the word Hazard (the owner's
-             * second note: same row level, aligned left).
-             *
-             * It stays here, in the page's own order, so a phone and a tablet see it exactly where
-             * they saw it: straight after the hazard buttons. `mt-3` makes up the difference
-             * between this row's gap and the gap it used to have as the next block down.
-             */}
-            {hazard.status === "active" && (
-              <div data-console-province="true" className="mt-3 console:mt-0">
-                {directory ? (
-                  <ProvinceSelect
-                    id="map-province"
-                    provinces={directory.provinces}
-                    value={province}
-                    onChange={setProvince}
-                    emptyLabel={t("province.all")}
-                  />
-                ) : (
-                  props.directoryState === "unavailable" && (
-                    <p className={hint}>{t("province.failed")}</p>
-                  )
+                      {localName(h.name, locale)}
+                      {h.status !== "active" && (
+                        <span className="text-small font-normal">({t("hazard.comingSoon")})</span>
+                      )}
+                    </button>
+                  </li>
+                ))}
+                {/*
+                 * Only flood is live for now, so on a phone or tablet the other four wait behind
+                 * one button that says what they are (the owner, 16 Oct); a laptop has the room
+                 * to show them all.
+                 */}
+                {others.length > 0 && (
+                  <li data-hazard-more="true" className="lg:hidden">
+                    <button
+                      type="button"
+                      aria-expanded={moreHazards}
+                      data-more-hazards="true"
+                      onClick={() => setMoreHazards((open) => !open)}
+                      className={`${chipQuiet} ${chipOff} gap-1`}
+                    >
+                      {t(othersSoon ? "hazard.moreSoon" : "hazard.more", { count: others.length })}
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 20 20"
+                        className={`size-5 transition-transform motion-reduce:transition-none ${moreHazards ? "rotate-180" : ""}`}
+                      >
+                        <path
+                          d="M5 8l5 5 5-5"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+                  </li>
                 )}
-              </div>
-            )}
+              </ul>
+              {props.hazardsState === "unavailable" && <p className={hint}>{t("hazard.failed")}</p>}
+              {/*
+               * The province goes on the hazard line (the owner, 16 Oct), which on the console is
+               * inside the weather bar. It shares the row with the hazard buttons and wraps under
+               * them when they leave no room - which they do in every language - so it comes to
+               * rest at the start of its own line, directly under the word Hazard (the owner's
+               * second note: same row level, aligned left).
+               *
+               * It stays here, in the page's own order, so a phone and a tablet see it exactly where
+               * they saw it: straight after the hazard buttons. `mt-3` makes up the difference
+               * between this row's gap and the gap it used to have as the next block down.
+               */}
+              {hazard.status === "active" && (
+                <div data-console-province="true" className="mt-3 console:mt-0">
+                  {directory ? (
+                    <ProvinceSelect
+                      id="map-province"
+                      provinces={directory.provinces}
+                      value={province}
+                      onChange={setProvince}
+                      emptyLabel={t("province.all")}
+                    />
+                  ) : (
+                    props.directoryState === "unavailable" && (
+                      <p className={hint}>{t("province.failed")}</p>
+                    )
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -2752,74 +2752,76 @@ export function DashboardView(props: DashboardViewProps) {
                       </button>
                     ))}
                   </div>
-                  <MapView
-                    layers={mapLayers}
-                    showDam={showDam}
-                    showDamZone={showDamZone}
-                    status={fresh ? status : null}
-                    data={data}
-                    now={now}
-                    bounds={focus?.box ?? askedBox ?? mapBounds}
-                    boundsKey={focus?.key ?? (askedBox ? 1 : 0)}
-                    onSelect={setSelection}
-                    text={{ loading: t("loading"), failed: t("failed") }}
-                    /*
-                     * On a console the card a tap opens is the rail beside the map, and over a
-                     * full-screen map it is a dialog on top of it: either way the reader can see
-                     * it, so the map's own pop-up need not repeat it (the owner, 19 Nov 2026). On
-                     * a phone with the map in the page the card is below the fold and nothing
-                     * scrolls to it by design, so there the pop-up stays.
-                     */
-                    cardInSight={onConsole || full}
-                    /*
-                     * Inside a page that scrolls, one finger scrolls and two move the map (the
-                     * owner, 20 Oct). Not while the map fills the screen, where it is the page.
-                     */
-                    cooperative={phoneMap && !full}
-                    gestureText={{
-                      twoFingers: t("phone.twoFingers"),
-                      zoomCtrl: t("phone.zoomCtrl"),
-                      zoomCmd: t("phone.zoomCmd"),
-                    }}
-                    gaugeWords={{
-                      near: t("gauge.nearShort"),
-                      over: t("gauge.overShort"),
-                      seaShut: t("gauge.seaShort"),
-                    }}
-                    peek={renderPeek}
-                    mine={mine}
-                    showMine={showMine}
-                    dams={dams}
-                    hazardUrl={props.hazardTiles ?? null}
-                    riverUrl={props.riverTiles ?? null}
-                    tambonLines={showTambon}
-                    zoneData={zoneData}
-                    showZones={showZones}
-                    coverageCovered={coverageCovered}
-                    coverageGaps={coverageGaps}
-                    coverageMine={coverageMine}
-                    showCoverage={coverageOffered && coverageOn}
-                    sosPulse={sosCodes}
-                    sosPulseWord={t("sosPulse.mapWord")}
-                    sea={seaMarks}
-                    satellite={
-                      props.satelliteDays && props.satellite?.days === props.satelliteDays
-                        ? props.satellite.features
-                        : null
-                    }
-                    areaNames={areaNames}
-                    flashDam={flashDam}
-                    flashSatellite={flashSatellite}
-                    onView={rememberView}
-                    basemap={basemap}
-                    scene={scene}
-                    fill
-                    damText={{
-                      spillway: tDam("mark.spillway"),
-                      outlet: tDam("mark.outlet"),
-                      locale,
-                    }}
-                  />
+                  <MapBoundary failed={t("failed")}>
+                    <MapView
+                      layers={mapLayers}
+                      showDam={showDam}
+                      showDamZone={showDamZone}
+                      status={fresh ? status : null}
+                      data={data}
+                      now={now}
+                      bounds={focus?.box ?? askedBox ?? mapBounds}
+                      boundsKey={focus?.key ?? (askedBox ? 1 : 0)}
+                      onSelect={setSelection}
+                      text={{ loading: t("loading"), failed: t("failed") }}
+                      /*
+                       * On a console the card a tap opens is the rail beside the map, and over a
+                       * full-screen map it is a dialog on top of it: either way the reader can see
+                       * it, so the map's own pop-up need not repeat it (the owner, 19 Nov 2026). On
+                       * a phone with the map in the page the card is below the fold and nothing
+                       * scrolls to it by design, so there the pop-up stays.
+                       */
+                      cardInSight={onConsole || full}
+                      /*
+                       * Inside a page that scrolls, one finger scrolls and two move the map (the
+                       * owner, 20 Oct). Not while the map fills the screen, where it is the page.
+                       */
+                      cooperative={phoneMap && !full}
+                      gestureText={{
+                        twoFingers: t("phone.twoFingers"),
+                        zoomCtrl: t("phone.zoomCtrl"),
+                        zoomCmd: t("phone.zoomCmd"),
+                      }}
+                      gaugeWords={{
+                        near: t("gauge.nearShort"),
+                        over: t("gauge.overShort"),
+                        seaShut: t("gauge.seaShort"),
+                      }}
+                      peek={renderPeek}
+                      mine={mine}
+                      showMine={showMine}
+                      dams={dams}
+                      hazardUrl={props.hazardTiles ?? null}
+                      riverUrl={props.riverTiles ?? null}
+                      tambonLines={showTambon}
+                      zoneData={zoneData}
+                      showZones={showZones}
+                      coverageCovered={coverageCovered}
+                      coverageGaps={coverageGaps}
+                      coverageMine={coverageMine}
+                      showCoverage={coverageOffered && coverageOn}
+                      sosPulse={sosCodes}
+                      sosPulseWord={t("sosPulse.mapWord")}
+                      sea={seaMarks}
+                      satellite={
+                        props.satelliteDays && props.satellite?.days === props.satelliteDays
+                          ? props.satellite.features
+                          : null
+                      }
+                      areaNames={areaNames}
+                      flashDam={flashDam}
+                      flashSatellite={flashSatellite}
+                      onView={rememberView}
+                      basemap={basemap}
+                      scene={scene}
+                      fill
+                      damText={{
+                        spillway: tDam("mark.spillway"),
+                        outlet: tDam("mark.outlet"),
+                        locale,
+                      }}
+                    />
+                  </MapBoundary>
                 </div>
               </div>
 
@@ -3254,9 +3256,7 @@ export function DashboardView(props: DashboardViewProps) {
 
       {/* The flood scene stands over the map (but never over the hotline bar). Mounted at the root
           so it is one overlay whatever card opened it. */}
-      {floodScene && (
-        <FloodScene gauge={floodScene} onClose={() => setFloodScene(null)} />
-      )}
+      {floodScene && <FloodScene gauge={floodScene} onClose={() => setFloodScene(null)} />}
     </div>
   );
 }

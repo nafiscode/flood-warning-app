@@ -1055,6 +1055,13 @@
     "body": "Talian kecemasan di bawah masih boleh dihubungi. Aplikasi akan dimuat semula apabila kembali online.",
     "retry": "Cuba lagi"
   },
+  "pageError": {
+    "title": "Halaman ini tidak dapat dimuat",
+    "body": "Talian kecemasan di bawah masih boleh dihubungi, dan SOS masih boleh dihantar.",
+    "reload": "Muat semula",
+    "sos": "Minta bantuan (SOS)",
+    "code": "Kod masalah: {code}"
+  },
   "status": {
     "title": "Status Jaga",
     "intro": "Halaman ini memberitahu sama ada aplikasi Jaga berfungsi. Ia bukan tentang keadaan banjir di kawasan anda.",

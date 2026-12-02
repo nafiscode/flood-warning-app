@@ -148,7 +148,16 @@ export function startIntroClouds(
   let ending: number | null = null;
   let frame = 0;
 
+  // Decoration only: if drawing ever fails, the clouds go and the flight carries on without them.
   const draw = (now: number) => {
+    try {
+      paint(now);
+    } catch (error) {
+      console.error("map intro clouds", error);
+      canvas.remove();
+    }
+  };
+  const paint = (now: number) => {
     if (!ctx) return;
     // One CSS pixel per canvas pixel: the clouds are soft, and a phone has less to fill.
     const w = container.clientWidth;

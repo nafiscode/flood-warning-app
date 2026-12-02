@@ -717,7 +717,20 @@ export function introWanted(): boolean {
   }
 }
 
+/**
+ * The flight is decoration, so it must never break the map: anything that goes wrong in it ends
+ * it on the spot and leaves the ordinary map showing (the owner, 2 Dec 2026).
+ */
 export function playIntro(map: MapLibreMap): void {
+  try {
+    flyIn(map);
+  } catch (error) {
+    console.error("map intro", error);
+    map.getContainer().removeAttribute("data-map-intro");
+  }
+}
+
+function flyIn(map: MapLibreMap): void {
   const container = map.getContainer();
   if (!introWanted()) {
     container.removeAttribute("data-map-intro");
@@ -886,6 +899,14 @@ export function playIntro(map: MapLibreMap): void {
   const finish = () => {
     if (done) return;
     done = true;
+    try {
+      cleanUp();
+    } catch (error) {
+      console.error("map intro", error);
+    }
+    map.getContainer().removeAttribute("data-map-intro");
+  };
+  const cleanUp = () => {
     // Anywhere on the page, not only the canvas: the zoom, locate and reset buttons sit outside it.
     stops.forEach((name) => window.removeEventListener(name, interrupt, true));
     window.removeEventListener("keydown", interrupt);
@@ -893,8 +914,8 @@ export function playIntro(map: MapLibreMap): void {
     map.off("moveend", finish);
     map.off("sourcedata", loadedYet);
     window.clearTimeout(wait);
-    map.off("style.load", dress);
-    map.off("styledata", lift);
+    map.off("style.load", safeDress);
+    map.off("styledata", safeLift);
     map.off("zoom", revealAt);
     reveal();
     clouds?.stop();
@@ -915,6 +936,18 @@ export function playIntro(map: MapLibreMap): void {
     if (map.getLayer(INTRO_LAYER)) map.removeLayer(INTRO_LAYER);
     if (map.getSource(INTRO_SOURCE)) map.removeSource(INTRO_SOURCE);
   };
+  // A step that fails ends the flight there, on the ordinary map.
+  const safely = (step: () => void) => (): void => {
+    try {
+      step();
+    } catch (error) {
+      console.error("map intro", error);
+      map.stop();
+      finish();
+    }
+  };
+  const safeDress = safely(dress);
+  const safeLift = safely(lift);
   function interrupt() {
     // Finish first, so the stop's own moveend does not start the settle.
     finish();
@@ -925,12 +958,12 @@ export function playIntro(map: MapLibreMap): void {
     window.addEventListener(name, interrupt, { passive: true, once: true, capture: true }),
   );
   window.addEventListener("keydown", interrupt, { once: true });
-  map.on("style.load", dress);
-  map.on("styledata", lift);
+  map.on("style.load", safeDress);
+  map.on("styledata", safeLift);
   map.on("zoom", revealAt);
   // Leave only when the Earth tiles are in (or after 5 s), or the descent starts over black.
   let started = false;
-  const start = () => {
+  const start = safely(() => {
     if (started || done) return;
     started = true;
     container.setAttribute("data-map-intro", "fly");
@@ -957,9 +990,9 @@ export function playIntro(map: MapLibreMap): void {
       essential: false,
     });
     map.once("moveend", settle);
-  };
+  });
   // Landed: the bars slide away and the camera levels out to look straight down.
-  function settle() {
+  const settle = safely(() => {
     if (done) return;
     clouds?.stop();
     map.easeTo({
@@ -970,7 +1003,7 @@ export function playIntro(map: MapLibreMap): void {
       essential: false,
     });
     map.once("moveend", finish);
-  }
+  });
   const wait = window.setTimeout(start, 5000);
   const loadedYet = () => {
     if (map.getSource(INTRO_SOURCE) && map.isSourceLoaded(INTRO_SOURCE)) start();
