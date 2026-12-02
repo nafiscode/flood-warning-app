@@ -685,7 +685,7 @@ const INTRO_REGION_BOX: [[number, number], [number, number], [number, number], [
 ];
 
 /** Few, coarse tiles: the descent never waits on the network, and the picture is gone before it blurs. */
-function introTiles(night: boolean): { tiles: string[]; maxzoom: number; attribution: string } {
+export function introTiles(night: boolean): { tiles: string[]; maxzoom: number; attribution: string } {
   if (night) {
     return {
       tiles: [

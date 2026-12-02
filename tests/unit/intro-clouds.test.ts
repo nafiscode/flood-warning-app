@@ -1,7 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { hazeAlpha, makeDeck, PUFF_FROM, PUFF_TO, puffAlpha } from "@/lib/intro-clouds";
-import { INTRO_REGION_VERSION, introRegionUrl } from "@/lib/map";
+import {
+  hazeAlpha,
+  makeDeck,
+  PUFF_FROM,
+  PUFF_TO,
+  puffAlpha,
+  startIntroClouds,
+} from "@/lib/intro-clouds";
+import { INTRO_REGION_VERSION, introRegionUrl, introTiles, nightNow } from "@/lib/map";
 
 describe("the opening flight's cloud deck", () => {
   it("spreads its puffs through the deck, the same every time", () => {
@@ -36,3 +43,46 @@ describe("the approach picture", () => {
     expect(introRegionUrl(false, null)).toBeNull();
   });
 });
+
+describe("day and night", () => {
+  afterEach(() => {
+    delete document.documentElement.dataset.daylight;
+    delete document.documentElement.dataset.theme;
+  });
+
+  it("follows the sun the app goes by, not the theme picked", () => {
+    document.documentElement.dataset.theme = "dark";
+    document.documentElement.dataset.daylight = "day";
+    expect(nightNow()).toBe(false);
+    document.documentElement.dataset.theme = "light";
+    document.documentElement.dataset.daylight = "night";
+    expect(nightNow()).toBe(true);
+  });
+
+  it("shows the Earth by day, and its city lights by night", () => {
+    expect(introTiles(false).tiles[0]).toMatch(/BlueMarble/);
+    expect(introTiles(true).tiles[0]).toMatch(/Black_Marble/);
+  });
+
+  it("approaches over the day or the night picture of the provinces", () => {
+    expect(introRegionUrl(false, "https://t.example")).toMatch(/\/region\.webp$/);
+    expect(introRegionUrl(true, "https://t.example")).toMatch(/\/region-night\.webp$/);
+  });
+
+  it("draws the cloud deck for night as well as day", () => {
+    const night = setUpClouds(true);
+    const day = setUpClouds(false);
+    expect(night.canvas).not.toBeNull();
+    expect(day.canvas).not.toBeNull();
+    night.stop();
+    day.stop();
+  });
+});
+
+function setUpClouds(night: boolean) {
+  const el = document.createElement("div");
+  document.body.appendChild(el);
+  const map = { getContainer: () => el, getZoom: () => 4, getBearing: () => 0 };
+  const clouds = startIntroClouds(map as never, { bottom: 3, top: 5, night });
+  return { canvas: el.querySelector("[data-intro-clouds]"), stop: clouds.stop };
+}

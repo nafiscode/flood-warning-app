@@ -79,16 +79,18 @@ export function InstallCardView({
   const t = useTranslations("install");
   // The dev page draws every device's card at once, so the heading's id cannot be a fixed one.
   const titleId = useId();
-  const [open, setOpen] = useState(startOpen);
+  const [open, setOpen] = useState(startOpen || openNow);
+  // Somebody tapped "show me how" on the banner above: open the steps here rather than repeat
+  // them. Done while rendering, when the request arrives, rather than in an effect after it.
+  const [askedOpen, setAskedOpen] = useState(openNow);
+  if (openNow !== askedOpen) {
+    setAskedOpen(openNow);
+    if (openNow) setOpen(true);
+  }
   // Which picture of the moving guide is up, and whether the pictures change by themselves.
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(true);
   const frames = demoFrames(guide);
-
-  // Somebody tapped "show me how" on the banner above: open the steps here rather than repeat them.
-  useEffect(() => {
-    if (openNow) setOpen(true);
-  }, [openNow]);
 
   useEffect(() => {
     if (!open || !playing) return;

@@ -118,11 +118,17 @@ export function InstallBanner() {
    * server. On an iPhone it is always false in a tab - there the bell needs the home screen
    * first, which is the very thing being asked for.
    */
-  const [pushOn, setPushOn] = useState(false);
+  // Read once, at the first render in the browser: the banner draws nothing on the server or
+  // before useOnPhone is ready, so the value never meets the server's HTML.
+  const [pushOn] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      "Notification" in window &&
+      Notification.permission === "granted",
+  );
 
   useEffect(() => {
     countVisit();
-    setPushOn("Notification" in window && Notification.permission === "granted");
   }, []);
 
   if (!ready || !wanted) return null;
