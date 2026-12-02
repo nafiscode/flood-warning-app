@@ -24,8 +24,13 @@ async function show(
     ),
     usePathname: () => pathname,
   }));
-  const mod = name === "PhoneTabs" ? await import("@/components/PhoneTabs") : await import("@/components/PhoneMenu");
-  const Component = (mod as unknown as Record<string, React.ComponentType<Record<string, unknown>>>)[name]!;
+  const mod =
+    name === "PhoneTabs"
+      ? await import("@/components/PhoneTabs")
+      : await import("@/components/PhoneMenu");
+  const Component = (
+    mod as unknown as Record<string, React.ComponentType<Record<string, unknown>>>
+  )[name]!;
   return renderWithIntl(<Component {...props} />).container;
 }
 
@@ -38,7 +43,12 @@ describe("the phone's tab bar", () => {
   it("has Home, Map, SOS and Account, each with an icon and a word", async () => {
     const c = await show("PhoneTabs", "/map");
     const tabs = [...c.querySelectorAll("[data-phone-tab]")];
-    expect(tabs.map((t) => t.getAttribute("data-phone-tab"))).toEqual(["home", "map", "sos", "account"]);
+    expect(tabs.map((t) => t.getAttribute("data-phone-tab"))).toEqual([
+      "home",
+      "map",
+      "sos",
+      "account",
+    ]);
     for (const tab of tabs) {
       expect(tab.querySelector("svg"), tab.textContent ?? "").not.toBe(null);
       expect((tab.textContent ?? "").trim().length).toBeGreaterThan(0);

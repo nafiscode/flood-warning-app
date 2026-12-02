@@ -39,11 +39,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/[l
       <AdminMenu
         label={t("nav.label")}
         home={t("nav.home")}
-        groups={menuGroups(
-          (key, values) => t(key as never, values as never),
-          counts,
-          access,
-        )}
+        groups={menuGroups((key, values) => t(key as never, values as never), counts, access)}
       />
       {children}
       <AdminBack label={t("nav.back")} />

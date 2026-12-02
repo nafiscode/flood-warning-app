@@ -64,8 +64,6 @@ const sendArgs = (placeId: string, open = "full", extra: Record<string, unknown>
 const send = (placeId: string, open = "full", extra: Record<string, unknown> = {}) =>
   one<{ place_check_send: string }>(SEND_SQL, sendArgs(placeId, open, extra));
 
-
-
 describe("place_check_send", () => {
   it("lets a verified team covering the place say what it is like now", async () => {
     const id = await place(w.yala1);
@@ -77,9 +75,10 @@ describe("place_check_send", () => {
       checked_source: string;
       checked_by_unit: string;
       checked_at: string;
-    }>("select status, checked_source, checked_by_unit, checked_at from safe_places where id = $1", [
-      id,
-    ]);
+    }>(
+      "select status, checked_source, checked_by_unit, checked_at from safe_places where id = $1",
+      [id],
+    );
     expect(row.status).toBe("full");
     expect(row.checked_source).toBe("team");
     expect(row.checked_by_unit).toBe(w.yalaRescue.id);
@@ -111,10 +110,11 @@ describe("place_check_send", () => {
     await as(db, { uid: w.admin });
     await send(id, "closed");
     await asOwner(db);
-    const row = await one<{ status: string; checked_source: string; checked_by_unit: string | null }>(
-      "select status, checked_source, checked_by_unit from safe_places where id = $1",
-      [id],
-    );
+    const row = await one<{
+      status: string;
+      checked_source: string;
+      checked_by_unit: string | null;
+    }>("select status, checked_source, checked_by_unit from safe_places where id = $1", [id]);
     expect(row.status).toBe("closed");
     expect(row.checked_source).toBe("admin");
     expect(row.checked_by_unit).toBeNull();
@@ -331,10 +331,11 @@ describe("place_check_resident", () => {
       await saySomething(id, "closed");
     }
     await asOwner(db);
-    const row = await one<{ status: string; checked_at: string | null; checked_source: string | null }>(
-      "select status, checked_at, checked_source from safe_places where id = $1",
-      [id],
-    );
+    const row = await one<{
+      status: string;
+      checked_at: string | null;
+      checked_source: string | null;
+    }>("select status, checked_at, checked_source from safe_places where id = $1", [id]);
     expect(row.status).toBe("open");
     expect(row.checked_at).toBeNull();
     expect(row.checked_source).toBeNull();

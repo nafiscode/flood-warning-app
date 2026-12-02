@@ -21,12 +21,7 @@ const MEDIA = "media";
 export const SYNC_TAG = "jaga-queue";
 
 export type QueuedKind =
-  | "sos"
-  | "sos-details"
-  | "sos-location"
-  | "sos-close"
-  | "report"
-  | "feedback";
+  "sos" | "sos-details" | "sos-location" | "sos-close" | "report" | "feedback";
 
 /**
  * Which items go first when several are waiting (safety rule 1: never delay an SOS).

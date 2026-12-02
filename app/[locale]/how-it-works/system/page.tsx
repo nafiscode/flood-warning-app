@@ -8,7 +8,11 @@ export async function generateMetadata({
 }: PageProps<"/[locale]/how-it-works/system">): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "howItWorks.system" });
-  return { title: t("title"), description: t("lead"), alternates: alternates(locale, "/how-it-works/system") };
+  return {
+    title: t("title"),
+    description: t("lead"),
+    alternates: alternates(locale, "/how-it-works/system"),
+  };
 }
 
 /**

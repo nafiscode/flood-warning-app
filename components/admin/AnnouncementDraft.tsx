@@ -30,7 +30,12 @@ export function AnnouncementDraft({
   }
 
   return (
-    <button type="button" onClick={fill} className={`${buttonSecondary} self-start`} data-draft="noTeam">
+    <button
+      type="button"
+      onClick={fill}
+      className={`${buttonSecondary} self-start`}
+      data-draft="noTeam"
+    >
       {label}
     </button>
   );

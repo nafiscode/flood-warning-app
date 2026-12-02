@@ -32,8 +32,7 @@ function runScript(
   const fake = {
     document: { documentElement: root },
     localStorage: {
-      getItem: (key: string) =>
-        stored[key] == null ? null : JSON.stringify(stored[key]),
+      getItem: (key: string) => (stored[key] == null ? null : JSON.stringify(stored[key])),
     },
     Date: class extends Date {
       constructor(value?: number | string) {
@@ -113,7 +112,6 @@ describe("sunrise and sunset", () => {
 });
 
 describe("the script that runs before the first paint", () => {
-
   it("agrees with lib/sun.ts at every hour of a year, for the area and without one", () => {
     const start = Date.parse("2026-01-01T00:00:00Z");
     let checked = 0;
@@ -287,7 +285,11 @@ describe("the dark colours", () => {
   it("the only control over it is the switch in the header", () => {
     // The sun decides what a visit starts as: nothing but ThemeSwitch may set a theme, so a
     // page or a card can never quietly paint itself the other way.
-    for (const file of ["components/DaylightTheme.tsx", "app/[locale]/layout.tsx", "lib/theme-script.ts"]) {
+    for (const file of [
+      "components/DaylightTheme.tsx",
+      "app/[locale]/layout.tsx",
+      "lib/theme-script.ts",
+    ]) {
       expect(readFileSync(file, "utf8")).not.toMatch(/onClick/);
     }
     const header = readFileSync("app/[locale]/layout.tsx", "utf8");

@@ -4,11 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ReservoirLevels } from "@/components/admin/ReservoirLevels";
 import { SignalsView } from "@/components/admin/Signals";
 import { devPagesEnabled } from "@/lib/dev-pages";
-import {
-  toSeasonNotices,
-  toSeasonReferences,
-  toSeasonStates,
-} from "@/lib/season-state";
+import { toSeasonNotices, toSeasonReferences, toSeasonStates } from "@/lib/season-state";
 import {
   EXAMPLE_COASTAL_GATE,
   EXAMPLE_DAM_LEVELS,

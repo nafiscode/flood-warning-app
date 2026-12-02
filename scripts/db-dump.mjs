@@ -78,7 +78,9 @@ if (result.error) {
   process.exit(2);
 }
 if (result.status !== 0) {
-  console.error("pg_dump failed. A 'server version mismatch' means pg_dump is older than Supabase's Postgres: install PostgreSQL 17 client tools or set PG_DUMP.");
+  console.error(
+    "pg_dump failed. A 'server version mismatch' means pg_dump is older than Supabase's Postgres: install PostgreSQL 17 client tools or set PG_DUMP.",
+  );
   process.exit(result.status ?? 1);
 }
 const mb = (statSync(file).size / 1048576).toFixed(1);

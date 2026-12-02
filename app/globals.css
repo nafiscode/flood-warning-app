@@ -463,6 +463,8 @@
   }
   /* ...except the copy of the map's tiles a laptop does not use: the rule above is stronger than
      the one that hides it, and without this both copies would be on the page at Warning. */
+  /* tests/unit/phone-map.test.tsx finds this selector on one line. */
+  /* prettier-ignore */
   [data-console-page="home"][data-home-tense] > [data-home-col="places"] > [data-home-band="tiles"] {
     display: none;
   }

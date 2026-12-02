@@ -42,11 +42,7 @@ test.describe("the door", () => {
 
   test("nothing of it is in the public app", async ({ page }) => {
     // The two words the feature is named by, on the pages a resident actually opens.
-    const words = [
-      en.highwayPaths.title.toLowerCase(),
-      "highway-paths",
-      "holding water back",
-    ];
+    const words = [en.highwayPaths.title.toLowerCase(), "highway-paths", "holding water back"];
     for (const path of ["/en", "/en/map", "/en/sos", "/en/features", "/en/how-it-works"]) {
       await page.goto(path);
       const text = ((await page.locator("body").textContent()) ?? "").toLowerCase();

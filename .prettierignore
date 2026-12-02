@@ -12,3 +12,7 @@ package-lock.json
 next-env.d.ts
 .github/
 public/vendor/
+
+# Written by scripts, not by hand: formatting them only bloats them.
+*.generated.json
+*.generated.ts

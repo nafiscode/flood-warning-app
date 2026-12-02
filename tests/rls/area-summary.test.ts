@@ -98,7 +98,7 @@ describe("a visitor (anon) reading one area", () => {
   it("carries no exact location, no station id and nothing personal", async () => {
     const found = await summary("94");
     const text = JSON.stringify(found);
-    for (const leak of ["lat", "lon", "point", "phone", "\"id\""]) {
+    for (const leak of ["lat", "lon", "point", "phone", '"id"']) {
       expect(text, `summary must not carry ${leak}`).not.toContain(leak);
     }
   });

@@ -126,7 +126,11 @@ export default async function AdminFeedback({
       <nav className="flex flex-col gap-2" aria-label={t("filters.title")}>
         <p className={`${label} ${hint}`}>{t("filters.status")}</p>
         <div className="flex flex-wrap gap-x-4">
-          <Filter href={filterHref({ status: null })} on={status === null} word={t("filters.all")} />
+          <Filter
+            href={filterHref({ status: null })}
+            on={status === null}
+            word={t("filters.all")}
+          />
           {FEEDBACK_STATUSES.map((s) => (
             <Filter
               key={s}
@@ -138,7 +142,11 @@ export default async function AdminFeedback({
         </div>
         <p className={`${label} ${hint}`}>{t("filters.public")}</p>
         <div className="flex flex-wrap gap-x-4">
-          <Filter href={filterHref({ public: null })} on={publicStatus === null} word={t("filters.all")} />
+          <Filter
+            href={filterHref({ public: null })}
+            on={publicStatus === null}
+            word={t("filters.all")}
+          />
           {PUBLIC_STATUSES.map((s) => (
             <Filter
               key={s}
@@ -198,30 +206,47 @@ export default async function AdminFeedback({
             </p>
             <p className="flex flex-col">
               <span className={hint}>{t("trends.answers")}</span>
-              <span className="text-h2 font-bold tabular-nums text-jaga-ink">
-                {trends.answers}
-              </span>
+              <span className="text-h2 font-bold tabular-nums text-jaga-ink">{trends.answers}</span>
             </p>
           </div>
 
           <div className={card}>
             <h3 className="font-bold text-jaga-ink">{t("trends.byMonth")}</h3>
-            <Bars bars={ratingBars(trends.byMonth.map((m) => ({ name: m.month, ...m })), t)} />
+            <Bars
+              bars={ratingBars(
+                trends.byMonth.map((m) => ({ name: m.month, ...m })),
+                t,
+              )}
+            />
           </div>
           <div className={card}>
             {/* Worst first: the lowest-rated screen is the one to go and look at. */}
             <h3 className="font-bold text-jaga-ink">{t("trends.byScreen")}</h3>
-            <Bars bars={ratingBars(trends.byScreen.map((s) => ({ name: s.screen, ...s })), t)} />
+            <Bars
+              bars={ratingBars(
+                trends.byScreen.map((s) => ({ name: s.screen, ...s })),
+                t,
+              )}
+            />
           </div>
           <div className={card}>
             <h3 className="font-bold text-jaga-ink">{t("trends.byLocale")}</h3>
-            <Bars bars={ratingBars(trends.byLocale.map((l) => ({ name: l.locale, ...l })), t)} />
+            <Bars
+              bars={ratingBars(
+                trends.byLocale.map((l) => ({ name: l.locale, ...l })),
+                t,
+              )}
+            />
           </div>
           <div className={card}>
             <h3 className="font-bold text-jaga-ink">{t("trends.byRole")}</h3>
             <Bars
               bars={ratingBars(
-                trends.byRole.map((r) => ({ name: r.role, answers: r.answers, average: r.average })),
+                trends.byRole.map((r) => ({
+                  name: r.role,
+                  answers: r.answers,
+                  average: r.average,
+                })),
                 t,
               )}
             />
@@ -320,8 +345,7 @@ function Item({
   t: Translate;
   chipWord: (list: "liked" | "improve", code: string) => string;
 }) {
-  const district =
-    (locale === "th" ? row.districtTh : row.districtEn) ?? row.districtCode ?? null;
+  const district = (locale === "th" ? row.districtTh : row.districtEn) ?? row.districtCode ?? null;
   const facts = [
     row.screen && `${t("row.screen")}: ${row.screen}`,
     row.locale && `${t("row.locale")}: ${row.locale}`,
@@ -383,9 +407,7 @@ function Item({
 
       <p className={hint}>{facts.join(" · ")}</p>
       {row.anonymisedAt && (
-        <p className={hint}>
-          {t("row.anonymised", { date: row.anonymisedAt.slice(0, 10) })}
-        </p>
+        <p className={hint}>{t("row.anonymised", { date: row.anonymisedAt.slice(0, 10) })}</p>
       )}
 
       {/* The contact, behind a tap that is logged (safety rule 5). */}
@@ -415,7 +437,12 @@ function Item({
         </label>
         <label className="flex flex-col gap-1">
           <span className={label}>{t("triage.note")}</span>
-          <input name="note" defaultValue={row.adminNote ?? ""} maxLength={1000} className={input} />
+          <input
+            name="note"
+            defaultValue={row.adminNote ?? ""}
+            maxLength={1000}
+            className={input}
+          />
         </label>
         <label className="flex flex-col gap-1">
           <span className={label}>{t("triage.changeRef")}</span>
@@ -482,10 +509,7 @@ function ratingBars(
 }
 
 /** A row per chip: how many people ticked it, against the most-ticked one. */
-function countBars(
-  rows: { code: string; count: number }[],
-  word: (code: string) => string,
-): Bar[] {
+function countBars(rows: { code: string; count: number }[], word: (code: string) => string): Bar[] {
   const top = Math.max(1, ...rows.map((r) => r.count));
   return rows.map((row) => ({
     key: row.code,

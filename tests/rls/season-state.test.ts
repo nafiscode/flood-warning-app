@@ -288,7 +288,9 @@ describe("the notice", () => {
     )[0]!.id;
     const before = await rows<{ n: number }>(db, "select count(*)::int n from public.alerts");
     await as(db, { uid: w.admin });
-    await rows(db, `select public.admin_season_notice_review($1, 'dismissed', 'not yet')`, [notice]);
+    await rows(db, `select public.admin_season_notice_review($1, 'dismissed', 'not yet')`, [
+      notice,
+    ]);
     await asOwner(db);
     expect(
       await rows(db, "select status, review_note from public.season_notices where id = $1", [
@@ -345,11 +347,9 @@ describe("telling the admins", () => {
     expect(mine).toHaveLength(1);
     expect(mine[0]!.rose_days).toBe(7);
     // Owed once: a second call tells the same phone nothing.
-    const again = await rows<{ endpoint: string }>(
-      db,
-      "select * from public.push_season_due($1)",
-      [token],
-    );
+    const again = await rows<{ endpoint: string }>(db, "select * from public.push_season_due($1)", [
+      token,
+    ]);
     expect(again.map((d) => d.endpoint)).not.toContain("https://fcm.googleapis.com/admin-phone");
 
     for (const who of [null, w.requester, w.admin]) {

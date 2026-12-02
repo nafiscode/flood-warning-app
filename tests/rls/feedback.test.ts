@@ -158,10 +158,9 @@ describe("sending one", () => {
     expect(a.contact).toBe("0812345678");
     expect(a.contact_purpose).not.toBeNull();
     expect(a.contact_consent_at).not.toBeNull();
-    const b = await one<{ contact: string | null }>(
-      "select contact from feedback where id = $1",
-      [withoutTick.feedback_id],
-    );
+    const b = await one<{ contact: string | null }>("select contact from feedback where id = $1", [
+      withoutTick.feedback_id,
+    ]);
     expect(b.contact).toBeNull();
   });
 
@@ -338,7 +337,8 @@ describe("the public page", () => {
 
     await as(db, "anon");
     await send({ rating: 5, deviceId: "phone-20" });
-    figures = (await one<{ f: Record<string, unknown> }>("select public_feedback_figures() as f")).f;
+    figures = (await one<{ f: Record<string, unknown> }>("select public_feedback_figures() as f"))
+      .f;
     expect(figures.answers).toBe(20);
     expect(figures.enough).toBe(true);
     expect(Number(figures.average)).toBe(5);
@@ -360,7 +360,10 @@ describe("the public page", () => {
     expect(outcome.change_ref).toBe("commit abc1234");
     // ...and only an admin may write one.
     expect(
-      await expectDenied(db, "select admin_feedback_outcome('late_warning', 'x', null, null, null)"),
+      await expectDenied(
+        db,
+        "select admin_feedback_outcome('late_warning', 'x', null, null, null)",
+      ),
     ).toBe("42501");
   });
 });
@@ -379,10 +382,10 @@ describe("taking it back", () => {
     ).toBe("42501");
     expect(await count("select 1 from public_feedback()")).toBe(1);
 
-    const gone = await one<{ withdraw_feedback: boolean }>(
-      "select withdraw_feedback($1, $2)",
-      [sent.feedback_id, sent.withdraw_key],
-    );
+    const gone = await one<{ withdraw_feedback: boolean }>("select withdraw_feedback($1, $2)", [
+      sent.feedback_id,
+      sent.withdraw_key,
+    ]);
     expect(gone.withdraw_feedback).toBe(true);
     expect(await count("select 1 from public_feedback()")).toBe(0);
     await asOwner(db);
@@ -470,9 +473,11 @@ describe("the admin console", () => {
     ]);
     await asOwner(db);
     expect(
-      (await one<{ contact: string | null }>("select contact from feedback where id = $1", [
-        sent.feedback_id,
-      ])).contact,
+      (
+        await one<{ contact: string | null }>("select contact from feedback where id = $1", [
+          sent.feedback_id,
+        ])
+      ).contact,
     ).toBe("0812345678");
 
     await as(db, { uid: w.admin });

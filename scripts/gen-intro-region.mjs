@@ -26,7 +26,8 @@ const SOURCES = {
 };
 
 const VERSION = process.argv[2] ?? "2026-12-02"; // keep in step with INTRO_REGION_VERSION in lib/map.ts
-if (!/^\d{4}-\d{2}-\d{2}$/.test(VERSION)) throw new Error(`version should be a date, got ${VERSION}`);
+if (!/^\d{4}-\d{2}-\d{2}$/.test(VERSION))
+  throw new Error(`version should be a date, got ${VERSION}`);
 const OUT = `pipeline/out/intro/${VERSION}`;
 mkdirSync(OUT, { recursive: true });
 
@@ -36,7 +37,8 @@ try {
   for (const [name, url] of Object.entries(SOURCES)) {
     const res = await fetch(url);
     const jpeg = Buffer.from(await res.arrayBuffer());
-    if (!res.ok || jpeg.length < 5000) throw new Error(`${name}: bad source (${res.status}, ${jpeg.length}b)`);
+    if (!res.ok || jpeg.length < 5000)
+      throw new Error(`${name}: bad source (${res.status}, ${jpeg.length}b)`);
     // A data URL does not taint the canvas, so the pixels can be read back and feathered.
     const dataIn = `data:image/jpeg;base64,${jpeg.toString("base64")}`;
     const webp = await page.evaluate(

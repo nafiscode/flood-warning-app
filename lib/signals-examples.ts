@@ -403,7 +403,11 @@ export const EXAMPLE_COASTAL_GATE = [
   {
     id: "kolok",
     basin: "kolok",
-    name: { th: "ปากแม่น้ำโก-ลก (ตากใบ)", ms: "Muara Sungai Golok (Tak Bai)", en: "Kolok River mouth (Tak Bai)" },
+    name: {
+      th: "ปากแม่น้ำโก-ลก (ตากใบ)",
+      ms: "Muara Sungai Golok (Tak Bai)",
+      en: "Kolok River mouth (Tak Bai)",
+    },
     lat: 6.375,
     lon: 102.125,
     llw_p50: 0.61,
@@ -443,7 +447,11 @@ export const EXAMPLE_COASTAL_GATE = [
 export const EXAMPLE_DAM_LEVELS: DamLevels[] = [
   {
     code: "khlong_chamrai",
-    name: { th: "อ่างเก็บน้ำคลองจำไหร", ms: "Empangan Khlong Chamrai", en: "Khlong Chamrai Reservoir" },
+    name: {
+      th: "อ่างเก็บน้ำคลองจำไหร",
+      ms: "Empangan Khlong Chamrai",
+      en: "Khlong Chamrai Reservoir",
+    },
     operator: "RID",
     feed: "daily",
     storageMaxMcm: 6,
@@ -455,8 +463,14 @@ export const EXAMPLE_DAM_LEVELS: DamLevels[] = [
     autoSetBy: null,
     tambons: 1,
     signal: exampleDamSignal("watch")
-      ? { ...exampleDamSignal("watch")!, percentFull: 96.1, storageMcm: 5.77, riseMcmPerH: 0.02,
-          reasons: ["full_and_rising"], grade: "releasing" }
+      ? {
+          ...exampleDamSignal("watch")!,
+          percentFull: 96.1,
+          storageMcm: 5.77,
+          riseMcmPerH: 0.02,
+          reasons: ["full_and_rising"],
+          grade: "releasing",
+        }
       : null,
   },
   {

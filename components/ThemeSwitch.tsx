@@ -73,7 +73,9 @@ export function ThemeSwitch({
       }
     >
       {next === "light" ? <SunIcon size={24} /> : <MoonIcon size={24} />}
-      {withLabel && next ? <span>{t(next === "dark" ? "themeToDark" : "themeToLight")}</span> : null}
+      {withLabel && next ? (
+        <span>{t(next === "dark" ? "themeToDark" : "themeToLight")}</span>
+      ) : null}
     </button>
   );
 }

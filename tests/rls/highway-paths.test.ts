@@ -263,17 +263,20 @@ describe("the highway rows: who may read them", () => {
     const seen = await rows<{ id: string }>(db, "select id from highway_sections");
     const ids = seen.map((r) => r.id);
     for (const id of ["S00001", "S00002", "S00003"]) expect(ids).toContain(id);
-    const provinces = (await rows<{ province_code: string }>(db, "select * from my_planning_provinces()"))
-      .map((p) => p.province_code);
+    const provinces = (
+      await rows<{ province_code: string }>(db, "select * from my_planning_provinces()")
+    ).map((p) => p.province_code);
     // The four Jaga serves, and not the other 73 that exist for the "not covered yet" answer.
     expect(provinces).toEqual(["90", "94", "95", "96"]);
   });
 
   it("give the office its province's flagged stretches with the figures behind them", async () => {
     await as(db, { uid: w.yalaPlanning.user });
-    const board = await rows<Record<string, unknown>>(db, "select * from highway_stretch_board($1)", [
-      "95",
-    ]);
+    const board = await rows<Record<string, unknown>>(
+      db,
+      "select * from highway_stretch_board($1)",
+      ["95"],
+    );
     const mine = board.find((r) => r.stretch_id === "R00001");
     expect(mine).toBeDefined();
     expect(mine!.section_id).toBe("S00001");
@@ -281,7 +284,9 @@ describe("the highway rows: who may read them", () => {
     expect(Number(mine!.crossing_km2)).toBe(54.74);
     expect(mine!.crossing_opening).toBe("waterway");
     // Only flagged stretches, and only this province's.
-    expect(board.every((r) => r.stretch_class === "look_first" || r.stretch_class === "worth_a_look")).toBe(true);
+    expect(
+      board.every((r) => r.stretch_class === "look_first" || r.stretch_class === "worth_a_look"),
+    ).toBe(true);
     expect(board.map((r) => r.stretch_id)).not.toContain("R00003");
   });
 
@@ -440,10 +445,7 @@ describe("the page view and the download are logged", () => {
       "select action, entity_id, details from audit_log where actor = $1 and action like 'highway_paths%' order by action",
       [w.yalaPlanning.user],
     );
-    expect(log.map((r) => r.action)).toEqual([
-      "highway_paths_downloaded",
-      "highway_paths_viewed",
-    ]);
+    expect(log.map((r) => r.action)).toEqual(["highway_paths_downloaded", "highway_paths_viewed"]);
     expect(log[0]!.details.format).toBe("csv");
     expect(log[1]!.entity_id).toBe("95");
   });

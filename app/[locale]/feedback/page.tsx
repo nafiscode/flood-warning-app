@@ -7,7 +7,12 @@ import { PublicComments } from "@/components/feedback/PublicComments";
 import { PublicFigures } from "@/components/feedback/PublicFigures";
 import { HouseIcon } from "@/components/icons";
 import { Link } from "@/i18n/navigation";
-import { MOMENTS, type Moment, type PublicComment, type PublicFigures as Figures } from "@/lib/feedback";
+import {
+  MOMENTS,
+  type Moment,
+  type PublicComment,
+  type PublicFigures as Figures,
+} from "@/lib/feedback";
 import { feedbackMessages } from "@/lib/messages";
 import { alternates } from "@/lib/seo";
 import { createPublicClient } from "@/lib/supabase/public";

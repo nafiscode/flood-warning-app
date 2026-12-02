@@ -142,7 +142,10 @@ export async function sendRelease(locale: string, form: FormData) {
   }
 
   const supabase = await createClient();
-  const [dam, arrivals] = await Promise.all([damFacts(supabase, code), arrivalsFor(supabase, code)]);
+  const [dam, arrivals] = await Promise.all([
+    damFacts(supabase, code),
+    arrivalsFor(supabase, code),
+  ]);
   if (!dam) redirect(`${back}?error=form`);
 
   const { messages, reason } = await textsFor(dam, {
@@ -187,7 +190,10 @@ export async function endRelease(locale: string, form: FormData) {
   }
 
   const supabase = await createClient();
-  const [dam, arrivals] = await Promise.all([damFacts(supabase, code), arrivalsFor(supabase, code)]);
+  const [dam, arrivals] = await Promise.all([
+    damFacts(supabase, code),
+    arrivalsFor(supabase, code),
+  ]);
   if (!dam) redirect(`${back}?error=end`);
 
   const { messages, reason } = await endTextsFor(dam, {

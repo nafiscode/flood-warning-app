@@ -13,8 +13,7 @@ const LIVE: ReadonlySet<MapFocus> = new Set(["gauges", "dam", "sea"]);
 /**
  * The flood-risk tile is wide; so is the last one when it would otherwise sit alone on its row.
  */
-const wide = (i: number, count: number) =>
-  i === 0 || (i === count - 1 && (count - 1) % 2 === 1);
+const wide = (i: number, count: number) => i === 0 || (i === count - 1 && (count - 1) % 2 === 1);
 
 function LiveTag() {
   const t = useTranslations("mapFeatures");

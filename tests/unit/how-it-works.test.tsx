@@ -149,9 +149,10 @@ describe("how Jaga works: the credits", () => {
       expect(credit.licence.length, credit.id).toBeGreaterThan(3);
       expect(CREDIT_GROUPS, credit.id).toContain(credit.group);
       for (const [locale, messages] of Object.entries(ALL)) {
-        expect(typeof read(root(messages), `credits.use.${credit.id}`), `${locale} ${credit.id}`).toBe(
-          "string",
-        );
+        expect(
+          typeof read(root(messages), `credits.use.${credit.id}`),
+          `${locale} ${credit.id}`,
+        ).toBe("string");
       }
     }
   });
@@ -160,7 +161,10 @@ describe("how Jaga works: the credits", () => {
     const ids = CREDITS.map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const group of CREDIT_GROUPS) {
-      expect(CREDITS.some((c) => c.group === group), group).toBe(true);
+      expect(
+        CREDITS.some((c) => c.group === group),
+        group,
+      ).toBe(true);
       for (const messages of Object.values(ALL)) {
         expect(typeof read(root(messages), `credits.groups.${group}`)).toBe("string");
       }
@@ -170,7 +174,9 @@ describe("how Jaga works: the credits", () => {
   it("thanks them and says they do not endorse Jaga", () => {
     for (const [locale, messages] of Object.entries(ALL)) {
       for (const key of ["credits.title", "credits.thanks", "credits.endorse"]) {
-        expect((read(root(messages), key) as string).length, `${locale} ${key}`).toBeGreaterThan(20);
+        expect((read(root(messages), key) as string).length, `${locale} ${key}`).toBeGreaterThan(
+          20,
+        );
       }
     }
   });
@@ -201,7 +207,8 @@ describe("how Jaga works: the pages", () => {
   it("names every source it uses, and every source is credited", () => {
     const ids = new Set(CREDITS.map((c) => c.id));
     for (const part of SCIENCE_PARTS) {
-      for (const source of part.sources) expect(ids.has(source), `${part.key}: ${source}`).toBe(true);
+      for (const source of part.sources)
+        expect(ids.has(source), `${part.key}: ${source}`).toBe(true);
     }
   });
 
@@ -223,13 +230,13 @@ describe("how Jaga works: the pages", () => {
 
   it("links the two pages to each other", () => {
     const science = renderWithIntl(<HowScience />, "en");
-    expect(
-      science.container.querySelector('[data-how-tab="system"]')?.getAttribute("href"),
-    ).toBe("/en/how-it-works/system");
+    expect(science.container.querySelector('[data-how-tab="system"]')?.getAttribute("href")).toBe(
+      "/en/how-it-works/system",
+    );
     const system = renderWithIntl(<HowSystem />, "en");
-    expect(
-      system.container.querySelector('[data-how-tab="science"]')?.getAttribute("href"),
-    ).toBe("/en/how-it-works");
+    expect(system.container.querySelector('[data-how-tab="science"]')?.getAttribute("href")).toBe(
+      "/en/how-it-works",
+    );
   });
 
   it("wears no alert colour except in the drawing of the alert levels", () => {

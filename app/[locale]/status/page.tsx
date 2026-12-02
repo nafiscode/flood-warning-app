@@ -96,9 +96,7 @@ export default async function StatusPage({ params }: PageProps<"/[locale]/status
             {status.message && (
               <p className="whitespace-pre-line text-jaga-ink">{status.message}</p>
             )}
-            {since && (
-              <p className="text-small text-jaga-text-2">{t("posted", { time: since })}</p>
-            )}
+            {since && <p className="text-small text-jaga-text-2">{t("posted", { time: since })}</p>}
           </>
         )}
       </div>

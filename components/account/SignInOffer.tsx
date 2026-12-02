@@ -65,7 +65,10 @@ export function SignInOffer({
           </li>
         ))}
       </ul>
-      <LineLink href={lineSignInHref(locale, pathname)} className={`${buttonPrimary} ${compact ? "mt-auto" : ""}`}>
+      <LineLink
+        href={lineSignInHref(locale, pathname)}
+        className={`${buttonPrimary} ${compact ? "mt-auto" : ""}`}
+      >
         {t("line")}
       </LineLink>
       <a

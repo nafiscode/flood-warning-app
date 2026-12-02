@@ -179,7 +179,10 @@ export function MyRequestsView({ data, loading }: { data: MyRequestsData; loadin
         is what `when` carries, and it is why the ask lives at the foot of this page rather than
         inside the SOS flow, which may never show it at all.
       */}
-      <FeedbackAsk moment={finished === "case" ? "closed_request" : "ended_report"} when={!!finished} />
+      <FeedbackAsk
+        moment={finished === "case" ? "closed_request" : "ended_report"}
+        when={!!finished}
+      />
     </div>
   );
 }

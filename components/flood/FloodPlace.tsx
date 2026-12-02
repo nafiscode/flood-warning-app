@@ -205,15 +205,7 @@ function GaugeCard({
 }
 
 /** One of the three figures under the title. */
-function Stat({
-  value,
-  label,
-  index,
-}: {
-  value: string | number;
-  label: string;
-  index: number;
-}) {
+function Stat({ value, label, index }: { value: string | number; label: string; index: number }) {
   return (
     <li
       className={`${styles.rise} flex min-w-0 flex-col gap-0.5 rounded-xl border border-jaga-line bg-jaga-surface px-3 py-3`}

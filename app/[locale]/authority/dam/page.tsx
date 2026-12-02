@@ -17,15 +17,7 @@ import { damOperatorMessages } from "@/lib/messages";
 import { PRIVATE_PAGE } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
 import { BANGKOK_DATE_TIME } from "@/lib/time";
-import {
-  buttonSecondary,
-  card,
-  errorNotice,
-  hint,
-  input,
-  label,
-  notice,
-} from "@/lib/ui";
+import { buttonSecondary, card, errorNotice, hint, input, label, notice } from "@/lib/ui";
 import { endRelease, sendRelease, withdrawRelease } from "./actions";
 
 export async function generateMetadata({

@@ -249,7 +249,11 @@ describe("the agency's own grading of a gauge", () => {
                                    then g.situation_level else g.previous_level end`,
       [STATION],
     );
-    const [moved] = await rows<{ situation_level: number; previous_level: number; changed_at: string }>(
+    const [moved] = await rows<{
+      situation_level: number;
+      previous_level: number;
+      changed_at: string;
+    }>(
       db,
       "select situation_level, previous_level, changed_at from public.gauge_agency_grade where station_id = $1",
       [STATION],

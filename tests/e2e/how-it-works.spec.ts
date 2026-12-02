@@ -65,7 +65,10 @@ test("the source chips lead to the credits, and the contents to a part", async (
 });
 
 test("the system page names no vendor and works without JavaScript", async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 360, height: 640 } });
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: 360, height: 640 },
+  });
   const page = await context.newPage();
   await page.goto("/en/how-it-works/system");
   await expect(
@@ -75,9 +78,10 @@ test("the system page names no vendor and works without JavaScript", async ({ br
 
   const text = (await page.locator("main").innerText()).toLowerCase();
   for (const word of FORBIDDEN_VENDOR_WORDS) {
-    expect(new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(text), word).toBe(
-      false,
-    );
+    expect(
+      new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(text),
+      word,
+    ).toBe(false);
   }
 
   // The switch between the two pages is a plain link, so it works here too.

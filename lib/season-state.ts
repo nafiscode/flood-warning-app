@@ -23,11 +23,7 @@ export const GRADES: readonly Grade[] = ["quiet", "rising", "wet", "rising_wet"]
 
 /** Why the rule cannot judge. Each one is shown in words, so a gap never reads as calm. */
 export type Blind =
-  | "gaugeDays"
-  | "noKeyGauge"
-  | "rainDays"
-  | "noFloorReference"
-  | "noRainReference";
+  "gaugeDays" | "noKeyGauge" | "rainDays" | "noFloorReference" | "noRainReference";
 
 /** The lower third, median and upper third of one figure's own record. */
 export type Tercile = { p33: number | null; p50: number | null; p67: number | null };
@@ -108,8 +104,7 @@ export type SeasonNotice = {
 
 type Row = Record<string, unknown>;
 
-const num = (v: unknown): number | null =>
-  typeof v === "number" && Number.isFinite(v) ? v : null;
+const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 const text = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
 
@@ -148,9 +143,7 @@ function toFigures(v: unknown): SeasonFigures | null {
       change7dM: num(floor.change7dM),
       band: band(floor.band),
       vsNormalM: num(floor.vsNormalM),
-      reference: floorRef
-        ? { ...tercile(floorRef), seasons: num(floorRef.seasons) }
-        : null,
+      reference: floorRef ? { ...tercile(floorRef), seasons: num(floorRef.seasons) } : null,
     },
     rain: {
       d15Mm: num(rain.d15Mm),

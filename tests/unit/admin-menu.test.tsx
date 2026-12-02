@@ -63,7 +63,9 @@ describe("the admin pages, in groups", () => {
     for (const item of outside) {
       expect(item.href.startsWith("/admin/")).toBe(false);
       expect(
-        existsSync(join(process.cwd(), "app", "[locale]", ...item.href.slice(1).split("/"), "page.tsx")),
+        existsSync(
+          join(process.cwd(), "app", "[locale]", ...item.href.slice(1).split("/"), "page.tsx"),
+        ),
       ).toBe(true);
     }
     // Every item that is NOT marked lives under /admin, so the flag cannot be forgotten.

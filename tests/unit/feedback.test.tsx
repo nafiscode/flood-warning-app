@@ -38,14 +38,7 @@ describe("when the app may ask at all", () => {
 
   it("never on an SOS, food-and-water, report or alert screen", () => {
     expect(askAllowed({ tense: false, quietScreen: true, shownAt: null, now })).toBe(false);
-    for (const path of [
-      "/sos",
-      "/sos/abc",
-      "/supplies",
-      "/report",
-      "/flood",
-      "/flood/950101",
-    ]) {
+    for (const path of ["/sos", "/sos/abc", "/supplies", "/report", "/flood", "/flood/950101"]) {
       expect(quietScreen(path), path).toBe(true);
     }
   });

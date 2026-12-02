@@ -215,14 +215,7 @@ describe("the classes wear no alert colour", () => {
 describe("the reasons a stretch is on the list", () => {
   it("says the difference, the seasons, the passes, the crossing and how sure the side is", () => {
     const keys = reasonsFor(row()).map((r) => r.key);
-    expect(keys).toEqual([
-      "asymmetry",
-      "seasons",
-      "passes",
-      "crossing",
-      "openingFar",
-      "sideBy_d8",
-    ]);
+    expect(keys).toEqual(["asymmetry", "seasons", "passes", "crossing", "openingFar", "sideBy_d8"]);
   });
 
   it("turns the asymmetry into whole percentage points", () => {

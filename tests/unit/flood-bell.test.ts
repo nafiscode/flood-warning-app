@@ -29,7 +29,13 @@ function reading(over: Partial<GaugeReading>): GaugeReading {
 describe("bankReachedNear", () => {
   it("picks a named river at its bank near the person", () => {
     const got = bankReachedNear([reading({})], [YALA]);
-    expect(got).toEqual([{ id: "X.40A", name: { th: "ปัตตานีที่ยะลา", en: "Pattani at Yala" }, at: "2026-11-24T06:00:00Z" }]);
+    expect(got).toEqual([
+      {
+        id: "X.40A",
+        name: { th: "ปัตตานีที่ยะลา", en: "Pattani at Yala" },
+        at: "2026-11-24T06:00:00Z",
+      },
+    ]);
   });
 
   it("ignores a river that is only near its bank, not over it", () => {

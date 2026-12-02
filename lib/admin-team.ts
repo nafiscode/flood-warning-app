@@ -60,9 +60,7 @@ function rankOf(row: Record<string, unknown>): TeamRank {
 }
 
 function status(value: unknown): MemberStatus {
-  return value === "invited" || value === "requested" || value === "revoked"
-    ? value
-    : "active";
+  return value === "invited" || value === "requested" || value === "revoked" ? value : "active";
 }
 
 /** One row of `admin_team()` as the page wants it. */

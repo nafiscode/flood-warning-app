@@ -5,11 +5,7 @@ import { SignalsView } from "@/components/admin/Signals";
 import { isAdminHere } from "@/lib/admin-guard";
 import { toReferences } from "@/lib/coastal-gate";
 import { toDamLevelsList } from "@/lib/dam-levels";
-import {
-  toSeasonNotices,
-  toSeasonReferences,
-  toSeasonStates,
-} from "@/lib/season-state";
+import { toSeasonNotices, toSeasonReferences, toSeasonStates } from "@/lib/season-state";
 import { toSignals, withGaugeLevels, withRecession, withWettest } from "@/lib/signals";
 import { createClient } from "@/lib/supabase/server";
 import { hint } from "@/lib/ui";

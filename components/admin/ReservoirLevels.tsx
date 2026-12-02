@@ -86,7 +86,11 @@ export function ReservoirLevels({
   if (dams.length === 0) return null;
   const armed = dams.filter((d) => d.auto).length;
   return (
-    <section id="reservoirs" className="flex scroll-mt-28 flex-col gap-3" data-reservoirs={dams.length}>
+    <section
+      id="reservoirs"
+      className="flex scroll-mt-28 flex-col gap-3"
+      data-reservoirs={dams.length}
+    >
       <h2 className="text-body font-bold text-jaga-ink">{t("reservoirs.title")}</h2>
       <p className={hint}>{t("reservoirs.intro")}</p>
       <p className={hint}>{t("reservoirs.armedCount", { armed, total: dams.length })}</p>
@@ -203,7 +207,9 @@ export function ReservoirLevels({
                 <p className={hint}>{t("reservoirs.autoHint")}</p>
                 {dam.auto && dam.autoSetAt ? (
                   <p className={hint}>
-                    {t("reservoirs.autoSince", { who: dam.autoSetBy ?? t("reservoirs.autoBySeed") })}{" "}
+                    {t("reservoirs.autoSince", {
+                      who: dam.autoSetBy ?? t("reservoirs.autoBySeed"),
+                    })}{" "}
                     <DualTime iso={dam.autoSetAt} />
                   </p>
                 ) : null}

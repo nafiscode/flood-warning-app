@@ -79,8 +79,10 @@ describe("the vertical scale", () => {
      * the noise of a river that has not moved.
      */
     const still = riverWeek(STILL)!;
-    const used = Math.max(...still.points.map((p) => p.y)) - Math.min(...still.points.map((p) => p.y));
-    const full = Math.max(...riverWeek(RISING)!.points.map((p) => p.y)) -
+    const used =
+      Math.max(...still.points.map((p) => p.y)) - Math.min(...still.points.map((p) => p.y));
+    const full =
+      Math.max(...riverWeek(RISING)!.points.map((p) => p.y)) -
       Math.min(...riverWeek(RISING)!.points.map((p) => p.y));
     expect(still.high - still.low).toBeLessThan(0.2);
     expect(used).toBeLessThan(full / 2);
@@ -153,8 +155,6 @@ describe("the card", () => {
     expect(dots).toHaveLength(WEEK_DAYS);
     const last = dots[WEEK_DAYS - 1]!;
     expect(last.getAttribute("fill")).toBe("var(--jaga-dam)");
-    expect(Number(last.getAttribute("r"))).toBeGreaterThan(
-      Number(dots[0]!.getAttribute("r")),
-    );
+    expect(Number(last.getAttribute("r"))).toBeGreaterThan(Number(dots[0]!.getAttribute("r")));
   });
 });

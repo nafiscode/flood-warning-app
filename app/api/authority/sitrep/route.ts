@@ -36,7 +36,8 @@ export async function GET(request: Request) {
 
   const query = new URL(request.url).searchParams;
   const unitId = query.get("unit");
-  if (!unitId || !/^[0-9a-f-]{36}$/i.test(unitId)) return new Response("bad request", { status: 400 });
+  if (!unitId || !/^[0-9a-f-]{36}$/i.test(unitId))
+    return new Response("bad request", { status: 400 });
   const format = query.get("format") === "csv" ? "csv" : "docx";
   const period = periodFromQuery(query.get("from"), query.get("to"));
   const asked = query.get("locale");

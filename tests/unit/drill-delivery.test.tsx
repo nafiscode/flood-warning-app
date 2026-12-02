@@ -119,8 +119,9 @@ describe("the notification a sent drill makes", () => {
    */
   it("sends the drill mark to the bell, in all three languages", () => {
     for (const messages of [th, ms, en]) {
-      const drill = (layoutMessages(messages as never) as Record<string, Record<string, Record<string, string>>>)
-        .alert!.drill!;
+      const drill = (
+        layoutMessages(messages as never) as Record<string, Record<string, Record<string, string>>>
+      ).alert!.drill!;
       expect(drill.tag).toBeTruthy();
       expect(drill.note).toBeTruthy();
       expect(drill.why).toBeTruthy();

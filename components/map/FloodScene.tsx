@@ -155,7 +155,13 @@ export function FloodScene({
                     className={styles.water}
                     style={{ "--rise": `${section.riseFrom}px` } as object}
                   >
-                    <rect x="0" y="0" width={SECTION_W} height={SECTION_H} fill="url(#scene-water)" />
+                    <rect
+                      x="0"
+                      y="0"
+                      width={SECTION_W}
+                      height={SECTION_H}
+                      fill="url(#scene-water)"
+                    />
                     {WAVE_BANDS.map((band) => (
                       <g
                         key={band.length}
@@ -258,7 +264,9 @@ export function FloodScene({
       {/* The footer: the disclaimer, the hotline reminder, and the controls. Pointer events are on
           again here so the buttons work; the scene above stays non-interactive. */}
       <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6">
-        <div className={`${styles.caption} max-w-xl rounded-xl bg-jaga-slate/70 p-4 backdrop-blur-sm`}>
+        <div
+          className={`${styles.caption} max-w-xl rounded-xl bg-jaga-slate/70 p-4 backdrop-blur-sm`}
+        >
           <p className="font-medium" data-flood-measurement="">
             {t("notAlert")}
           </p>

@@ -347,9 +347,11 @@ describe("the drill switch", () => {
 
     // The public cannot see it; an admin can.
     await as(db, "anon");
-    const asPublic = await rows(db, "select alert_id from public_alert_status() where alert_id = $1", [
-      id,
-    ]);
+    const asPublic = await rows(
+      db,
+      "select alert_id from public_alert_status() where alert_id = $1",
+      [id],
+    );
     expect(asPublic).toHaveLength(0);
     await as(db, { uid: w.admin });
     const asAdmin = await rows(db, "select id from alerts where id = $1", [id]);
@@ -556,10 +558,7 @@ describe("tying a unit to a dam", () => {
       `select action from audit_log
         where action in ('dam_operator_linked', 'dam_operator_unlinked') order by ts`,
     );
-    expect(actions.map((a) => a.action)).toEqual([
-      "dam_operator_linked",
-      "dam_operator_unlinked",
-    ]);
+    expect(actions.map((a) => a.action)).toEqual(["dam_operator_linked", "dam_operator_unlinked"]);
   });
 
   it("refuses a unit that is not verified, and one that is not a dam operator", async () => {
@@ -579,11 +578,10 @@ describe("tying a unit to a dam", () => {
     const dam = await damWithZone();
     const unit = await damUnit("Bang Lang control room");
     await as(db, { uid: unit.user });
-    await expectDenied(
-      db,
-      "insert into dam_operator_units (dam_code, unit_id) values ($1, $2)",
-      [dam, unit.id],
-    );
+    await expectDenied(db, "insert into dam_operator_units (dam_code, unit_id) values ($1, $2)", [
+      dam,
+      unit.id,
+    ]);
   });
 
   it("an operator sees its own tie and not another unit's", async () => {

@@ -43,7 +43,9 @@ async function label(locale: string, slug: string) {
   const place = PLACES[slug]!;
   const t = await getTranslations({ locale, namespace: "province.place" });
   const provinces = await provinceNames(locale);
-  const provinceSlug = PROVINCE_SLUGS.find((other) => PLACES[other]!.code === place.code.slice(0, 2));
+  const provinceSlug = PROVINCE_SLUGS.find(
+    (other) => PLACES[other]!.code === place.code.slice(0, 2),
+  );
   const provinceName = provinceSlug ? provinces[provinceSlug]! : "";
 
   if (place.kind === "province") {

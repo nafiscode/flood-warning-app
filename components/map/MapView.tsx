@@ -67,12 +67,7 @@ import {
 } from "@/lib/satellite-flood";
 import { placeIcon, placeIconName, PLACE_ICON_RATIO } from "@/lib/place-icons";
 import { localName } from "@/lib/places";
-import {
-  SOS_PULSE_COLOR,
-  SOS_PULSE_FILL,
-  SOS_PULSE_LABEL,
-  SOS_PULSE_LINE,
-} from "@/lib/sos-pulse";
+import { SOS_PULSE_COLOR, SOS_PULSE_FILL, SOS_PULSE_LABEL, SOS_PULSE_LINE } from "@/lib/sos-pulse";
 import {
   GAUGE_IMAGE_RATIO,
   gaugeImage,

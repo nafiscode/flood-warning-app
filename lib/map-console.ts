@@ -142,7 +142,10 @@ export function worthNaming(g: GaugeReading): boolean {
 }
 
 /** Whether this station is one of the rivers that has been rising for a week. */
-export function isRisingWeek(g: { roseDays?: number | null }, min: number = ROSE_DAYS_MIN): boolean {
+export function isRisingWeek(
+  g: { roseDays?: number | null },
+  min: number = ROSE_DAYS_MIN,
+): boolean {
   return typeof g.roseDays === "number" && g.roseDays >= min;
 }
 
@@ -286,7 +289,6 @@ export function litFrame<T extends { lat: number; lon: number }>(
   const keep = near.length > 0 ? near : [[...lit].sort((a, b) => gap(a, mine) - gap(b, mine))[0]!];
   return [point(mine), ...keep.map(point)];
 }
-
 
 export type ReportTally = {
   reports: number;

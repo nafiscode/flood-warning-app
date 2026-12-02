@@ -599,9 +599,9 @@ describe("which rivers are rising", () => {
   it("offers nothing when no river is rising, or when the feed could not be read", () => {
     expect(nowOf(note({ kind: "gauges" })).querySelector("[data-rising-link]")).toBeNull();
     expect(
-      nowOf(note({ kind: "gauges", say: "unknown", rising: 2, risingNamed: named(2) })).querySelector(
-        "[data-rising-link]",
-      ),
+      nowOf(
+        note({ kind: "gauges", say: "unknown", rising: 2, risingNamed: named(2) }),
+      ).querySelector("[data-rising-link]"),
     ).toBeNull();
   });
 
