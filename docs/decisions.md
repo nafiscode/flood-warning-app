@@ -1821,6 +1821,6 @@ The owner: an admin can cancel, at any time, an SOS that is still pending, for a
 - **The war room** shows Cancel on every open case without a unit, and flags a case with no tambon ("may be outside the four provinces"), pre-filling the reason for it. Never automatic: code cancels nothing.
 - Why: a request from outside the area, which no team can reach, should not have to sit three days on the board. New th/ms/en copy awaits reviewers.
 
-## 2 Dec 2026: the map's opening flight from space is removed
+## 2026-12-02 - The map's opening flight from space is removed
 - The globe-to-provinces fly-in (`playIntro` in `lib/map.ts`, 25 Oct 2026) is gone, with its NASA GIBS Earth tiles, the two approach pictures in `public/intro/` and `scripts/gen-intro-region.mjs`. The map now opens straight on the four provinces.
 - Why (owner): it cost load time and bandwidth (the two images were served from Vercel) for decoration only; the map should be usable at once.
