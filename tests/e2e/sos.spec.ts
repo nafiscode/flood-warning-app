@@ -85,7 +85,8 @@ test.describe("asking for help", () => {
     await expect(page.locator("[data-case-status]")).toContainText(th.sos.status.received);
     expect(posted).not.toBeNull();
     expect(posted!.lat).toBeCloseTo(6.8669, 3);
-    expect(posted!.phone).toBeNull();
+    // The number typed after the first tap goes with the request, in its international form.
+    expect(posted!.phone).toBe("+66812345678");
     // The hotlines stay one tap away on both screens (safety rule 4).
     await expect(page.locator('a[href="tel:1784"]').first()).toBeVisible();
   });
