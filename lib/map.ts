@@ -709,10 +709,13 @@ export function introTiles(night: boolean): {
   };
 }
 
-/** Whether this visit gets the opening flight: not with reduced motion or Data Saver, once a tab. */
+/** Whether this visit gets the opening flight: not with reduced motion, Data Saver or automation; once a tab. */
 export function introWanted(): boolean {
   try {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
+    // A browser driven by a test or a robot: the flight is decoration, and it would leave the
+    // map mid-air (and its pins hidden) while the test looks at it.
+    if (navigator.webdriver) return false;
     const link = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
     if (link?.saveData) return false;
     return !sessionStorage.getItem(INTRO_KEY);

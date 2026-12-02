@@ -8,7 +8,7 @@ import {
   puffAlpha,
   startIntroClouds,
 } from "@/lib/intro-clouds";
-import { INTRO_REGION_VERSION, introRegionUrl, introTiles, nightNow } from "@/lib/map";
+import { INTRO_REGION_VERSION, introRegionUrl, introTiles, introWanted, nightNow } from "@/lib/map";
 
 describe("the opening flight's cloud deck", () => {
   it("spreads its puffs through the deck, the same every time", () => {
@@ -86,3 +86,16 @@ function setUpClouds(night: boolean) {
   const clouds = startIntroClouds(map as never, { bottom: 3, top: 5, night });
   return { canvas: el.querySelector("[data-intro-clouds]"), stop: clouds.stop };
 }
+
+describe("who gets the flight", () => {
+  it("never a browser driven by a test or a robot", () => {
+    const desc = Object.getOwnPropertyDescriptor(navigator, "webdriver");
+    Object.defineProperty(navigator, "webdriver", { value: true, configurable: true });
+    try {
+      expect(introWanted()).toBe(false);
+    } finally {
+      if (desc) Object.defineProperty(navigator, "webdriver", desc);
+      else delete (navigator as { webdriver?: boolean }).webdriver;
+    }
+  });
+});
