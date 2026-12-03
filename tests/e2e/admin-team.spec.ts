@@ -170,6 +170,14 @@ test("an address with no account is called out, because they cannot sign in yet"
   await page.locator("#new-phone").fill("0890000000");
   await page.locator("#new-duty").fill(th.admin.members.duties.moderation);
   await page.getByRole("button", { name: th.admin.members.add }).click();
+  /*
+   * Waited for. Pressing Add posts to a server action, and nothing below here is true until it
+   * has answered: this test read the table straight after the click and found nothing, on the
+   * CI runner where the round trip is slower than on a laptop (3 Dec 2026). The page says which
+   * of the two it did - added, or added with no account open for the address - and either one is
+   * a finished add.
+   */
+  await page.waitForURL(/[?&]done=added/);
 
   /*
    * Opening the account needs the Auth admin API, so it needs the secret key. Where the key is
@@ -185,10 +193,7 @@ test("an address with no account is called out, because they cannot sign in yet"
    * can sign in with. Before 3 Dec 2026 an unreachable Auth service took the whole add down
    * with no message at all - the admin pressed Add and nothing happened.
    */
-  expect(
-    added,
-    `the row is written whatever the sign-in service says; the page is at ${page.url()}`,
-  ).toBeDefined();
+  expect(added, "the row is written whatever the sign-in service says").toBeDefined();
   const flag = page.locator(`[data-admin-noaccount="${added!.id}"]`);
   const [account] = await sql("select 1 from auth.users where lower(email) = $1", [stranger]);
   if (account) {

@@ -259,6 +259,17 @@ export function usageMessages(messages: AbstractIntlMessages): AbstractIntlMessa
 }
 
 /**
+ * A place's flood page. Every word of it is written on the server except the tambon's own risk
+ * card, which is a client component because it fetches the figures itself - and which was
+ * therefore printing `tambonRisk.title` and the rest of its key paths on all 323 prerendered
+ * pages, in all three languages, since the card was first put there (found 3 Dec 2026 in the
+ * build's own log). One namespace is all it needs.
+ */
+export function floodPlaceMessages(messages: AbstractIntlMessages): AbstractIntlMessages {
+  return pick(messages, ["tambonRisk"]);
+}
+
+/**
  * The layout, on every page: the language switcher's text, the few lines the weather chip in the
  * header needs, and the bell's list. The weather page's own text is not sent with it, so a page
  * that nobody opens the weather from stays as small as it was. Of the alert namespace two groups
