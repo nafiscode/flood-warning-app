@@ -6,6 +6,8 @@
  */
 import { expect, type Page, test } from "@playwright/test";
 import { damAnswer } from "./dam-answer";
+import { guideAlreadySeen } from "./guide-seen";
+import { openHazardChips } from "./hazard-chips";
 import th from "../../messages/th.json";
 
 const BANA = { code: "940104", nameTh: "บานา", nameEn: "Bana" };
@@ -96,6 +98,7 @@ const ALERT = {
 };
 
 async function serve(page: Page) {
+  await guideAlreadySeen(page);
   await page.route("**/api/public/status", (route) =>
     route.fulfill({
       json: { generatedAt: new Date().toISOString(), inService: true, alerts: [ALERT] },
@@ -671,6 +674,7 @@ test.describe("the live map on a laptop", () => {
   test("a hazard still to come is a placeholder, never an empty console", async ({ page }) => {
     await serve(page);
     await page.goto("/th/map");
+    await openHazardChips(page);
     await page.locator("[data-hazard=fire]").click();
     // Safety rule 10: no data layer, no all-clear, and no dashboard dressing either.
     await expect(page.locator("[data-map-console]")).toHaveCount(0);
@@ -701,7 +705,11 @@ test.describe("the live map on a laptop", () => {
      * It is a bar across the top and no further (the owner, 16 Oct): the title, the weather and
      * the hazard buttons sit on it, and the readouts and the rails below it do not. It runs the
      * full width of the screen.
+     *
+     * The hazard bar is folded away when the map opens (the owner, 28 Oct 2026), so it is opened
+     * first: folded it has no box at all, and there would be nothing to measure the sky against.
      */
+    await openHazardChips(page);
     const box = async (selector: string) => await page.locator(selector).boundingBox();
     const [bar, chips, tiles, rail] = await Promise.all([
       box("[data-console-sky]"),
@@ -741,8 +749,6 @@ test.describe("the live map on a laptop", () => {
     await expect(page.locator("[data-console-tiles]")).toBeVisible();
 
     const strip = page.locator("[data-console-tiles]");
-    const small = (await strip.boundingBox())!.height;
-    const map = (await page.locator("[data-map-frame]").boundingBox())!.height;
     // Small, every card still answers its own question: the figure is never what is held back.
     await expect(page.locator('[data-console-tile="gauges"]')).toContainText(
       th.map.console.gauges.over.replace("{count}", "1"),
@@ -758,6 +764,15 @@ test.describe("the live map on a laptop", () => {
     await expect(
       page.locator('[data-console-tile="gauges"] [data-tile-brief] [data-live-dot]'),
     ).toBeVisible();
+
+    /*
+     * The two heights the rest of this test holds the page to, measured only now: the strip is
+     * the height of the words in it, and until the readouts have their figures those words are
+     * not the ones that will be there. Measured before them it was the height of a card still
+     * filling in, and the strip then "shrank" when nothing had opened or closed (3 Dec 2026).
+     */
+    const small = (await strip.boundingBox())!.height;
+    const map = (await page.locator("[data-map-frame]").boundingBox())!.height;
 
     // Resting the pointer on one opens it over the map, and the map does not move under it.
     await page.locator('[data-console-tile="gauges"]').hover();
@@ -865,7 +880,14 @@ test.describe("the live map on a laptop", () => {
     await page.goto("/th/map");
     await expect(page.locator("[data-map-frame]")).toBeVisible();
     const wide = (await page.locator("[data-map-frame]").boundingBox())!.width;
-    const basemap = page.locator('[data-console-area="side"] [data-basemap]');
+    /*
+     * What the panel being open or shut is read from: its own words. The basemap picker used to
+     * be the witness here, but on 28 Oct 2026 it moved onto the map itself and its copy in this
+     * rail is hidden on every console (app/globals.css), so it had become a witness that could
+     * never appear again whatever the fold did.
+     */
+    const side = page.locator('[data-console-area="side"]');
+    const words = side.getByText(th.map.tapHint);
 
     await page.locator("[data-side-toggle]").click();
     await expect(page.locator("[data-map-console]")).toHaveAttribute("data-side", "closed");
@@ -874,18 +896,18 @@ test.describe("the live map on a laptop", () => {
      * must not stand open under the pointer that has just pressed it. The peek waits until the
      * pointer has left (data-side-peek).
      */
-    await expect(basemap).toBeHidden();
+    await expect(words).toBeHidden();
     await page.mouse.move(700, 800);
     expect((await page.locator("[data-map-frame]").boundingBox())!.width).toBeGreaterThan(wide);
 
     // The pointer on the folded strip brings the panel back over the map for as long as wanted.
-    await page.locator('[data-console-area="side"]').hover();
-    await expect(basemap).toBeVisible();
+    await side.hover();
+    await expect(words).toBeVisible();
 
     // The way back is never hidden, so the panel can always be opened again.
     await page.locator("[data-side-toggle]").click();
     await expect(page.locator("[data-map-console]")).toHaveAttribute("data-side", "open");
-    await expect(basemap).toBeVisible();
+    await expect(words).toBeVisible();
   });
 
   /*

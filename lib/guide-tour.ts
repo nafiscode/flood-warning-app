@@ -188,7 +188,14 @@ export function toursFor(pathname: string): GuideTour[] {
 /** Never on the SOS screens: nothing stands between a person and a request for help. */
 export const NO_TOUR = /^\/sos(\/|$)/;
 
-const KEY = "jaga.guide.v2";
+/**
+ * Where the steps this device has been shown are kept. Exported so a browser test can open a
+ * page as a visitor who has seen the tour already, which is what a test about the page itself
+ * wants: the card is fixed over the middle of the screen and would otherwise cover what is
+ * being measured.
+ */
+export const GUIDE_SEEN_KEY = "jaga.guide.v2";
+const KEY = GUIDE_SEEN_KEY;
 
 /** The key a step is remembered by. */
 export const stepKey = (tour: string, step: string) => `${tour}.${step}`;
