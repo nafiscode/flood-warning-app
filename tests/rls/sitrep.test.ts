@@ -153,7 +153,7 @@ describe("unit_sitrep", () => {
           db,
           `insert into alerts (hazard_type, level, reason, messages, issued_by, issued_at,
                                next_update_at, is_drill)
-           values ('flood', 'warning', 'river at warning', '{}', $1, now() - interval '1 hour',
+           values ('flood', 'warning', 'river at warning', '{"th": "ทดสอบ"}', $1, now() - interval '1 hour',
                    now() + interval '5 hours', $2) returning id`,
           [w.admin, drill],
         )

@@ -189,7 +189,9 @@ begin
       insert into public.weather_push_log (advisory_id, endpoint)
       select v_id, o.endpoint from owed o
       on conflict do nothing
-      returning endpoint
+      -- Qualified: this function returns a table with a column of the same name, so a bare
+      -- `endpoint` is ambiguous between that output column and the table's.
+      returning weather_push_log.endpoint
     )
     select v_id, o.endpoint, o.keys, o.locale, p_kind, v_th, v_en,
            p_starts_at, p_ends_at, p_peak, p_total_mm, p_issued_at
