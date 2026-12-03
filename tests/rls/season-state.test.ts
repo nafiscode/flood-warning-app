@@ -333,9 +333,13 @@ describe("telling the admins", () => {
        values ($1, 'https://fcm.googleapis.com/admin-phone', '{"p256dh": "k", "auth": "a"}'::jsonb, 'th', '{}')`,
       [w.admin],
     );
-    const token = (
-      await rows<{ token: string }>(db, "select token from public.push_gate limit 1")
-    )[0]!.token;
+    // A fresh database (CI) has no gate row, so put one there rather than read one.
+    const token = "test-season-gate-0123456789abcdef012345";
+    await db.query(
+      `insert into push_gate (id, token) values (true, $1)
+       on conflict (id) do update set token = excluded.token`,
+      [token],
+    );
     const due = await rows<{ endpoint: string; rose_days: number }>(
       db,
       "select * from public.push_season_due($1)",

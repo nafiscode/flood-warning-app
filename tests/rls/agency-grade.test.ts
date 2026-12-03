@@ -25,8 +25,8 @@ const THAIWATER = 991201;
 /** One station of our own, so the test never depends on jaga-dev's own rows. */
 async function station(code = "T.TEST") {
   await db.query(
-    `insert into public.stations (id, code, name, thaiwater_id, warning_m, point)
-     values ($1, $2, '{"th":"สถานีทดสอบ"}'::jsonb, $3, 10.0,
+    `insert into public.stations (id, source, code, name, thaiwater_id, warning_m, point)
+     values ($1, 'test', $2, '{"th":"สถานีทดสอบ"}'::jsonb, $3, 10.0,
              extensions.st_setsrid(extensions.st_makepoint(101.2, 6.5), 4326))
      on conflict (id) do nothing`,
     [STATION, code, THAIWATER],
@@ -48,16 +48,27 @@ async function reading(value: number, hoursAgo = 0) {
   );
 }
 
-/** The agency's grade for our station. */
+/**
+ * The agency's grade for our station. gauges_fetch() is the only thing that fills this table and
+ * no client may run it, so the fixture writes the row - and must keep the transition columns the
+ * same way the feed does, or the test would be asking for bookkeeping nothing performed.
+ */
 async function grade(level: number | null, pct: number | null = null) {
   await db.query(
-    `insert into public.gauge_agency_grade
+    `insert into public.gauge_agency_grade as g
        (station_id, situation_level, channel_full_pct, bank_distance_m, bank_distance_text,
-        agency_bank_m, observed_at, fetched_at)
-     values ($1, $2, $3, 0.5, 'ต่ำกว่าตลิ่ง (ม.)', 10.0, now(), now())
+        agency_bank_m, observed_at, fetched_at, changed_at, previous_level)
+     values ($1, $2, $3, 0.5, 'ต่ำกว่าตลิ่ง (ม.)', 10.0, now(), now(),
+             case when $2::smallint is null then null else now() end, null)
      on conflict (station_id) do update
        set situation_level = excluded.situation_level,
-           channel_full_pct = excluded.channel_full_pct, fetched_at = now()`,
+           channel_full_pct = excluded.channel_full_pct, fetched_at = now(),
+           changed_at = case
+             when excluded.situation_level is distinct from g.situation_level then now()
+             else g.changed_at end,
+           previous_level = case
+             when excluded.situation_level is distinct from g.situation_level then g.situation_level
+             else g.previous_level end`,
     [STATION, level, pct],
   );
 }
@@ -87,21 +98,22 @@ describe("the agency's own grading of a gauge", () => {
     expect(mine.length).toBeGreaterThan(0);
     expect(mine.some((r) => r.code === "T.TEST")).toBe(true);
 
-    // A visitor and a signed-in resident get nothing at all - not a filtered row, no row.
-    for (const caller of ["anon" as const, { uid: w.requester }]) {
-      await as(db, caller);
-      const got = await rows(db, "select * from public.admin_gauge_agency_grade()");
-      expect(got).toHaveLength(0);
-    }
+    // A visitor is refused the function outright; a signed-in resident may call it and is
+    // given nothing - not a filtered row, no row. Both are closed, by different means.
+    await as(db, "anon");
+    await expectDenied(db, "select * from public.admin_gauge_agency_grade()");
+    await as(db, { uid: w.requester });
+    expect(await rows(db, "select * from public.admin_gauge_agency_grade()")).toHaveLength(0);
   });
 
   it("keeps the table itself closed to a visitor and a resident", async () => {
     await grade(4);
-    for (const caller of ["anon" as const, { uid: w.requester }]) {
-      await as(db, caller);
-      const got = await rows(db, "select * from public.gauge_agency_grade");
-      expect(got).toHaveLength(0);
-    }
+    // The table is not granted to a visitor at all; a resident holds the grant and is emptied
+    // by the policy.
+    await as(db, "anon");
+    await expectDenied(db, "select * from public.gauge_agency_grade");
+    await as(db, { uid: w.requester });
+    expect(await rows(db, "select * from public.gauge_agency_grade")).toHaveLength(0);
     await as(db, { uid: w.admin });
     expect((await rows(db, "select * from public.gauge_agency_grade")).length).toBeGreaterThan(0);
   });
@@ -154,7 +166,7 @@ describe("the agency's own grading of a gauge", () => {
     // And the other way about: the agency calm while Jaga is above a line.
     await asOwner(db);
     await grade(1, 10);
-    await reading(9.5, 0.1);
+    await reading(9.5); // the newest reading, replacing the 7.0 above
     await as(db, { uid: w.admin });
     const [low] = await rows<{ disagrees: boolean; jaga_grade: string }>(
       db,

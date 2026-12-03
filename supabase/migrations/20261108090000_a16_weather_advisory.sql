@@ -106,8 +106,9 @@ begin
      order by followers desc, t.code
      limit greatest(1, least(coalesce(p_limit, 60), 300));
 end $$;
-revoke execute on function public.weather_cells(text, integer, timestamptz)
-  from public, anon, authenticated;
+revoke execute on function public.weather_cells(text, integer, timestamptz) from public;
+grant execute on function public.weather_cells(text, integer, timestamptz)
+  to anon, authenticated;
 
 -------------------------------------------------------------------------------
 -- Record one advisory and hand out the phones that are owed it.
@@ -188,7 +189,9 @@ begin
       insert into public.weather_push_log (advisory_id, endpoint)
       select v_id, o.endpoint from owed o
       on conflict do nothing
-      returning endpoint
+      -- Qualified: this function returns a table with a column of the same name, so a bare
+      -- `endpoint` is ambiguous between that output column and the table's.
+      returning weather_push_log.endpoint
     )
     select v_id, o.endpoint, o.keys, o.locale, p_kind, v_th, v_en,
            p_starts_at, p_ends_at, p_peak, p_total_mm, p_issued_at
@@ -197,7 +200,10 @@ begin
 end $$;
 revoke execute on function public.weather_advisory_push(
   text, text, text, timestamptz, timestamptz, double precision, double precision, timestamptz,
-  integer, timestamptz) from public, anon, authenticated;
+  integer, timestamptz) from public;
+grant execute on function public.weather_advisory_push(
+  text, text, text, timestamptz, timestamptz, double precision, double precision, timestamptz,
+  integer, timestamptz) to anon, authenticated;
 
 -------------------------------------------------------------------------------
 -- The hourly tick. It sends nothing itself: it wakes Jaga's server, which asks the forecast.
