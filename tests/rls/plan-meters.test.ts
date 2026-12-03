@@ -34,9 +34,19 @@ async function add(meter = "active_cpu", value = 3): Promise<string> {
   return got[0]!.id;
 }
 
+/**
+ * The server's gate token. A fresh database (CI) has no gate row - `npm run push:gate` sets
+ * one up per project - so the test puts its own there rather than depending on one existing.
+ */
+const GATE_TOKEN = "test-plan-gate-0123456789abcdef0123456789";
+
 async function token(): Promise<string> {
-  return (await rows<{ token: string }>(db, "select token from public.push_gate limit 1"))[0]!
-    .token;
+  await db.query(
+    `insert into push_gate (id, token) values (true, $1)
+     on conflict (id) do update set token = excluded.token`,
+    [GATE_TOKEN],
+  );
+  return GATE_TOKEN;
 }
 
 describe("who can read and write the readings", () => {

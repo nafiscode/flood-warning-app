@@ -25,8 +25,8 @@ const THAIWATER = 991201;
 /** One station of our own, so the test never depends on jaga-dev's own rows. */
 async function station(code = "T.TEST") {
   await db.query(
-    `insert into public.stations (id, code, name, thaiwater_id, warning_m, point)
-     values ($1, $2, '{"th":"สถานีทดสอบ"}'::jsonb, $3, 10.0,
+    `insert into public.stations (id, source, code, name, thaiwater_id, warning_m, point)
+     values ($1, 'test', $2, '{"th":"สถานีทดสอบ"}'::jsonb, $3, 10.0,
              extensions.st_setsrid(extensions.st_makepoint(101.2, 6.5), 4326))
      on conflict (id) do nothing`,
     [STATION, code, THAIWATER],

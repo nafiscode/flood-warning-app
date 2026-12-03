@@ -106,8 +106,9 @@ begin
      order by followers desc, t.code
      limit greatest(1, least(coalesce(p_limit, 60), 300));
 end $$;
-revoke execute on function public.weather_cells(text, integer, timestamptz)
-  from public, anon, authenticated;
+revoke execute on function public.weather_cells(text, integer, timestamptz) from public;
+grant execute on function public.weather_cells(text, integer, timestamptz)
+  to anon, authenticated;
 
 -------------------------------------------------------------------------------
 -- Record one advisory and hand out the phones that are owed it.
@@ -197,7 +198,10 @@ begin
 end $$;
 revoke execute on function public.weather_advisory_push(
   text, text, text, timestamptz, timestamptz, double precision, double precision, timestamptz,
-  integer, timestamptz) from public, anon, authenticated;
+  integer, timestamptz) from public;
+grant execute on function public.weather_advisory_push(
+  text, text, text, timestamptz, timestamptz, double precision, double precision, timestamptz,
+  integer, timestamptz) to anon, authenticated;
 
 -------------------------------------------------------------------------------
 -- The hourly tick. It sends nothing itself: it wakes Jaga's server, which asks the forecast.

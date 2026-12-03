@@ -22,7 +22,14 @@ type Sitrep = {
 
 let db: Client;
 let w: World;
-const CALL = "select unit_sitrep($1, now() - interval '1 day', now()) as r";
+/*
+ * The window ends a minute ahead, not at now(). Inside one transaction now() is the
+ * transaction's own clock, so the fixture's rows carry exactly that created_at - and the
+ * report's window is half-open (created_at < p_to), which would leave every one of them out.
+ * A minute ahead is still inside what unit_sitrep accepts (it refuses p_to more than five
+ * minutes ahead) and keeps the half-open window, which is right for a real report.
+ */
+const CALL = "select unit_sitrep($1, now() - interval '1 day', now() + interval '1 minute') as r";
 
 beforeAll(async () => {
   db = await connect();
