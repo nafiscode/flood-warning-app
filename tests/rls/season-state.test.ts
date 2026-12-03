@@ -26,7 +26,17 @@ async function month(): Promise<number> {
   return got[0]!.m;
 }
 
-/** Eight whole Bangkok days of readings, the floor rising by `step` each day. */
+/**
+ * Eight whole Bangkok days of readings, the floor rising by `step` each day.
+ *
+ * The hour matters, though the floor it produces does not. `gauge_week_trend` and
+ * `season_signal` both drop a gauge whose newest reading is older than 36 hours, and the
+ * window they read ends **yesterday** - today is still running, so a reading written today
+ * cannot keep the run fresh. Written at 06:00, the newest reading is 18 hours plus the
+ * Bangkok hour old, so it passes 36 hours at 18:00 Bangkok: this file went green before
+ * 11:00 UTC and red after it, every day, with nobody changing a line (3 Dec 2026). At 23:00
+ * the newest reading is never more than 25 hours old, whatever time the suite runs.
+ */
 async function floorDays(step: number, from = 12) {
   await db.query(
     `delete from public.observations where station_id = $1 and variable = 'water_level_msl'`,
@@ -35,7 +45,7 @@ async function floorDays(step: number, from = 12) {
   await db.query(
     `insert into public.observations (station_id, variable, ts, value)
      select $1, 'water_level_msl',
-            (((now() at time zone 'Asia/Bangkok')::date - d) + time '06:00') at time zone 'Asia/Bangkok',
+            (((now() at time zone 'Asia/Bangkok')::date - d) + time '23:00') at time zone 'Asia/Bangkok',
             $2::double precision + (8 - d) * $3::double precision
        from generate_series(1, 8) d`,
     [STATION, from, step],
