@@ -125,7 +125,26 @@ async function serve(page: Page) {
    * about reservoirs nobody has heard from, safety rule 10) and left four tests below
    * looking for a readout the app was correct to withhold (3 Dec 2026).
    */
-  await page.route("**/api/public/dam", (route) => route.fulfill({ json: damAnswer("watchful") }));
+  await page.route("**/api/public/dam", (route) => route.fulfill({ json: twoReservoirs() }));
+}
+
+/**
+ * Two reservoirs, not one: the meters are a column, and a column of one proves nothing about
+ * how they stack. The second is the first with its own code, name and figure - enough for the
+ * console, which reads the reservoirs as a list.
+ */
+function twoReservoirs() {
+  const answer = damAnswer("watchful");
+  const first = answer.dams[0]!;
+  const second = {
+    ...first,
+    code: "bang_nara",
+    name: { th: "เขื่อนบางนรา", en: "Bang Nara Dam" },
+    storageMaxMcm: 420,
+    storageNormalMcm: 380,
+    signal: { ...first.signal, storageMcm: 290, percentFull: 69 },
+  };
+  return { ...answer, dams: [first, second] };
 }
 
 /**
