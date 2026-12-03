@@ -208,6 +208,11 @@
     },
     "later": "Nanti dulu",
     "how": "Tunjukkan caranya",
+    "line": {
+      "phone": "Letak Jaga di skrin utama: pemberitahuan lebih pasti sampai kepada anda, dan talian kecemasan serta status kawasan anda masih boleh dibaca walaupun tiada talian.",
+      "computer": "Pasang Jaga pada komputer ini: pemberitahuan sampai walaupun tetingkap Jaga ditutup, dan ia dibuka terus dari ikon."
+    },
+    "lineShow": "Tunjukkan caranya",
     "demo": {
       "addHome": "Tambah ke Skrin Utama",
       "addHomeAndroid": "Tambah ke skrin utama",

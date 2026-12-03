@@ -208,6 +208,11 @@
     },
     "later": "Not now",
     "how": "Show me how",
+    "line": {
+      "phone": "Put Jaga on your home screen: notifications reach you more surely, and the hotlines and your area's status stay readable with no signal.",
+      "computer": "Install Jaga on this computer: notifications reach you even when the Jaga window is closed, and it opens straight from its icon."
+    },
+    "lineShow": "Show me how",
     "demo": {
       "addHome": "Add to Home Screen",
       "addHomeAndroid": "Add to Home screen",
