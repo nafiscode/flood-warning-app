@@ -133,6 +133,15 @@ test.describe("the dam's quiet notice", () => {
   test("the legend opens the dam's card, with the charts in it", async ({ page }) => {
     await serve(page);
     await page.goto("/map");
+    /*
+     * On a phone the dam's key is folded, so the buttons inside it are not on the screen until
+     * it is opened. It is a <details>, so opening its summary is the one step needed; on a
+     * laptop the key is a plain section and there is nothing to open.
+     */
+    const key = page.locator("[data-dam-legend]");
+    await expect(key).toBeVisible();
+    const summary = key.locator("summary");
+    if ((await summary.count()) > 0) await summary.click();
     const open = page.locator("[data-open-dam]").first();
     await expect(open).toBeVisible();
     await open.click();

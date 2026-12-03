@@ -256,12 +256,17 @@ async function serveWeather(page: Page) {
   );
 }
 
-/** Where a block sits on the page, so two layouts can be compared without reading pixels by eye. */
+/**
+ * Where a block sits on the page, so two layouts can be compared without reading pixels by eye.
+ * A block the page is not laying out - one inside a disclosure that is shut - has no box, and
+ * comes back as null rather than as a corner at 0,0 that would read as a second column.
+ */
 const boxOf = (page: Page, selector: string) =>
   page.evaluate((s) => {
     const el = document.querySelector(s);
     if (!el) return null;
     const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return null;
     return { top: Math.round(r.top + window.scrollY), left: Math.round(r.left) };
   }, selector);
 
@@ -1121,18 +1126,34 @@ test.describe("the live map on a phone is untouched", () => {
       await expect(page.locator(`[data-console-area="${area}"]`)).toHaveCSS("display", "contents");
     }
 
-    const tops: number[] = [];
-    const lefts: number[] = [];
-    for (const selector of BLOCKS) {
-      const box = await boxOf(page, selector);
-      if (!box) continue;
-      tops.push(box.top);
-      lefts.push(box.left);
+    /*
+     * One column, in the order it has always been in. Three of the six blocks are behind the two
+     * pills above the map now, and the pills hold one panel open at a time, so the page is read
+     * three times: once as it opens, and once with each pill open. Within a reading the blocks
+     * laid out run straight down the page; across all three they share one left edge. Comparing
+     * tops between readings would prove nothing, because opening a pill moves the map down.
+     */
+    const lefts = new Set<number>();
+    let seen = 0;
+    for (const pill of [null, "place", "layers"]) {
+      if (pill) await page.locator(`[data-phone-pill=${pill}]`).click();
+      const tops: number[] = [];
+      for (const selector of BLOCKS) {
+        const box = await boxOf(page, selector);
+        if (!box) continue;
+        tops.push(box.top);
+        lefts.add(box.left);
+        seen += 1;
+      }
+      expect(tops.length, `blocks laid out with ${pill ?? "nothing"} open`).toBeGreaterThan(2);
+      expect(
+        [...tops].sort((a, b) => a - b),
+        `in page order, ${pill ?? "nothing"} open`,
+      ).toEqual(tops);
+      if (pill) await page.locator(`[data-phone-pill=${pill}]`).click();
     }
-    expect(tops.length).toBeGreaterThan(4);
-    // Straight down the page, one block after another, and all in the same column.
-    expect([...tops].sort((a, b) => a - b)).toEqual(tops);
-    expect(new Set(lefts).size).toBe(1);
+    expect(seen).toBeGreaterThan(4);
+    expect([...lefts]).toHaveLength(1);
   });
 });
 
@@ -1274,6 +1295,9 @@ test.describe("the live monitoring card", () => {
 
       // The band is shut, the map has its height, and nothing is below the rails.
       await expect(page.locator('[data-console-area="detail"]')).toHaveCount(0);
+      // Waited for, not measured on sight: the console's map row has its height straight away,
+      // and the frame inside it is still nothing until the map is mounted in it.
+      await expect(page.locator("[data-map-frame]")).toBeVisible();
       const frame = await page.locator("[data-map-frame]").boundingBox();
       expect(frame!.height).toBeGreaterThan(280);
 
