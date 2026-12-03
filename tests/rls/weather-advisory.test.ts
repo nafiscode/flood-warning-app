@@ -157,7 +157,16 @@ describe("one advisory", () => {
   it("is said again once the gap has passed", async () => {
     await as(db, "anon");
     await push(w.yala1, "heavy_rain", MORNING, 12);
+    /*
+     * The gap is measured from the advisory's own `created_at`, which the database stamps with
+     * its clock, while these tests hand the function a morning in November. In service the two
+     * are the same instant; here the first advisory has to be put back to the morning it was
+     * said, or it would still look minutes old and the second one would be the same weather.
+     */
+    await asOwner(db);
+    await db.query("update weather_advisories set created_at = $1::timestamptz", [MORNING]);
     // Six hours later, with a gap of one hour: the weather is news again.
+    await as(db, "anon");
     const later = await push(w.yala1, "heavy_rain", "2026-11-08 12:30+07", 1);
     await asOwner(db);
     expect(later).toHaveLength(1);
