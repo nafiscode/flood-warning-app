@@ -4,6 +4,7 @@
  * can open it on one role, and it never pushes the page sideways.
  */
 import { existsSync } from "node:fs";
+import { join } from "node:path";
 
 import { expect, test } from "@playwright/test";
 import { openPhoneMenu } from "./phone-menu";
@@ -17,7 +18,9 @@ import en from "../../messages/en.json";
  * /about has no nav - so the two tests below have nothing to look at and have been failing in
  * CI ever since they were written on a laptop that had the files (3 Dec 2026).
  */
-const aboutIsBuilt = existsSync(new URL("../../messages/about/en.json", import.meta.url));
+// Playwright transpiles a spec to CommonJS, where `import.meta` is a syntax error that stops
+// the whole run: the path is resolved from the repo root, which is where Playwright runs.
+const aboutIsBuilt = existsSync(join(process.cwd(), "messages/about/en.json"));
 
 test.use({ serviceWorkers: "block", viewport: { width: 360, height: 640 } });
 
