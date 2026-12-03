@@ -74,7 +74,7 @@ async function readings(
       `insert into dam_readings (dam_code, observed_at, storage_mcm, level_m,
                                  inflow_mcm_h, released_mcm_h, spilled_mcm_h)
        values ('bang_lang',
-               ((((now() at time zone 'Asia/Bangkok')::date + 1)
+               ((((now() at time zone 'Asia/Bangkok')::date + 1)::timestamp
                   at time zone 'Asia/Bangkok') - interval '1 minute'
                  - make_interval(hours => $1)),
                $2, $3, $4, $5, $6)
