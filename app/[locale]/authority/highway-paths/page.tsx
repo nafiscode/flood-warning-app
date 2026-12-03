@@ -158,10 +158,10 @@ export default async function HighwayPathsPage({
           </nav>
         )}
         {/*
-          * Three different things, and the office has to be able to tell them apart: nothing
-          * loaded for this province at all (an admin's job), roads loaded but none of them
-          * flagged (a real answer about their roads), or a list.
-          */}
+         * Three different things, and the office has to be able to tell them apart: nothing
+         * loaded for this province at all (an admin's job), roads loaded but none of them
+         * flagged (a real answer about their roads), or a list.
+         */}
         {stamp ? (
           <>
             <p className={hint}>
@@ -355,7 +355,9 @@ function Stretch({
           <Figure label={t("figure.score")} value={n(row.score, 3)} />
           <Figure
             label={t("figure.asymmetry")}
-            value={row.asymmetry === null ? "—" : t("figure.points", { v: n(row.asymmetry * 100, 1) })}
+            value={
+              row.asymmetry === null ? "—" : t("figure.points", { v: n(row.asymmetry * 100, 1) })
+            }
           />
           <Figure
             label={t("figure.seasons")}

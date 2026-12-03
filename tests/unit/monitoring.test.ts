@@ -249,11 +249,7 @@ describe("what the monitoring shows now: the rivers", () => {
     const note = noteOf(
       monitoring(
         input({
-          gauges: ok([
-            gauge({ roseDays: 6 }),
-            gauge({ roseDays: 1 }),
-            gauge({ roseDays: null }),
-          ]),
+          gauges: ok([gauge({ roseDays: 6 }), gauge({ roseDays: 1 }), gauge({ roseDays: null })]),
         }),
       ).notes,
       "gauges",

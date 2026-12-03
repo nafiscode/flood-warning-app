@@ -116,8 +116,12 @@ export function gaugePaint(dark: boolean): GaugePaint {
     : { water: DAM_WATER, glass: "#ffffff", rim: "#0d4a5e", halo: "#ffffff", muted: "#5f6c74" };
 }
 
-export const gaugeImageName = (look: GaugeLook, trend: Trend, dark: boolean, sea: SeaLook = "none") =>
-  `jaga-gauge-${look}-${trend}-${sea}-${dark ? "night" : "day"}`;
+export const gaugeImageName = (
+  look: GaugeLook,
+  trend: Trend,
+  dark: boolean,
+  sea: SeaLook = "none",
+) => `jaga-gauge-${look}-${trend}-${sea}-${dark ? "night" : "day"}`;
 
 /** The picture's size in CSS pixels; drawn at twice that for sharp phones. */
 export const GAUGE_IMAGE_SIZE = 64;
@@ -272,7 +276,15 @@ export function drawGauge(
 }
 
 /** Draws the tide mark at the glass's lower right: a swell, and a bar over it when the sea is shut. */
-function drawSea(ctx: CanvasRenderingContext2D, c: number, r: number, k: number, p: GaugePaint, sea: SeaLook, t: number) {
+function drawSea(
+  ctx: CanvasRenderingContext2D,
+  c: number,
+  r: number,
+  k: number,
+  p: GaugePaint,
+  sea: SeaLook,
+  t: number,
+) {
   const x0 = c + r * 0.55;
   const y0 = c + r * 0.95;
   const w = 13 * k;

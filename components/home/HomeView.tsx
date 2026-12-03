@@ -477,7 +477,6 @@ export function HomeView(props: HomeViewProps) {
            * drawn at Warning or Evacuate.
            */}
           {!loading && !choosing && !tense && props.installBanner}
-
         </div>
 
         {/* The band under it: what is happening, in the wide column. */}

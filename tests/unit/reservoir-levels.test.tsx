@@ -114,7 +114,13 @@ describe("reading admin_dam_levels()", () => {
 describe("the reservoirs' panel", () => {
   it("shows what the reservoir is doing and the two shares in boxes", () => {
     const { container } = renderWithIntl(
-      <ReservoirLevels dams={[dam()]} t={t} locale="en" levelsAction={() => {}} autoAction={() => {}} />,
+      <ReservoirLevels
+        dams={[dam()]}
+        t={t}
+        locale="en"
+        levelsAction={() => {}}
+        autoAction={() => {}}
+      />,
     );
     const card = container.querySelector('[data-reservoir="khlong_chamrai"]')!;
     expect(card).not.toBeNull();
@@ -148,7 +154,9 @@ describe("the reservoirs' panel", () => {
       <ReservoirLevels dams={[dam({ nearFullPct: null })]} t={t} locale="en" />,
     );
     const card = container.querySelector('[data-reservoir="khlong_chamrai"]')!;
-    expect(card.querySelector<HTMLInputElement>('input[data-level="nearFull"]')!.defaultValue).toBe("");
+    expect(card.querySelector<HTMLInputElement>('input[data-level="nearFull"]')!.defaultValue).toBe(
+      "",
+    );
     expect(card.textContent).toContain("this threshold is off");
   });
 
@@ -171,11 +179,7 @@ describe("the reservoirs' panel", () => {
 
   it("counts how many reservoirs are armed, and draws nothing when there are none", () => {
     const { container } = renderWithIntl(
-      <ReservoirLevels
-        dams={[dam(), dam({ code: "ban_baik", auto: false })]}
-        t={t}
-        locale="en"
-      />,
+      <ReservoirLevels dams={[dam(), dam({ code: "ban_baik", auto: false })]} t={t} locale="en" />,
     );
     expect(container.querySelector("[data-reservoirs]")!.getAttribute("data-reservoirs")).toBe("2");
     expect(container.textContent).toContain("armed for 1 of 2");
@@ -192,20 +196,56 @@ describe("the reservoirs' panel", () => {
 
   it("every key the panel asks for exists in all three languages", () => {
     const used = [
-      "title", "intro", "armedCount", "operator", "capacity", "feed.hourly", "feed.daily",
-      "now", "noFigure", "noReading", "observed", "stale", "thresholds", "nearFull", "full",
-      "asMcm", "off", "thresholdsHint", "save", "saved", "error", "auto", "autoHint",
-      "autoSince", "autoBySeed", "saveAuto", "autoSaved", "autoError", "zone",
-      "gap.noThreshold", "gap.noZone", "gap.noReading",
-      "state.unknown", "state.normal", "state.watch", "state.releasing",
-      "reason.near_full", "reason.full_and_rising", "reason.rising_fast", "reason.spilling",
+      "title",
+      "intro",
+      "armedCount",
+      "operator",
+      "capacity",
+      "feed.hourly",
+      "feed.daily",
+      "now",
+      "noFigure",
+      "noReading",
+      "observed",
+      "stale",
+      "thresholds",
+      "nearFull",
+      "full",
+      "asMcm",
+      "off",
+      "thresholdsHint",
+      "save",
+      "saved",
+      "error",
+      "auto",
+      "autoHint",
+      "autoSince",
+      "autoBySeed",
+      "saveAuto",
+      "autoSaved",
+      "autoError",
+      "zone",
+      "gap.noThreshold",
+      "gap.noZone",
+      "gap.noReading",
+      "state.unknown",
+      "state.normal",
+      "state.watch",
+      "state.releasing",
+      "reason.near_full",
+      "reason.full_and_rising",
+      "reason.rising_fast",
+      "reason.spilling",
     ];
     const files = { th, ms, en };
     for (const [locale, messages] of Object.entries(files)) {
       for (const key of used) {
         const text = key
           .split(".")
-          .reduce<unknown>((at, part) => (at as Record<string, unknown>)?.[part], messages.signals.reservoirs);
+          .reduce<unknown>(
+            (at, part) => (at as Record<string, unknown>)?.[part],
+            messages.signals.reservoirs,
+          );
         expect(typeof text === "string" && text.length > 0, `${locale} ${key}`).toBe(true);
       }
       // The operator's name has to resolve in this namespace too, not the dam card's.

@@ -35,7 +35,11 @@ describe("the war room's reservoirs", () => {
 
   it("puts the quiet ones in one line, pointing at the panel that holds them", () => {
     const { container } = renderWithIntl(
-      <DamBoard dams={[releasing, quiet("khlong_la"), quiet("ban_baik")]} now={NOW} review={null} />,
+      <DamBoard
+        dams={[releasing, quiet("khlong_la"), quiet("ban_baik")]}
+        now={NOW}
+        review={null}
+      />,
     );
     expect(container.querySelector('[data-dam-board="bang_lang"]')).not.toBeNull();
     expect(container.querySelector('[data-dam-board="khlong_la"]')).toBeNull();

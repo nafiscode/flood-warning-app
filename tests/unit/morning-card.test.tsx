@@ -145,11 +145,7 @@ describe("the card's words reach the home screen", () => {
     const w = weather([hour(14, 6)]);
     const now = Date.parse(day(10)); // past the three hours that make a reading old
     const { container } = render(
-      <NextIntlClientProvider
-        locale="th"
-        messages={homeMessages(th)}
-        timeZone="Asia/Bangkok"
-      >
+      <NextIntlClientProvider locale="th" messages={homeMessages(th)} timeZone="Asia/Bangkok">
         <MorningBriefView
           placeName="ตันหยงลุโละ"
           brief={morningBrief(w, now)!}

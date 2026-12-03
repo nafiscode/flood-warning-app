@@ -59,7 +59,10 @@ describe("robots.txt", () => {
     for (const locale of routing.locales) {
       const at = (path: string) => (locale === routing.defaultLocale ? path : `/${locale}${path}`);
       for (const open of ["/sign-in", "/offline"]) {
-        expect(disallow, `${at(open)} says noindex: a crawler must be able to read that`).not.toContain(at(open));
+        expect(
+          disallow,
+          `${at(open)} says noindex: a crawler must be able to read that`,
+        ).not.toContain(at(open));
       }
     }
   });

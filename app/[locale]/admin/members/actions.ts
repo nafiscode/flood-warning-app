@@ -44,7 +44,8 @@ export async function addMember(form: FormData) {
   // somebody who may not be in Thailand, and "089..." cannot be dialled from abroad.
   const phone = normalizePhone(field(form, "phone"));
   const duty = field(form, "duty");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) back(form, { error: "email" });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254)
+    back(form, { error: "email" });
   if (!phone) back(form, { error: "phone" });
   if (duty === "") back(form, { error: "duty" });
 

@@ -31,7 +31,10 @@ describe("when the place was last checked", () => {
   });
 
   it("marks a check that has run out, and leaves the status exactly as it was", () => {
-    const c = card({ status: "open", checkedAt: past, checkedSource: "team", checkDueAt: past }, "en");
+    const c = card(
+      { status: "open", checkedAt: past, checkedSource: "team", checkDueAt: past },
+      "en",
+    );
     expect(c.querySelector('[data-checked="stale"]')?.textContent).toContain("Not checked since");
     // The whole point: stale is a marker, not a downgrade (safety rule 3).
     expect(c.textContent).toContain("Open");
@@ -46,10 +49,7 @@ describe("when the place was last checked", () => {
   });
 
   it("tells an admin's check from a team's", () => {
-    const c = card(
-      { checkedAt: past, checkedSource: "admin", checkDueAt: future },
-      "en",
-    );
+    const c = card({ checkedAt: past, checkedSource: "admin", checkDueAt: future }, "en");
     expect(c.querySelector("[data-checked]")?.getAttribute("data-checked-source")).toBe("admin");
     expect(c.querySelector("[data-checked]")?.textContent).toContain("Jaga admin");
   });

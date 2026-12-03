@@ -795,7 +795,7 @@ test.describe("the live map on a laptop", () => {
     await expect(section).toContainText(th.map.gauge.section.overBank);
 
     // The map itself is untouched: its marks are the drawn glasses, and the pop-up stays compact.
-    await expect(page.locator('[data-map-frame] [data-gauge-section]')).toHaveCount(0);
+    await expect(page.locator("[data-map-frame] [data-gauge-section]")).toHaveCount(0);
   });
 
   /**

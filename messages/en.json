@@ -1060,6 +1060,13 @@
     "body": "The hotlines below still work. The app reloads when you're back online.",
     "retry": "Try again"
   },
+  "pageError": {
+    "title": "This page couldn't load",
+    "body": "The hotlines below still work, and you can still send an SOS.",
+    "reload": "Reload",
+    "sos": "Ask for help (SOS)",
+    "code": "Problem code: {code}"
+  },
   "status": {
     "title": "Jaga status",
     "intro": "This page says whether the Jaga app itself is working. It is not about flood conditions in your area.",

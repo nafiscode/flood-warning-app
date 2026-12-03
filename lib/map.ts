@@ -1,5 +1,8 @@
 import type { Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
 
+import { tilesBase } from "./hazard-layer";
+import { type IntroClouds, startIntroClouds } from "./intro-clouds";
+
 /** The four covered provinces, with a little margin: [west, south, east, north]. */
 export const SERVICE_BOUNDS: [number, number, number, number] = [99.95, 5.55, 102.25, 8.0];
 
@@ -638,7 +641,18 @@ export async function createServiceAreaMap(
  * Data Saver on. Once per browser tab, so a second visit to the map is not slowed down by it.
  */
 const INTRO_KEY = "jaga.map.intro";
-const INTRO_MS = 7000;
+const INTRO_MS = 7500;
+/*
+ * The camera work (the owner, 2 Dec 2026: "more epic ... cinematic"). The Earth starts turned a
+ * little, and the camera tilts forward as it dives, so the land comes up at an angle like a plane
+ * on its way in; through the cloud deck (lib/intro-clouds.ts); then it levels out and looks
+ * straight down at the four provinces, the way the map is always used.
+ */
+const INTRO_BEARING = -28;
+const INTRO_PITCH = 42;
+const INTRO_SETTLE_MS = 1800;
+/** The cloud deck, in zoom levels below the final view. */
+const INTRO_CLOUDS: [number, number] = [3.7, 1.5];
 const INTRO_SOURCE = "jaga-intro-earth";
 const INTRO_LAYER = "jaga-intro-earth";
 const GIBS = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best";
@@ -652,8 +666,17 @@ const GIBS = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best";
  */
 const INTRO_REGION_SOURCE = "jaga-intro-region";
 const INTRO_REGION_LAYER = "jaga-intro-region";
-const introRegionUrl = (night: boolean) =>
-  night ? "/intro/region-night.webp" : "/intro/region.webp";
+/*
+ * Served from the public tile bucket on R2, not from the app (the owner, 2 Dec 2026): a picture
+ * the app served cost Vercel bandwidth on every new tab. Keys are write-once, so a new picture
+ * gets a new dated folder (scripts/gen-intro-region.mjs prints the r2sync commands). With no tile
+ * bucket the flight plays without it, over the coarser globe imagery.
+ */
+export const INTRO_REGION_VERSION = "2026-12-02";
+export function introRegionUrl(night: boolean, base = tilesBase()): string | null {
+  if (!base) return null;
+  return `${base}/assets/intro/${INTRO_REGION_VERSION}/${night ? "region-night" : "region"}.webp`;
+}
 const INTRO_REGION_BOX: [[number, number], [number, number], [number, number], [number, number]] = [
   [98, 10],
   [104.5, 10],
@@ -662,7 +685,11 @@ const INTRO_REGION_BOX: [[number, number], [number, number], [number, number], [
 ];
 
 /** Few, coarse tiles: the descent never waits on the network, and the picture is gone before it blurs. */
-function introTiles(night: boolean): { tiles: string[]; maxzoom: number; attribution: string } {
+export function introTiles(night: boolean): {
+  tiles: string[];
+  maxzoom: number;
+  attribution: string;
+} {
   if (night) {
     return {
       tiles: [
@@ -682,10 +709,13 @@ function introTiles(night: boolean): { tiles: string[]; maxzoom: number; attribu
   };
 }
 
-/** Whether this visit gets the opening flight: not with reduced motion or Data Saver, once a tab. */
+/** Whether this visit gets the opening flight: not with reduced motion, Data Saver or automation; once a tab. */
 export function introWanted(): boolean {
   try {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
+    // A browser driven by a test or a robot: the flight is decoration, and it would leave the
+    // map mid-air (and its pins hidden) while the test looks at it.
+    if (navigator.webdriver) return false;
     const link = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
     if (link?.saveData) return false;
     return !sessionStorage.getItem(INTRO_KEY);
@@ -694,7 +724,20 @@ export function introWanted(): boolean {
   }
 }
 
+/**
+ * The flight is decoration, so it must never break the map: anything that goes wrong in it ends
+ * it on the spot and leaves the ordinary map showing (the owner, 2 Dec 2026).
+ */
 export function playIntro(map: MapLibreMap): void {
+  try {
+    flyIn(map);
+  } catch (error) {
+    console.error("map intro", error);
+    map.getContainer().removeAttribute("data-map-intro");
+  }
+}
+
+function flyIn(map: MapLibreMap): void {
   const container = map.getContainer();
   if (!introWanted()) {
     container.removeAttribute("data-map-intro");
@@ -777,14 +820,15 @@ export function playIntro(map: MapLibreMap): void {
       }
       // The crisp service-area picture, over the coarse globe. It fades in as the flight closes on
       // the provinces and cross-fades to the live map at the very end, so the zoom-in never blurs.
-      if (!map.getSource(INTRO_REGION_SOURCE)) {
+      const regionUrl = introRegionUrl(night);
+      if (regionUrl && !map.getSource(INTRO_REGION_SOURCE)) {
         map.addSource(INTRO_REGION_SOURCE, {
           type: "image",
-          url: introRegionUrl(night),
+          url: regionUrl,
           coordinates: INTRO_REGION_BOX,
         });
       }
-      if (!map.getLayer(INTRO_REGION_LAYER)) {
+      if (map.getSource(INTRO_REGION_SOURCE) && !map.getLayer(INTRO_REGION_LAYER)) {
         map.addLayer({
           id: INTRO_REGION_LAYER,
           type: "raster",
@@ -847,29 +891,45 @@ export function playIntro(map: MapLibreMap): void {
    */
   const height = map.getCanvas().clientHeight || 600;
   const fit = Math.log2((1.35 * height) / 172);
+  const restBearing = map.getBearing();
+  const restPitch = map.getPitch();
   map.jumpTo({
     center: [center.lng, center.lat],
     zoom: Math.max(1.8, fit),
-    bearing: 0,
+    bearing: INTRO_BEARING,
     pitch: 0,
   });
+  let clouds: IntroClouds | null = null;
 
   let done = false;
   const stops = ["pointerdown", "mousedown", "touchstart", "wheel"] as const;
   const finish = () => {
     if (done) return;
     done = true;
+    try {
+      cleanUp();
+    } catch (error) {
+      console.error("map intro", error);
+    }
+    map.getContainer().removeAttribute("data-map-intro");
+  };
+  const cleanUp = () => {
     // Anywhere on the page, not only the canvas: the zoom, locate and reset buttons sit outside it.
     stops.forEach((name) => window.removeEventListener(name, interrupt, true));
     window.removeEventListener("keydown", interrupt);
+    map.off("moveend", settle);
     map.off("moveend", finish);
     map.off("sourcedata", loadedYet);
     window.clearTimeout(wait);
-    map.off("style.load", dress);
-    map.off("styledata", lift);
+    map.off("style.load", safeDress);
+    map.off("styledata", safeLift);
     map.off("zoom", revealAt);
     reveal();
+    clouds?.stop();
     map.getContainer().removeAttribute("data-map-intro");
+    // Cut short mid-dive, the camera still drops back to the ordinary straight-down view.
+    if (map.getPitch() !== restPitch || map.getBearing() !== restBearing)
+      map.jumpTo({ pitch: restPitch, bearing: restBearing });
     map.setProjection({ type: "mercator" });
     try {
       map.setSky(sky ?? { "atmosphere-blend": 0 });
@@ -883,21 +943,34 @@ export function playIntro(map: MapLibreMap): void {
     if (map.getLayer(INTRO_LAYER)) map.removeLayer(INTRO_LAYER);
     if (map.getSource(INTRO_SOURCE)) map.removeSource(INTRO_SOURCE);
   };
+  // A step that fails ends the flight there, on the ordinary map.
+  const safely = (step: () => void) => (): void => {
+    try {
+      step();
+    } catch (error) {
+      console.error("map intro", error);
+      map.stop();
+      finish();
+    }
+  };
+  const safeDress = safely(dress);
+  const safeLift = safely(lift);
   function interrupt() {
-    map.stop();
+    // Finish first, so the stop's own moveend does not start the settle.
     finish();
+    map.stop();
   }
   // Capture phase, before the button's own click handler moves the map.
   stops.forEach((name) =>
     window.addEventListener(name, interrupt, { passive: true, once: true, capture: true }),
   );
   window.addEventListener("keydown", interrupt, { once: true });
-  map.on("style.load", dress);
-  map.on("styledata", lift);
+  map.on("style.load", safeDress);
+  map.on("styledata", safeLift);
   map.on("zoom", revealAt);
   // Leave only when the Earth tiles are in (or after 5 s), or the descent starts over black.
   let started = false;
-  const start = () => {
+  const start = safely(() => {
     if (started || done) return;
     started = true;
     container.setAttribute("data-map-intro", "fly");
@@ -908,16 +981,36 @@ export function playIntro(map: MapLibreMap): void {
     } catch {
       // Private window: it may play again next time.
     }
+    clouds = startIntroClouds(map, {
+      bottom: goal - INTRO_CLOUDS[0],
+      top: goal - INTRO_CLOUDS[1],
+      night,
+    });
     map.flyTo({
       center: [center.lng, center.lat],
       zoom: goal,
+      bearing: 0,
+      pitch: INTRO_PITCH,
       duration: INTRO_MS,
       curve: 1.5,
       easing: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
       essential: false,
     });
+    map.once("moveend", settle);
+  });
+  // Landed: the bars slide away and the camera levels out to look straight down.
+  const settle = safely(() => {
+    if (done) return;
+    clouds?.stop();
+    map.easeTo({
+      pitch: restPitch,
+      bearing: restBearing,
+      duration: INTRO_SETTLE_MS,
+      easing: (t) => 1 - Math.pow(1 - t, 3),
+      essential: false,
+    });
     map.once("moveend", finish);
-  };
+  });
   const wait = window.setTimeout(start, 5000);
   const loadedYet = () => {
     if (map.getSource(INTRO_SOURCE) && map.isSourceLoaded(INTRO_SOURCE)) start();

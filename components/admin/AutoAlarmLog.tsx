@@ -63,16 +63,16 @@ export function AutoAlarmLog({
                     threshold: a.threshold ?? "–",
                   })
                 : a.subject === "reservoir"
-                ? t("auto.readingReservoir", {
-                    percent: a.percent ?? "–",
-                    value: a.value ?? "–",
-                    threshold: a.threshold ?? "–",
-                  })
-                : t("auto.reading", {
-                    gauge: a.gauge ?? "–",
-                    value: a.value ?? "–",
-                    threshold: a.threshold ?? "–",
-                  })}
+                  ? t("auto.readingReservoir", {
+                      percent: a.percent ?? "–",
+                      value: a.value ?? "–",
+                      threshold: a.threshold ?? "–",
+                    })
+                  : t("auto.reading", {
+                      gauge: a.gauge ?? "–",
+                      value: a.value ?? "–",
+                      threshold: a.threshold ?? "–",
+                    })}
             </p>
             <p className={hint}>
               {t("auto.raised")} <DualTime iso={a.createdAt} />

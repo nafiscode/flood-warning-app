@@ -247,7 +247,10 @@
   .wfHead,
   .wfRow {
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) 22px minmax(0, 1.15fr) 22px minmax(0, 1fr) 22px minmax(0, 0.95fr);
+    grid-template-columns: minmax(0, 1.05fr) 22px minmax(0, 1.15fr) 22px minmax(0, 1fr) 22px minmax(
+        0,
+        0.95fr
+      );
     align-items: start;
     gap: 8px;
   }

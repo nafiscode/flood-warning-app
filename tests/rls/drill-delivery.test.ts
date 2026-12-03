@@ -174,10 +174,11 @@ describe("a drill sent to the teams", () => {
 
   it("includes every verified unit when the audience is all units", async () => {
     const ids = (
-      await rows<{ user_id: string }>(db, "select u as user_id from drill_audience_users($1, $2) u", [
-        ["units"],
-        [w.yala1],
-      ])
+      await rows<{ user_id: string }>(
+        db,
+        "select u as user_id from drill_audience_users($1, $2) u",
+        [["units"], [w.yala1]],
+      )
     ).map((t) => t.user_id);
     expect(ids).toContain(w.yalaRescue.user);
     expect(ids).toContain(w.yalaPlanning.user);
@@ -203,7 +204,9 @@ describe("what a drill may never do", () => {
     // A real alert of the same template does move it, so the test above is not vacuous.
     await publish([w.yala1], { drill: false, audience: [] });
     await as(db, "anon");
-    const [level] = await rows<{ level: string }>(db, "select tambon_level($1) as level", [w.yala1]);
+    const [level] = await rows<{ level: string }>(db, "select tambon_level($1) as level", [
+      w.yala1,
+    ]);
     expect(level!.level).toBe("warning");
   });
 
@@ -288,9 +291,9 @@ describe("everywhere people use Jaga", () => {
     );
 
     await as(db, { uid: w.admin });
-    const codes = (
-      await rows<{ t: string }>(db, "select t from tambons_with_people() t")
-    ).map((r) => r.t);
+    const codes = (await rows<{ t: string }>(db, "select t from tambons_with_people() t")).map(
+      (r) => r.t,
+    );
     expect(codes).toContain(w.yala1);
     expect(codes).toContain(w.songkhla);
     expect(codes).not.toContain(w.yala2);
@@ -344,16 +347,20 @@ describe("somebody who signed in and never chose a place", () => {
     await as(db, { uid: w.admin });
     const everyone = await publish([w.yala1], { drill: true, audience: ["everyone"] });
     expect(
-      (await rows<{ line_user_id: string }>(db, "select * from line_targets_for_alert($1)", [
-        everyone,
-      ])).map((l) => l.line_user_id),
+      (
+        await rows<{ line_user_id: string }>(db, "select * from line_targets_for_alert($1)", [
+          everyone,
+        ])
+      ).map((l) => l.line_user_id),
     ).toContain("U-no-place");
 
     const teams = await publish([w.yala1], { drill: true, audience: ["rescue"] });
     expect(
-      (await rows<{ line_user_id: string }>(db, "select * from line_targets_for_alert($1)", [
-        teams,
-      ])).map((l) => l.line_user_id),
+      (
+        await rows<{ line_user_id: string }>(db, "select * from line_targets_for_alert($1)", [
+          teams,
+        ])
+      ).map((l) => l.line_user_id),
     ).not.toContain("U-no-place");
   });
 
@@ -383,9 +390,9 @@ describe("somebody who signed in and never chose a place", () => {
     await as(db, { uid: w.admin });
     const id = await publish([w.yala1], { drill: false, audience: [] });
     expect(
-      (await rows<{ line_user_id: string }>(db, "select * from line_targets_for_alert($1)", [
-        id,
-      ])).map((l) => l.line_user_id),
+      (
+        await rows<{ line_user_id: string }>(db, "select * from line_targets_for_alert($1)", [id])
+      ).map((l) => l.line_user_id),
     ).not.toContain("U-no-place");
   });
 
@@ -400,9 +407,9 @@ describe("somebody who signed in and never chose a place", () => {
     // Their home is in Songkhla now, so a Yala alert is no longer theirs to hear.
     const id = await publish([w.yala1], { drill: false, audience: [] });
     expect(
-      (await rows<{ line_user_id: string }>(db, "select * from line_targets_for_alert($1)", [
-        id,
-      ])).map((l) => l.line_user_id),
+      (
+        await rows<{ line_user_id: string }>(db, "select * from line_targets_for_alert($1)", [id])
+      ).map((l) => l.line_user_id),
     ).not.toContain("U-no-place");
   });
 });
@@ -447,9 +454,9 @@ describe("the roads an alert travels", () => {
     const id = await publish([w.yala1], { drill: false, channels: ["line"] });
     expect(await rows(db, "select * from push_targets_for_alert($1)", [id])).toHaveLength(0);
     expect(
-      (await rows<{ line_user_id: string }>(db, "select * from line_targets_for_alert($1)", [
-        id,
-      ])).map((t) => t.line_user_id),
+      (
+        await rows<{ line_user_id: string }>(db, "select * from line_targets_for_alert($1)", [id])
+      ).map((t) => t.line_user_id),
     ).toContain("U-roads");
   });
 

@@ -31,8 +31,7 @@ describe("the Hat Yai cameras window", () => {
   it("links out to the source with no referrer or opener handed over", () => {
     renderWithIntl(<HatYaiCameras />, "en");
     fireEvent.click(screen.getByRole("button", { name: "Hat Yai flood cameras" }));
-    const source = document
-      .querySelector("[data-hatyai-cams-source]") as HTMLAnchorElement | null;
+    const source = document.querySelector("[data-hatyai-cams-source]") as HTMLAnchorElement | null;
     expect(source).not.toBeNull();
     expect(source!.getAttribute("href")).toBe(HATYAI_SOURCE_URL);
     expect(source!.getAttribute("target")).toBe("_blank");

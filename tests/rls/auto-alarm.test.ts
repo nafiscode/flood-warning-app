@@ -269,9 +269,11 @@ describe("the automated alarm", () => {
     await check();
     const token = await rows<{ t: string }>(db, "select token as t from public.push_gate limit 1");
     if (!token[0]?.t) return; // no push gate set up on this database
-    const due = await rows<{ kind: string }>(db, "select kind from public.auto_alarm_push_due($1)", [
-      token[0].t,
-    ]);
+    const due = await rows<{ kind: string }>(
+      db,
+      "select kind from public.auto_alarm_push_due($1)",
+      [token[0].t],
+    );
     expect(due.some((d) => d.kind === "auto_alarm_sent")).toBe(true);
     // Owed once only: a second tick hands out nothing more.
     const again = await rows(db, "select kind from public.auto_alarm_push_due($1)", [token[0].t]);

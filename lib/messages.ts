@@ -295,6 +295,8 @@ export function layoutMessages(messages: AbstractIntlMessages): AbstractIntlMess
     // "Rate Jaga" at the end of each page, and the quiet ask's one line (A15): two groups, not
     // the whole namespace - the form's words travel with /feedback itself.
     feedback: { link: (all.feedback as Messages).link!, ask: (all.feedback as Messages).ask! },
+    // The screen a broken page falls back to (app/[locale]/error.tsx, 2 Dec 2026): five lines.
+    pageError: all.pageError!,
   };
 }
 

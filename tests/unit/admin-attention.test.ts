@@ -39,7 +39,12 @@ const waiting = (over: Partial<AdminAttention> = {}): AdminAttention => ({
 describe("what the database hands over", () => {
   it("keeps a queue that has something in it", () => {
     expect(
-      toAdminAttention({ queue: "units", waiting: 2, newest_id: "u1", newest_at: "2026-10-22T09:00:00Z" }),
+      toAdminAttention({
+        queue: "units",
+        waiting: 2,
+        newest_id: "u1",
+        newest_at: "2026-10-22T09:00:00Z",
+      }),
     ).toEqual({ queue: "units", count: 2, newestId: "u1", newestAt: "2026-10-22T09:00:00.000Z" });
   });
 

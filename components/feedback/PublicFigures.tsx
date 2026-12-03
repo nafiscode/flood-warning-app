@@ -14,13 +14,7 @@ import { card, hint, notice } from "@/lib/ui";
  * answers is a mood, and a page of Jaga's own must not dress one up as a measurement. The same
  * floor is applied per month, which is why some months show words where others show a bar.
  */
-export async function PublicFigures({
-  figures,
-  locale,
-}: {
-  figures: Figures;
-  locale: string;
-}) {
+export async function PublicFigures({ figures, locale }: { figures: Figures; locale: string }) {
   const t = await getTranslations("feedback");
   const short = answersShort(figures);
 

@@ -150,10 +150,7 @@ export function FloodHub({
         <ul className="flex flex-wrap gap-x-4 gap-y-1">
           {hotlines.map(({ number, name }) => (
             <li key={number}>
-              <a
-                href={`tel:${number}`}
-                className="inline-flex min-h-tap items-center underline"
-              >
+              <a href={`tel:${number}`} className="inline-flex min-h-tap items-center underline">
                 {tHotline("call", { number, name })}
               </a>
             </li>

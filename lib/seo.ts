@@ -64,7 +64,9 @@ export function localeHref(locale: string, path: string): string {
  * for a reader whose language Jaga has none of - Thai, because that is the printed address.
  */
 export function alternates(locale: string, path: string): Metadata["alternates"] {
-  const languages: Record<string, string> = { "x-default": localeHref(routing.defaultLocale, path) };
+  const languages: Record<string, string> = {
+    "x-default": localeHref(routing.defaultLocale, path),
+  };
   for (const other of routing.locales) languages[other] = localeHref(other, path);
   return { canonical: localeHref(locale, path), languages };
 }

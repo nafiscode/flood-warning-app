@@ -457,7 +457,7 @@ describe("the console's arrangement", () => {
    */
   it("gives the map sky the weather card's scene scrim and ink", () => {
     const veil = css.slice(
-      css.indexOf('[data-map-console] [data-console-sky]:not([data-sky-bar]) [data-console-veil]'),
+      css.indexOf("[data-map-console] [data-console-sky]:not([data-sky-bar]) [data-console-veil]"),
     );
     expect(veil.slice(0, veil.indexOf("}"))).toContain("var(--sky-scrim");
 

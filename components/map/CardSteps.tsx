@@ -32,7 +32,11 @@ export function CardSteps({
   const at = items.findIndex((item) => item.id === currentId);
   if (items.length < 2 || at < 0) return null;
   return (
-    <nav className="flex items-center justify-between gap-2" data-card-steps="true" aria-label={label}>
+    <nav
+      className="flex items-center justify-between gap-2"
+      data-card-steps="true"
+      aria-label={label}
+    >
       {([-1, 1] as const).map((step) => {
         const next = items[(at + step + items.length) % items.length]!;
         return (

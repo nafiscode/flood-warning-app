@@ -14,12 +14,7 @@ import type { MapData } from "@/lib/map-data";
 import { useOnPhone, useStored } from "@/lib/phone-store";
 import { publicCoverageRows, type CoverageRow, type PublicCoverageRow } from "@/lib/coverage";
 import { SEA_URL, type SeaData } from "@/lib/sea";
-import {
-  SOS_PULSE_POLL_MS,
-  SOS_PULSE_URL,
-  freshPulseRows,
-  type SosPulse,
-} from "@/lib/sos-pulse";
+import { SOS_PULSE_POLL_MS, SOS_PULSE_URL, freshPulseRows, type SosPulse } from "@/lib/sos-pulse";
 import { satelliteUrl, type SatelliteFlood, type SatelliteWindow } from "@/lib/satellite-flood";
 import {
   useFetched,

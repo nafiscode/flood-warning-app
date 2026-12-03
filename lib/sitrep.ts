@@ -79,7 +79,11 @@ export function periodFromQuery(
   if (b.getTime() - a.getTime() > MAX_DAYS * 24 * 60 * 60 * 1000) return defaultPeriod(now);
   if (b.getTime() > now.getTime() + 60_000) return defaultPeriod(now);
   const d = defaultPeriod(now);
-  return { from: a, to: b, cutOff: a.getTime() === d.from.getTime() && b.getTime() === d.to.getTime() };
+  return {
+    from: a,
+    to: b,
+    cutOff: a.getTime() === d.from.getTime() && b.getTime() === d.to.getTime(),
+  };
 }
 
 /** A date for a `datetime-local` input, in Bangkok time, which is the clock the form speaks. */

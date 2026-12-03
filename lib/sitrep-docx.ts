@@ -51,7 +51,13 @@ export type DocxText = {
   alertsNone: string;
   alertsHeadline: string;
   alertsIssued: string | null;
-  alertRows: { level: string; tambons: string; reason: string; times: string; stale: string | null }[];
+  alertRows: {
+    level: string;
+    tambons: string;
+    reason: string;
+    times: string;
+    stale: string | null;
+  }[];
   figuresTitle: string;
   figures: { label: string; value: string }[];
   breakdown: string;
@@ -110,19 +116,13 @@ function cell(text: string, opts: { head?: boolean } = {}): TableCell {
     margins: { top: 60, bottom: 60, left: 80, right: 80 },
     children: [
       new Paragraph({
-        children: [
-          new TextRun({ text, font: FONT, size: 18, bold: opts.head ?? false }),
-        ],
+        children: [new TextRun({ text, font: FONT, size: 18, bold: opts.head ?? false })],
       }),
     ],
   });
 }
 
-export async function sitrepDocx(
-  sitrep: Sitrep,
-  period: Period,
-  text: DocxText,
-): Promise<Buffer> {
+export async function sitrepDocx(sitrep: Sitrep, period: Period, text: DocxText): Promise<Buffer> {
   const rows = tambonRows(sitrep);
   const children: (Paragraph | Table)[] = [
     new Paragraph({
@@ -133,7 +133,9 @@ export async function sitrepDocx(
     }),
     new Paragraph({
       spacing: { after: 80 },
-      children: [new TextRun({ text: text.title, font: FONT, size: 36, bold: true, color: "1D3B53" })],
+      children: [
+        new TextRun({ text: text.title, font: FONT, size: 36, bold: true, color: "1D3B53" }),
+      ],
     }),
     body(text.unitLine, { bold: true }),
     body(text.period),
@@ -226,9 +228,19 @@ export async function sitrepDocx(
                 alignment: AlignmentType.CENTER,
                 children: [
                   new TextRun({ text: `${text.footer} · `, font: FONT, size: 16, color: "4A5A66" }),
-                  new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 16, color: "4A5A66" }),
+                  new TextRun({
+                    children: [PageNumber.CURRENT],
+                    font: FONT,
+                    size: 16,
+                    color: "4A5A66",
+                  }),
                   new TextRun({ text: "/", font: FONT, size: 16, color: "4A5A66" }),
-                  new TextRun({ children: [PageNumber.TOTAL_PAGES], font: FONT, size: 16, color: "4A5A66" }),
+                  new TextRun({
+                    children: [PageNumber.TOTAL_PAGES],
+                    font: FONT,
+                    size: 16,
+                    color: "4A5A66",
+                  }),
                 ],
               }),
             ],

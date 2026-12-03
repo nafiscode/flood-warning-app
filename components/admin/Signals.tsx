@@ -2,12 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { RefreshEvery } from "@/components/admin/RefreshEvery";
 import { SignalsMap, type MapPoint } from "@/components/admin/SignalsMap";
-import {
-  coastalGate,
-  slowReturn,
-  type Gate,
-  type GateReference,
-} from "@/lib/coastal-gate";
+import { coastalGate, slowReturn, type Gate, type GateReference } from "@/lib/coastal-gate";
 import {
   FORECAST_STALE_H,
   gaugeNow,
@@ -761,9 +756,7 @@ function GatePanel({ gate, locale, t }: { gate: Gate | null; locale: string; t: 
         </>
       ) : null}
       {line !== null ? (
-        <p className={hint}>
-          {t("gate.line", { line: metre(line), days: reference.seasonDays })}
-        </p>
+        <p className={hint}>{t("gate.line", { line: metre(line), days: reference.seasonDays })}</p>
       ) : null}
       <p className={hint}>{t("gate.intro")}</p>
       <p className={hint}>{t("gate.caveat")}</p>
@@ -1277,11 +1270,11 @@ function AutoPanel({
         </div>
       ) : null}
       {/*
-        * What the sweep leaves alone (22 Nov 2026). "Arm every gauge" reaches only the gauges whose
-        * reading is the river: a station the tide or a dam's turbines move would publish from a high
-        * tide, which is why SLA005 was left unarmed on the same day. Any single gauge can still be
-        * armed by hand, which is a judgement; sweeping thirty is not the place to make one.
-        */}
+       * What the sweep leaves alone (22 Nov 2026). "Arm every gauge" reaches only the gauges whose
+       * reading is the river: a station the tide or a dam's turbines move would publish from a high
+       * tide, which is why SLA005 was left unarmed on the same day. Any single gauge can still be
+       * armed by hand, which is a judgement; sweeping thirty is not the place to make one.
+       */}
       {allAction ? <p className={hint}>{t("auto.allOnNote")}</p> : null}
       {pending.length > 0 && (
         <div className="flex flex-col gap-2" data-signals-pending={pending.length}>
@@ -1597,15 +1590,7 @@ function gateFor(gates: GateReference[], zone: Zone, now: number): Gate | null {
  * is the Bang Nara: no zone covers Mueang Narathiwat, which is the gap the owner's question of
  * 16 Oct 2026 turned up. Named here so it is not quietly missing from the dashboard.
  */
-function MouthsWithoutZone({
-  gates,
-  locale,
-  t,
-}: {
-  gates: GateReference[];
-  locale: string;
-  t: T;
-}) {
+function MouthsWithoutZone({ gates, locale, t }: { gates: GateReference[]; locale: string; t: T }) {
   const orphans = gates.filter((g) => g.basin === null);
   if (orphans.length === 0) return null;
   return (

@@ -88,7 +88,8 @@ export async function sendEmailLink(form: FormData) {
   }
   if (!supabaseConfigured()) back(form, { error: "unavailable" });
   const supabase = await createClient();
-  if (!(await emailLinkAllowed(supabase, email))) back(form, { step: "emailCode", email, error: "rate" });
+  if (!(await emailLinkAllowed(supabase, email)))
+    back(form, { step: "emailCode", email, error: "rate" });
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: { shouldCreateUser: false, emailRedirectTo: await callbackUrl(form) },
@@ -108,7 +109,8 @@ export async function verifyEmailCode(form: FormData) {
   const email = field(form, "email").toLowerCase();
   const code = field(form, "code").replace(/\s/g, "");
   const again = (error: string) => back(form, { step: "emailCode", email, error });
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) back(form, { error: "email" });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254)
+    back(form, { error: "email" });
   if (!/^[0-9]{6,10}$/.test(code)) again("code");
   if (!supabaseConfigured()) back(form, { error: "unavailable" });
   const supabase = await createClient();

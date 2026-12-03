@@ -51,7 +51,9 @@ const CLOSED = [
 
 function perLocale(paths: string[]): string[] {
   return paths.flatMap((path) =>
-    routing.locales.map((locale) => (locale === routing.defaultLocale ? path : `/${locale}${path}`)),
+    routing.locales.map((locale) =>
+      locale === routing.defaultLocale ? path : `/${locale}${path}`,
+    ),
   );
 }
 

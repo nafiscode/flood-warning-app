@@ -1097,16 +1097,7 @@ describe("the chips above the map (owner, 15 Oct)", () => {
     );
     // The river chip is hidden until its tiles are published; the two boundary layers - the
     // warning zones, then the tambon outlines - are always offered, last.
-    expect(order).toEqual([
-      "risk",
-      "gauges",
-      "sea",
-      "dam",
-      "damzone",
-      "places",
-      "zone",
-      "tambon",
-    ]);
+    expect(order).toEqual(["risk", "gauges", "sea", "dam", "damzone", "places", "zone", "tambon"]);
     // What the map draws today starts on; the thousands of safe places start off. This example
     // has a warning in force, so the map opens on the live view, where the tambon outlines are on.
     const on = (f: string) => chip(c, f).getAttribute("aria-pressed");
@@ -1747,9 +1738,9 @@ describe("what the rivers' and the reservoirs' readouts open (20 Oct)", () => {
       // The bank is still the figure; the week is the line under it.
       expect(brief(c)).toContain("ทุกสถานีต่ำกว่าตลิ่ง");
       expect(
-        c.querySelector('[data-console-tile="gauges"] [data-gauge-week]')!.getAttribute(
-          "data-gauge-week",
-        ),
+        c
+          .querySelector('[data-console-tile="gauges"] [data-gauge-week]')!
+          .getAttribute("data-gauge-week"),
       ).toBe("2");
       expect(brief(c)).toContain("น้ำสูงขึ้นต่อเนื่องราว 1 สัปดาห์ 2 สถานี");
     });
@@ -1784,7 +1775,9 @@ describe("what the rivers' and the reservoirs' readouts open (20 Oct)", () => {
       const open = c.querySelector("[data-selected='gauge'] [data-gauge-week]")!;
       expect(open.getAttribute("data-gauge-week")).toBe("6");
       expect(open.textContent).toContain("ระดับต่ำสุดของวันสูงขึ้น 6 จาก 7 วันที่ผ่านมา");
-      expect(open.textContent).toContain("เป็นค่าที่วัดได้ ไม่ใช่การพยากรณ์ และไม่ใช่ระดับการเตือนภัย ดูคู่กับฝนที่กำลังจะตก");
+      expect(open.textContent).toContain(
+        "เป็นค่าที่วัดได้ ไม่ใช่การพยากรณ์ และไม่ใช่ระดับการเตือนภัย ดูคู่กับฝนที่กำลังจะตก",
+      );
     });
 
     it("a bank still comes before a week of rising", () => {
@@ -1804,8 +1797,9 @@ describe("what the rivers' and the reservoirs' readouts open (20 Oct)", () => {
       openGauges(c);
       const panel = c.querySelector("[data-selected='gauge']")!;
       expect(panel.querySelector("[data-gauge-week]")).toBeNull();
-      expect(panel.textContent).toContain("สถานีนี้ยังบอกแนวโน้ม 1 สัปดาห์ไม่ได้ เพราะน้ำทะเลหรือการระบายน้ำจากเขื่อนมีผลต่อค่าที่วัด หรือข้อมูลยังไม่ครบ 8 วัน");
+      expect(panel.textContent).toContain(
+        "สถานีนี้ยังบอกแนวโน้ม 1 สัปดาห์ไม่ได้ เพราะน้ำทะเลหรือการระบายน้ำจากเขื่อนมีผลต่อค่าที่วัด หรือข้อมูลยังไม่ครบ 8 วัน",
+      );
     });
   });
-
 });

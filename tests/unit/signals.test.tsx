@@ -366,15 +366,19 @@ describe("the automated alarm", () => {
    */
   it("says whether an automatic alert travels LINE, and offers the switch", () => {
     const fn = () => {};
-    const on = render(
-      <SignalsView data={EXAMPLE_SIGNALS} locale="en" t={t} lineAction={fn} />,
-    );
+    const on = render(<SignalsView data={EXAMPLE_SIGNALS} locale="en" t={t} lineAction={fn} />);
     const panel = on.container.querySelector("[data-signals-auto]")!;
-    expect(panel.querySelector("[data-signals-auto-line]")!.getAttribute("data-signals-auto-line")).toBe("on");
+    expect(
+      panel.querySelector("[data-signals-auto-line]")!.getAttribute("data-signals-auto-line"),
+    ).toBe("on");
     expect(panel.textContent).toContain("also goes out over LINE");
     // The button turns it the other way.
-    expect(panel.querySelector("[data-signals-line-toggle]")!.getAttribute("data-signals-line-toggle")).toBe("off");
-    expect(panel.querySelector("[data-signals-line-toggle]")!.textContent).toContain("Turn LINE off");
+    expect(
+      panel.querySelector("[data-signals-line-toggle]")!.getAttribute("data-signals-line-toggle"),
+    ).toBe("off");
+    expect(panel.querySelector("[data-signals-line-toggle]")!.textContent).toContain(
+      "Turn LINE off",
+    );
 
     const off = render(
       <SignalsView
@@ -385,9 +389,13 @@ describe("the automated alarm", () => {
       />,
     );
     const offPanel = off.container.querySelector("[data-signals-auto]")!;
-    expect(offPanel.querySelector("[data-signals-auto-line]")!.getAttribute("data-signals-auto-line")).toBe("off");
+    expect(
+      offPanel.querySelector("[data-signals-auto-line]")!.getAttribute("data-signals-auto-line"),
+    ).toBe("off");
     expect(offPanel.textContent).toContain("does not go out over LINE");
-    expect(offPanel.querySelector("[data-signals-line-toggle]")!.textContent).toContain("Turn LINE on");
+    expect(offPanel.querySelector("[data-signals-line-toggle]")!.textContent).toContain(
+      "Turn LINE on",
+    );
   });
 
   it("shows the state but no switch without the action (the example page)", () => {

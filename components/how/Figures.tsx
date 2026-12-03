@@ -133,8 +133,7 @@ export function HeightFigure() {
               <span
                 className={s.swatch}
                 style={{
-                  background:
-                    key === "none" ? "var(--jaga-surface)" : `var(--risk-${key})`,
+                  background: key === "none" ? "var(--jaga-surface)" : `var(--risk-${key})`,
                 }}
               />
               {t(`legend.${key}`)}
@@ -166,7 +165,10 @@ export function HeightFigure() {
           {/* The height of one place above that stream: the measure behind the classes. */}
           <g>
             <path className={s.levelLine} d="M70 72 L 300 72" />
-            <path className={s.edge} d="M264 72 L 264 90 M260 76 L 264 72 L 268 76 M260 86 L 264 90 L 268 86" />
+            <path
+              className={s.edge}
+              d="M264 72 L 264 90 M260 76 L 264 72 L 268 76 M260 86 L 264 90 L 268 86"
+            />
           </g>
           {/* A town on the plain: the radar cannot see between the houses. */}
           <g>
@@ -332,7 +334,9 @@ export function SystemFigure() {
       title={t("title")}
       caption={t("caption")}
       drawing={
-        <div className={`flex flex-col gap-2 rounded-2xl border border-jaga-line bg-jaga-ground p-4 ${s.fig}`}>
+        <div
+          className={`flex flex-col gap-2 rounded-2xl border border-jaga-line bg-jaga-ground p-4 ${s.fig}`}
+        >
           <Box n={1}>{t("readers")}</Box>
           <span className={s.vline} />
           <Box n={2} strong>
@@ -351,7 +355,15 @@ export function SystemFigure() {
   );
 }
 
-function Box({ n, strong = false, children }: { n: number; strong?: boolean; children: ReactNode }) {
+function Box({
+  n,
+  strong = false,
+  children,
+}: {
+  n: number;
+  strong?: boolean;
+  children: ReactNode;
+}) {
   return (
     <span
       className={`flex items-center gap-2 rounded-xl px-3 py-2 text-small font-medium ${
@@ -381,7 +393,9 @@ export function SOSFigure() {
       title={t("title")}
       caption={t("caption")}
       drawing={
-        <ol className={`flex flex-col gap-0 rounded-2xl border border-jaga-line bg-jaga-ground p-4 ${s.fig}`}>
+        <ol
+          className={`flex flex-col gap-0 rounded-2xl border border-jaga-line bg-jaga-ground p-4 ${s.fig}`}
+        >
           {steps.map((step, i) => (
             <li key={step} className="flex flex-col gap-0">
               <span className="flex items-start gap-3">

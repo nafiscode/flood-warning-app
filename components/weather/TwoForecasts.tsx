@@ -75,10 +75,7 @@ export function TwoForecastsView({ openMeteoMm, tmdMm, className }: TwoForecasts
   const high = Math.max(openMeteoMm, tmdMm);
 
   return (
-    <section
-      className={className ? `${card} ${className}` : card}
-      data-two-forecasts={verdict}
-    >
+    <section className={className ? `${card} ${className}` : card} data-two-forecasts={verdict}>
       <div className="flex flex-col gap-1">
         <h2 className="text-h3 font-bold text-jaga-ink">{t("title")}</h2>
         <p className={hint}>{t("body", { hours: HOURS })}</p>

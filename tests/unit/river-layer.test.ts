@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DAM_WATER, DAM_WATER_DARK } from "@/lib/dam-map";
-import {
-  RIVER_OPACITY,
-  RIVER_OPACITY_NIGHT,
-  riverColor,
-  riverSourceUrl,
-} from "@/lib/river-layer";
+import { RIVER_OPACITY, RIVER_OPACITY_NIGHT, riverColor, riverSourceUrl } from "@/lib/river-layer";
 
 describe("the river-body layer", () => {
   it("wears the map's water colour, by day and by night, never an alert colour", () => {

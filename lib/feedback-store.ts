@@ -64,11 +64,7 @@ export function useSentFeedback(): SentFeedback[] {
  * rating nobody can see needs no way back - but a key is kept whenever there is one, because
  * that is the only copy of it there will ever be.
  */
-export function rememberSent(item: {
-  id: string;
-  key: string | null;
-  publicOk: boolean;
-}): void {
+export function rememberSent(item: { id: string; key: string | null; publicOk: boolean }): void {
   if (!item.publicOk && !item.key) {
     // Nothing to come back for. The 30-day gate is marked either way.
     markAsked(true);

@@ -167,7 +167,8 @@ export function Console({
     if (alarm !== "off") return;
     const first = () => onArm();
     const events = ["click", "touchend", "keydown"] as const;
-    for (const type of events) document.addEventListener(type, first, { once: true, capture: true });
+    for (const type of events)
+      document.addEventListener(type, first, { once: true, capture: true });
     return () => {
       for (const type of events) document.removeEventListener(type, first, { capture: true });
     };

@@ -60,7 +60,11 @@ export function FeedbackContact({ id }: { id: string }) {
         {t("contact.show")}
       </button>
       <p className={hint}>
-        {state === "none" ? t("contact.cleared") : state === "failed" ? t("error.save") : t("contact.logged")}
+        {state === "none"
+          ? t("contact.cleared")
+          : state === "failed"
+            ? t("error.save")
+            : t("contact.logged")}
       </p>
     </div>
   );

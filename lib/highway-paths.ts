@@ -26,12 +26,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export type PathClass = "look_first" | "worth_a_look" | "no_sign" | "not_seen";
 export type Side = "left" | "right";
 export type NoteStatus =
-  | "not_looked"
-  | "checked_imagery"
-  | "checked_ground"
-  | "opening_exists"
-  | "work_planned"
-  | "done";
+  "not_looked" | "checked_imagery" | "checked_ground" | "opening_exists" | "work_planned" | "done";
 
 export const NOTE_STATUSES: readonly NoteStatus[] = [
   "not_looked",
@@ -311,7 +306,8 @@ export function roadLabel(
   row: Pick<StretchRow, "roadRef" | "roadNameTh" | "roadNameEn" | "roadKind">,
   locale: string,
 ): { ref: string | null; name: string | null } {
-  const name = locale === "th" ? (row.roadNameTh ?? row.roadNameEn) : (row.roadNameEn ?? row.roadNameTh);
+  const name =
+    locale === "th" ? (row.roadNameTh ?? row.roadNameEn) : (row.roadNameEn ?? row.roadNameTh);
   return { ref: row.roadRef, name: name ?? null };
 }
 

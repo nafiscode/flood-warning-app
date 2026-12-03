@@ -123,7 +123,13 @@ export default async function Announcements({
             <AreaTree areas={areas} locale={locale} />
           </details>
           <label className={checkRow}>
-            <input type="radio" name="scope" value="noTeam" className={checkBox} data-scope="noTeam" />
+            <input
+              type="radio"
+              name="scope"
+              value="noTeam"
+              className={checkBox}
+              data-scope="noTeam"
+            />
             <span>
               <span className="font-bold">{t("announce.noTeam")}</span>
               <span className={`block ${hint}`}>{t("announce.noTeamHint")}</span>
@@ -131,7 +137,13 @@ export default async function Announcements({
           </label>
         </fieldset>
         <label className={checkRow}>
-          <input type="checkbox" name="cta" value="share_app" className={checkBox} data-cta="share_app" />
+          <input
+            type="checkbox"
+            name="cta"
+            value="share_app"
+            className={checkBox}
+            data-cta="share_app"
+          />
           <span>
             <span className="font-bold">{t("announce.ctaShare")}</span>
             <span className={`block ${hint}`}>{t("announce.ctaShareHint")}</span>

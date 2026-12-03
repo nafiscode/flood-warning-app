@@ -3,11 +3,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
-import {
-  HAZARD_OPACITY,
-  HAZARD_SOURCE_LAYER,
-  hazardFillColor,
-} from "@/lib/hazard-layer";
+import { HAZARD_OPACITY, HAZARD_SOURCE_LAYER, hazardFillColor } from "@/lib/hazard-layer";
 import { ALL_CLASSES, CLASS_LOOK, type PathClass } from "@/lib/highway-paths";
 import { createServiceAreaMap, mapIsDark, PROVINCE_BOUNDS } from "@/lib/map";
 import { buttonSecondary, hint } from "@/lib/ui";

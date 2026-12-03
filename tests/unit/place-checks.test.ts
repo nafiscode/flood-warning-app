@@ -51,9 +51,9 @@ describe("freshness", () => {
   it("falls back to the level's own window when no due time came with the card", () => {
     // A card saved for offline use before this release carries no due time (safety rule 7: what
     // is cached has to stay readable, and must not read as fresher than it is).
-    expect(freshness({ checkedAt: AT, source: "team", level: "warning", now: after(7) }).state).toBe(
-      "stale",
-    );
+    expect(
+      freshness({ checkedAt: AT, source: "team", level: "warning", now: after(7) }).state,
+    ).toBe("stale");
     expect(freshness({ checkedAt: AT, source: "team", level: "normal", now: after(7) }).state).toBe(
       "fresh",
     );

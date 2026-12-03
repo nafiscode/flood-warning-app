@@ -45,7 +45,11 @@ export function PhoneTabs() {
     key === "map" ? t("mapShort") : key === "sos" ? t("sos") : t(key);
 
   return (
-    <nav aria-label={t("tabs")} data-phone-tabs className="border-t border-jaga-line bg-jaga-surface sm:hidden">
+    <nav
+      aria-label={t("tabs")}
+      data-phone-tabs
+      className="border-t border-jaga-line bg-jaga-surface sm:hidden"
+    >
       <ul className="grid grid-cols-4">
         {TABS.map(({ key, Icon, here }) => {
           const current = here(pathname);

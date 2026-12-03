@@ -61,7 +61,10 @@ function phoneAt(level: "normal" | "watch" | "warning" | "evacuate", tambon = "9
 async function show(name: "FeaturesLink" | "RateLink", pathname: string, props = {}) {
   vi.doMock("@/i18n/navigation", () => ({
     Link: ({ href, children, ...rest }: Record<string, unknown> & { children?: unknown }) => (
-      <a href={typeof href === "string" ? href : String((href as { pathname: string }).pathname)} {...rest}>
+      <a
+        href={typeof href === "string" ? href : String((href as { pathname: string }).pathname)}
+        {...rest}
+      >
         {children as never}
       </a>
     ),

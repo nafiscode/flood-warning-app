@@ -120,7 +120,10 @@ describe("a province page reaches the districts inside it", () => {
     );
     const hrefs = [...container.querySelectorAll("a")].map((a) => a.getAttribute("href") ?? "");
     for (const { slug } of districts) {
-      expect(hrefs.some((h) => h.endsWith(`/flood/${slug}`)), slug).toBe(true);
+      expect(
+        hrefs.some((h) => h.endsWith(`/flood/${slug}`)),
+        slug,
+      ).toBe(true);
     }
   });
 

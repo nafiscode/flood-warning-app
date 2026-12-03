@@ -52,10 +52,7 @@ const notices = toSeasonNotices(EXAMPLE_SEASON_NOTICES);
 const PATTANI = "00000000-0000-4000-8000-000000000001";
 const KOLOK = "00000000-0000-4000-8000-000000000002";
 
-const view = (
-  locale: "en" | "th" | "ms" = "en",
-  seasons: Record<string, SeasonState> = states,
-) =>
+const view = (locale: "en" | "th" | "ms" = "en", seasons: Record<string, SeasonState> = states) =>
   render(
     <SignalsView
       data={withGaugeLevels(EXAMPLE_SIGNALS, EXAMPLE_GAUGE_LEVELS)}
@@ -91,7 +88,9 @@ describe("reading the answers", () => {
 
   it("an unknown grade or band reads as the cautious one, never as wrong data", () => {
     const read = toSeasonStates({
-      zones: [{ zoneId: PATTANI, basin: "x", grade: "exploding", figures: { floor: { band: "?" } } }],
+      zones: [
+        { zoneId: PATTANI, basin: "x", grade: "exploding", figures: { floor: { band: "?" } } },
+      ],
     });
     expect(read[PATTANI]!.grade).toBe("quiet");
     expect(read[PATTANI]!.figures!.floor.band).toBe("unknown");
@@ -134,10 +133,7 @@ describe("the block on the dashboard", () => {
   it("says which state each zone is in, in words", () => {
     const { container } = view();
     const blocks = [...container.querySelectorAll("[data-signal-season]")];
-    expect(blocks.map((b) => b.getAttribute("data-signal-season"))).toEqual([
-      "rising_wet",
-      "wet",
-    ]);
+    expect(blocks.map((b) => b.getAttribute("data-signal-season"))).toEqual(["rising_wet", "wet"]);
     expect(blocks[0]!.querySelector("[data-season-grade]")!.textContent).toBe(
       en.signals.season.grade.rising_wet,
     );

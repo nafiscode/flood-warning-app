@@ -36,6 +36,7 @@ CONTENT_TYPES = {
     ".json": "application/json",
     ".geojson": "application/geo+json",
     ".pbf": "application/x-protobuf",
+    ".webp": "image/webp",
 }
 
 

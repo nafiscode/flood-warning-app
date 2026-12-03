@@ -63,10 +63,7 @@ export function FeedbackAsk({
   if (sos) query.case = sos;
 
   return (
-    <aside
-      className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2"
-      data-feedback-ask={moment}
-    >
+    <aside className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2" data-feedback-ask={moment}>
       <p className={hint}>{t("ask.line")}</p>
       <Link
         href={{ pathname: "/feedback", query }}

@@ -9,7 +9,15 @@ describe("the sea beside a tidal gauge", () => {
   it("lays the sea word onto the gauge with that code, and onto no other", () => {
     const out = withSea(
       [gauge("A"), gauge("B")],
-      [{ code: "A", state: "shut", shut_from: "2026-10-26T17:00:00Z", shut_days: 3, issued_at: "2026-10-25T05:00:00Z" }],
+      [
+        {
+          code: "A",
+          state: "shut",
+          shut_from: "2026-10-26T17:00:00Z",
+          shut_days: 3,
+          issued_at: "2026-10-25T05:00:00Z",
+        },
+      ],
     );
     expect(out[0]?.sea).toEqual({
       state: "shut",
@@ -38,12 +46,17 @@ describe("the sea beside a tidal gauge", () => {
       status: "normal" as const,
       sea: { state, shutFrom: null, shutDays: 0, issuedAt: null },
     });
-    expect(gaugeLabels(at("shut"), words)).toEqual({ short: "sea held", long: "3.10 m · sea held" });
+    expect(gaugeLabels(at("shut"), words)).toEqual({
+      short: "sea held",
+      long: "3.10 m · sea held",
+    });
     expect(gaugeLabels(at("narrowing"), words).long).toBe("3.10 m");
     expect(gaugeLabels(at("open"), words).short).toBe("");
   });
 
   it("keeps a picture per sea look", () => {
-    expect(gaugeImageName("normal", "flat", false, "shut")).not.toBe(gaugeImageName("normal", "flat", false));
+    expect(gaugeImageName("normal", "flat", false, "shut")).not.toBe(
+      gaugeImageName("normal", "flat", false),
+    );
   });
 });

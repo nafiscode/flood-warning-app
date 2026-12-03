@@ -6,7 +6,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { Client } from "pg";
 const env = {};
 for (const line of readFileSync(".env.local", "utf8").split(/\r?\n/)) {
-  const i = line.indexOf("="); if (i>0) env[line.slice(0,i).trim()] = line.slice(i+1).trim().replace(/^["']|["']$/g,"");
+  const i = line.indexOf("=");
+  if (i > 0)
+    env[line.slice(0, i).trim()] = line
+      .slice(i + 1)
+      .trim()
+      .replace(/^["']|["']$/g, "");
 }
 const db = new Client({ connectionString: env.SUPABASE_DB_URL });
 await db.connect();
@@ -28,5 +33,9 @@ try {
   const path = "app/api/geo/provinces/outlines.generated.json";
   writeFileSync(path, JSON.stringify(out));
   console.log("wrote", path, "provinces:", features.length, "bytes:", JSON.stringify(out).length);
-} catch (e) { console.error("FAILED:", e.message); process.exitCode = 1; }
-finally { await db.end(); }
+} catch (e) {
+  console.error("FAILED:", e.message);
+  process.exitCode = 1;
+} finally {
+  await db.end();
+}

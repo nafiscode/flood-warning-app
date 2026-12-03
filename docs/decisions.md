@@ -1820,3 +1820,21 @@ The owner: an admin can cancel, at any time, an SOS that is still pending, for a
 - **Reopen undoes either way of closing** (`admin_sos_reopen` now accepts `cancelled_by_admin` as well as `cleared_obsolete`). A sender still waiting can send again at once (safety rule 1).
 - **The war room** shows Cancel on every open case without a unit, and flags a case with no tambon ("may be outside the four provinces"), pre-filling the reason for it. Never automatic: code cancels nothing.
 - Why: a request from outside the area, which no team can reach, should not have to sit three days on the board. New th/ms/en copy awaits reviewers.
+
+## 2026-12-02 - The map's opening flight from space is removed
+- The globe-to-provinces fly-in (`playIntro` in `lib/map.ts`, 25 Oct 2026) is gone, with its NASA GIBS Earth tiles, the two approach pictures in `public/intro/` and `scripts/gen-intro-region.mjs`. The map now opens straight on the four provinces.
+- Why (owner): it cost load time and bandwidth (the two images were served from Vercel) for decoration only; the map should be usable at once.
+- To bring it back: the last working version is commit `9f31be7`. Restore `public/intro/` and `scripts/gen-intro-region.mjs` from it, and copy back `playIntro`/`introWanted` and the intro constants (`lib/map.ts`), the `introWanted()` block in `createServiceAreaMap`, the `[data-map-intro]` CSS (`app/globals.css`) and the `playIntro(created)` call in `components/map/MapView.tsx`. The comments in that version record each fix it needed (poles clamped at ±85°, no atmosphere halo, basemap hidden while on the globe, the crisp approach picture). Consider serving the approach pictures from R2 instead of Vercel.
+
+## 2026-12-02 - The opening flight comes back, cinematic, with its pictures on R2
+- Restored from `9f31be7` the same day (owner: "bring it back and serve on R2 ... more epic ... cinematic, pass clouds"). The two approach pictures are no longer in `public/`: they are read from the public tile bucket at `assets/intro/<version>/region(-night).webp` (`introRegionUrl` in `lib/map.ts`), so Vercel serves nothing for the flight. With no tile bucket configured, the flight plays without them.
+- New camera work: the Earth starts turned 28°, the camera tilts forward to 42° as it dives, then levels out to the ordinary straight-down view (1.8 s) after landing. Cut short by a touch, it drops straight back to flat.
+- A cloud deck (`lib/intro-clouds.ts`): puffs open from the middle and rush past the edges between 3.7 and 1.5 zoom levels above the final view, with a short whiteout at its heart, and black letterbox bars while the shot plays. Drawn in the browser, no download; it never takes a touch. Still skipped for reduced motion and Data Saver, and once per tab.
+- **Not live until the pictures are uploaded:** `node scripts/gen-intro-region.mjs` then the two `r2sync push` commands it prints (from `pipeline/`). Not seen against real map tiles from the cloud session (the tile hosts are blocked there); the cloud layer was checked alone.
+
+## 2026-12-02 - A broken page or map never shows Next.js's bare error screen
+- The owner saw the whole map page replaced by "This page couldn't load" on a phone (2 Dec 2026, live site or preview; the cause could not be read from the cloud session and did not reproduce in Chromium with mocked tiles and data).
+- `app/[locale]/error.tsx`: a page that breaks now shows Jaga's own screen inside the layout, so the header and the hotline bar stay (safety rule 4), with an SOS button (rule 1), Reload, and a small problem code to screenshot. A failure that is only a file lost to a newer deploy (no skew protection on Vercel's free plan) reloads by itself, once a minute at most.
+- `components/map/MapBoundary.tsx`: a fault inside the map replaces only the map box with "Couldn't load the map. The lists below still work."; the rest of the page carries on (rule 7).
+- The opening flight and its clouds end themselves on any error and leave the ordinary map.
+- New th/ms/en lines (`pageError`) await the reviewers.

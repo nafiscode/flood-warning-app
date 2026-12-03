@@ -262,9 +262,7 @@ export function AlertReview({ fixedMode }: { fixedMode?: "drill" | "real" }) {
                   </span>
                 </label>
               ))}
-              {channels.length === 0 && (
-                <p className={hint}>{t("channels.none")}</p>
-              )}
+              {channels.length === 0 && <p className={hint}>{t("channels.none")}</p>}
             </fieldset>
           )}
           <p className={errorNotice} data-drill={drill} data-drill-sent={sent}>

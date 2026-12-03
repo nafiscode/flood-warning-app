@@ -34,7 +34,17 @@ const zone = (tambons: string[]): MapZone => ({
   basin: "pattani_river",
   hazardType: "flood",
   tambons,
-  geom: { type: "Polygon", coordinates: [[[101, 6.5], [101.1, 6.5], [101.1, 6.6], [101, 6.5]]] },
+  geom: {
+    type: "Polygon",
+    coordinates: [
+      [
+        [101, 6.5],
+        [101.1, 6.5],
+        [101.1, 6.6],
+        [101, 6.5],
+      ],
+    ],
+  },
 });
 
 describe("the warning zone on the map", () => {

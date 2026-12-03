@@ -204,9 +204,7 @@ export async function SitrepReport({
                     <td className="py-2 pe-3">{r.closed_rescued + r.field_people}</td>
                     <td className="py-2 pe-3">{r.reports}</td>
                     <td className="py-2 pe-3">{r.roads_cut}</td>
-                    <td className="py-2 pe-3">
-                      {r.worst_depth ? tDepth(r.worst_depth) : "—"}
-                    </td>
+                    <td className="py-2 pe-3">{r.worst_depth ? tDepth(r.worst_depth) : "—"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -238,7 +236,9 @@ export async function SitrepReport({
                 {p.capacity ? ` · ${t("places.capacity", { count: p.capacity })}` : ""}
                 <span className="text-jaga-text-2">
                   {" · "}
-                  {p.checked_at ? t("places.checked", { time: when(p.checked_at) }) : t("places.notChecked")}
+                  {p.checked_at
+                    ? t("places.checked", { time: when(p.checked_at) })
+                    : t("places.notChecked")}
                 </span>
               </li>
             ))}

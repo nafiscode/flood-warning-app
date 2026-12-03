@@ -10,7 +10,11 @@ export async function generateMetadata({
 }: PageProps<"/[locale]/weather">): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "weather" });
-  return { title: t("title"), description: t("notAnAlert"), alternates: alternates(locale, "/weather") };
+  return {
+    title: t("title"),
+    description: t("notAnAlert"),
+    alternates: alternates(locale, "/weather"),
+  };
 }
 
 /**

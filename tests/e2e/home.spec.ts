@@ -192,7 +192,10 @@ test.describe("home", () => {
     }
     // Home as a tab of its own: a logo is not what people tap to go back. The map is the one here.
     await expect(page.locator('footer [data-phone-tab="home"]')).toContainText(th.nav.home);
-    await expect(page.locator('footer [data-phone-tab="map"]')).toHaveAttribute("aria-current", "page");
+    await expect(page.locator('footer [data-phone-tab="map"]')).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     // A visitor is invited to sign in where a signed-in person sees Account (15 Oct, 012ec5a): in
     // the menu now, with the account itself a tab.
     const menu = await openPhoneMenu(page);

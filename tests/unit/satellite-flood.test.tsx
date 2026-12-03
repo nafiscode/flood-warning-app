@@ -149,7 +149,15 @@ describe("GISTDA's recent flood, as Jaga passes it on", () => {
         type: "Feature" as const,
         geometry: {
           type: "MultiPolygon" as const,
-          coordinates: [[[[100.5, 6.1], [100.6, 6.2], [100.5, 6.1]]]],
+          coordinates: [
+            [
+              [
+                [100.5, 6.1],
+                [100.6, 6.2],
+                [100.5, 6.1],
+              ],
+            ],
+          ],
         },
         properties: { m2: 1 },
       },
@@ -174,7 +182,13 @@ describe("GISTDA's recent flood, as Jaga passes it on", () => {
         type: "Feature" as const,
         geometry: {
           type: "Polygon" as const,
-          coordinates: [[[100.2, 6.0], [102.0, 7.8], [100.2, 6.0]]],
+          coordinates: [
+            [
+              [100.2, 6.0],
+              [102.0, 7.8],
+              [100.2, 6.0],
+            ],
+          ],
         },
         properties: { m2: 1 },
       },
@@ -237,7 +251,9 @@ describe("the switch and what it says", () => {
     expect(status.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(close);
     expect(onDays).toHaveBeenLastCalledWith(null);
-    expect(panel({ days: null, onDays }).container.querySelector("[data-satellite-close]")).toBeNull();
+    expect(
+      panel({ days: null, onDays }).container.querySelector("[data-satellite-close]"),
+    ).toBeNull();
   });
 
   it("with flood: the area, the day of the latest image, when Jaga asked, and that it is no warning", () => {

@@ -58,7 +58,12 @@ function tambon(over: Partial<SitrepTambon> = {}): SitrepTambon {
 
 function sitrep(over: Partial<Sitrep> = {}): Sitrep {
   return {
-    unit: { id: UNIT, name: "Yala rescue", org: "Yala Rescue Foundation", capabilities: ["rescue"] },
+    unit: {
+      id: UNIT,
+      name: "Yala rescue",
+      org: "Yala Rescue Foundation",
+      capabilities: ["rescue"],
+    },
     from: bangkok("2026-11-17T18:00").toISOString(),
     to: bangkok("2026-11-18T18:00").toISOString(),
     generated_at: bangkok("2026-11-18T18:20").toISOString(),
@@ -305,11 +310,13 @@ describe("the Word file", () => {
   });
 
   it("builds one for a quiet period too, with the limits still in it", async () => {
-    const buffer = await sitrepDocx(
-      sitrep(),
-      defaultPeriod(bangkok("2026-11-18T07:00")),
-      { ...text, alertRows: [], tableRows: [], placesRows: [], gaugeRows: [] },
-    );
+    const buffer = await sitrepDocx(sitrep(), defaultPeriod(bangkok("2026-11-18T07:00")), {
+      ...text,
+      alertRows: [],
+      tableRows: [],
+      placesRows: [],
+      gaugeRows: [],
+    });
     expect(buffer.length).toBeGreaterThan(2000);
   });
 });

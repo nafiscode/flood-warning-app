@@ -190,7 +190,11 @@ describe("the install card on the home screen", () => {
     const before = (el: Element) =>
       !!(slot.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
     // It was the last thing on the page and nobody found it (the owner, 19 Oct).
-    for (const sel of ['[data-map-features="home"]', "[data-safe-places]", "[data-dam-figure-card]"]) {
+    for (const sel of [
+      '[data-map-features="home"]',
+      "[data-safe-places]",
+      "[data-dam-figure-card]",
+    ]) {
       for (const el of c.querySelectorAll(sel)) expect(before(el)).toBe(true);
     }
     // Nothing is allowed above the way to ask for help, or above the tambon's own level.
@@ -395,7 +399,7 @@ describe("the install banner", () => {
     expect(calls.later).toBe(1);
   });
 
-  it("says \"this computer\", not \"home screen\", on a laptop", () => {
+  it('says "this computer", not "home screen", on a laptop', () => {
     const { c } = banner({ device: "computer" });
     // Thai is what renderWithIntl draws, and Thai is the source of truth for the copy.
     expect(c.textContent).toContain(th.install.banner.title.computer);

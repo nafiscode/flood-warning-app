@@ -281,7 +281,11 @@ export default async function AdminMembers({
                   <form action={setDeputy} className="pt-2">
                     <input type="hidden" name="locale" value={locale} />
                     <input type="hidden" name="member" value={member.memberId} />
-                    <input type="hidden" name="deputy" value={member.rank === "deputy" ? "0" : "1"} />
+                    <input
+                      type="hidden"
+                      name="deputy"
+                      value={member.rank === "deputy" ? "0" : "1"}
+                    />
                     <button type="submit" className={buttonSecondary} data-deputy={member.memberId}>
                       {t(member.rank === "deputy" ? "members.deputyOff" : "members.deputyOn")}
                     </button>

@@ -64,6 +64,11 @@ def test_public_objects_are_immutable_and_typed_private_ones_are_not_cached():
     assert object_headers("private", "dem/fabdem.tif") == {"ContentType": "image/tiff"}
 
 
+def test_intro_pictures_are_served_as_webp():
+    # The map's opening flight reads them straight from the bucket (lib/map.ts, introRegionUrl).
+    assert object_headers("public", "assets/intro/2026-12-02/region.webp")["ContentType"] == "image/webp"
+
+
 def test_push_uploads_once_and_refuses_to_overwrite(pmtiles):
     s3 = FakeS3()
     msg = push(s3, CFG, pmtiles, "public", "hazard/rp100/2026-10-05.pmtiles")

@@ -47,9 +47,7 @@ describe("flood-scene", () => {
 
   it("gives null when there is no bank to measure against", () => {
     expect(
-      overBankMetres(
-        gauge({ value: 6, bank: null, evacuate: null, warning: null, watch: null }),
-      ),
+      overBankMetres(gauge({ value: 6, bank: null, evacuate: null, warning: null, watch: null })),
     ).toBeNull();
   });
 

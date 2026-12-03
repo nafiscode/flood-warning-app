@@ -62,20 +62,20 @@ function Item({ item, unread, locale }: { item: NoticeItem; unread: boolean; loc
             {item.kind === "bankReached"
               ? t("bankReached.title")
               : item.kind === "adminQueue"
-              ? t(`queue.${item.queue}.title`)
-              : item.kind === "autoAlarm"
-                ? t("auto.title")
-                : item.kind === "fieldWaiting"
-                  ? t("fieldWaiting.title")
-                  : item.kind === "report"
-                    ? t("report.title")
-                    : item.kind === "field"
-                      ? t("field.title")
-                      : item.kind === "unit"
-                        ? t("unit.title")
-                        : item.kind === "sos" && item.supplies
-                          ? t("supply.title")
-                          : t("sos.title")}
+                ? t(`queue.${item.queue}.title`)
+                : item.kind === "autoAlarm"
+                  ? t("auto.title")
+                  : item.kind === "fieldWaiting"
+                    ? t("fieldWaiting.title")
+                    : item.kind === "report"
+                      ? t("report.title")
+                      : item.kind === "field"
+                        ? t("field.title")
+                        : item.kind === "unit"
+                          ? t("unit.title")
+                          : item.kind === "sos" && item.supplies
+                            ? t("supply.title")
+                            : t("sos.title")}
           </span>
         )}
         {unread && (
@@ -131,9 +131,7 @@ function Item({ item, unread, locale }: { item: NoticeItem; unread: boolean; loc
       )}
       {item.kind === "fieldWaiting" && <p>{t("fieldWaiting.body", { count: item.count })}</p>}
       {/* A queue only an admin can clear (A10). One line, a count, and the way to it. */}
-      {item.kind === "adminQueue" && (
-        <p>{t(`queue.${item.queue}.body`, { count: item.count })}</p>
-      )}
+      {item.kind === "adminQueue" && <p>{t(`queue.${item.queue}.body`, { count: item.count })}</p>}
       {item.kind === "autoAlarm" && (
         <>
           <AlertBadge level={item.level} />
@@ -164,16 +162,16 @@ function Item({ item, unread, locale }: { item: NoticeItem; unread: boolean; loc
                       ? "auto.pendingReservoir"
                       : "auto.pending",
               {
-              level: tLevel(item.level),
-              zone: item.names ? localName(item.names, locale) : item.zone,
-              gauge: item.gauge ?? "–",
-              percent: item.percent ?? "–",
-              value: item.value ?? "–",
-              time: format.dateTime(new Date(item.deadline), {
-                timeZone: "Asia/Bangkok",
-                hour: "2-digit",
-                minute: "2-digit",
-              }),
+                level: tLevel(item.level),
+                zone: item.names ? localName(item.names, locale) : item.zone,
+                gauge: item.gauge ?? "–",
+                percent: item.percent ?? "–",
+                value: item.value ?? "–",
+                time: format.dateTime(new Date(item.deadline), {
+                  timeZone: "Asia/Bangkok",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                }),
               },
             )}
           </p>

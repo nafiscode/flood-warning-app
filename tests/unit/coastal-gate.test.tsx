@@ -178,9 +178,7 @@ describe("on the dashboard", () => {
     );
     const panel = container.querySelector("[data-signal-gate-mouth='pattani_river']")!;
     expect(panel.getAttribute("data-signal-gate")).toBe("shut");
-    expect(panel.querySelector("[data-gate-state]")!.textContent).toBe(
-      en.signals.gate.state.shut,
-    );
+    expect(panel.querySelector("[data-gate-state]")!.textContent).toBe(en.signals.gate.state.shut);
     expect(panel.querySelectorAll("[data-gate-day='shut']").length).toBeGreaterThanOrEqual(2);
     // Never an alert badge and never a level: the sea cannot raise anything (safety rule 2).
     expect(panel.textContent).not.toContain(en.signals.level.evacuate);

@@ -30,14 +30,10 @@ export default async function AdminHome({ params }: PageProps<"/[locale]/admin">
   const t = await getTranslations("admin");
   const session = await getSessionProfile();
   const counts = await readAdminCounts(await createClient());
-  const groups = menuGroups(
-    (key, values) => t(key as never, values as never),
-    counts,
-    {
-      superAdmin: session?.role === "super_admin",
-      manages: session?.role === "super_admin" || (await canManageAdmins()),
-    },
-  );
+  const groups = menuGroups((key, values) => t(key as never, values as never), counts, {
+    superAdmin: session?.role === "super_admin",
+    manages: session?.role === "super_admin" || (await canManageAdmins()),
+  });
 
   return (
     <div className="flex flex-col gap-5" data-console-page="admin">

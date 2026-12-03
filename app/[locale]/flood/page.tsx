@@ -41,9 +41,7 @@ async function districtLinks(locale: string) {
   return slugs.map((slug) => ({ slug, name: names[PLACES[slug]!.code] ?? slug }));
 }
 
-export async function generateMetadata({
-  params,
-}: LayoutProps<"/[locale]">): Promise<Metadata> {
+export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "floodHub" });
   return {
@@ -57,10 +55,7 @@ export default async function FloodHubPage({ params }: LayoutProps<"/[locale]">)
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "floodHub" });
-  const [provinces, districts] = await Promise.all([
-    provinceLinks(locale),
-    districtLinks(locale),
-  ]);
+  const [provinces, districts] = await Promise.all([provinceLinks(locale), districtLinks(locale)]);
 
   /*
    * The same questions the page prints, written for a machine. Built from FAQ_KEYS rather than
