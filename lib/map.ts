@@ -639,7 +639,12 @@ export async function createServiceAreaMap(
  * stands in anyone's way: the map answers touch from the first frame, the first touch, scroll or
  * key stops the flight where it is, and it is skipped when the visitor asks for less motion or has
  * Data Saver on. Once per browser tab, so a second visit to the map is not slowed down by it.
+ *
+ * OFF since 3 Dec 2026 (the owner): the flight is switched off while the map itself is being
+ * worked on, so nobody waits on decoration. The camera work below is kept whole - put it back
+ * by setting INTRO_ON to true, and nothing else.
  */
+const INTRO_ON: boolean = false;
 const INTRO_KEY = "jaga.map.intro";
 const INTRO_MS = 7500;
 /*
@@ -711,6 +716,7 @@ export function introTiles(night: boolean): {
 
 /** Whether this visit gets the opening flight: not with reduced motion, Data Saver or automation; once a tab. */
 export function introWanted(): boolean {
+  if (!INTRO_ON) return false;
   try {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
     // A browser driven by a test or a robot: the flight is decoration, and it would leave the
