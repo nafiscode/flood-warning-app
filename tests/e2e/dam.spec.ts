@@ -415,6 +415,15 @@ test.describe("what /api/public/dam gives out", () => {
         expect(dam.reaches.length, dam.code).toBe(0);
         expect(dam.tambons.length, dam.code).toBe(0);
         expect(dam.geometryNote.limits_en, dam.code).toMatch(/no channel/i);
+      } else if (dam.geometryNote.source === "spill") {
+        /*
+         * S7's spill zone (seed 43) writes its own limits over the river line's, and says a
+         * different thing because it draws a different thing: the river line disclaims how far
+         * the water spreads, the spill band disclaims how deep it stands. This test still read
+         * only the older wording and so failed for every reservoir seed 43 covers (3 Dec 2026).
+         */
+        expect(dam.geometryNote.limits_en, dam.code).toMatch(/not how deep/i);
+        expect(dam.tambons.length, dam.code).toBeGreaterThan(0);
       } else {
         expect(dam.geometryNote.limits_en, dam.code).toMatch(/not how far/i);
         expect(dam.tambons.length, dam.code).toBeGreaterThan(0);
