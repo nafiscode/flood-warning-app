@@ -1150,7 +1150,13 @@ test.describe("the live map on a phone is untouched", () => {
     const lefts = new Set<number>();
     let seen = 0;
     for (const pill of [null, "place", "layers"]) {
-      if (pill) await page.locator(`[data-phone-pill=${pill}]`).click();
+      // One panel is open at a time, so opening the next closes the last: no shutting needed,
+      // and two fewer clicks to wait on. This test took 90 s on the runner with four of them.
+      if (pill) {
+        const button = page.locator(`[data-phone-pill=${pill}]`);
+        await button.click();
+        await expect(button).toHaveAttribute("aria-expanded", "true");
+      }
       const tops: number[] = [];
       for (const selector of BLOCKS) {
         const box = await boxOf(page, selector);
@@ -1164,7 +1170,6 @@ test.describe("the live map on a phone is untouched", () => {
         [...tops].sort((a, b) => a - b),
         `in page order, ${pill ?? "nothing"} open`,
       ).toEqual(tops);
-      if (pill) await page.locator(`[data-phone-pill=${pill}]`).click();
     }
     expect(seen).toBeGreaterThan(4);
     expect([...lefts]).toHaveLength(1);

@@ -185,7 +185,10 @@ test("an address with no account is called out, because they cannot sign in yet"
    * can sign in with. Before 3 Dec 2026 an unreachable Auth service took the whole add down
    * with no message at all - the admin pressed Add and nothing happened.
    */
-  expect(added, "the row is written whatever the sign-in service says").toBeDefined();
+  expect(
+    added,
+    `the row is written whatever the sign-in service says; the page is at ${page.url()}`,
+  ).toBeDefined();
   const flag = page.locator(`[data-admin-noaccount="${added!.id}"]`);
   const [account] = await sql("select 1 from auth.users where lower(email) = $1", [stranger]);
   if (account) {
