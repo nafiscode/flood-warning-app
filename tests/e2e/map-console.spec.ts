@@ -5,6 +5,7 @@
  * matters: a change that gains the console and costs the phone is not a win.
  */
 import { expect, type Page, test } from "@playwright/test";
+import { damAnswer } from "./dam-answer";
 import th from "../../messages/th.json";
 
 const BANA = { code: "940104", nameTh: "บานา", nameEn: "Bana" };
@@ -117,6 +118,14 @@ async function serve(page: Page) {
   await page.route("**/api/public/weather**", (route) =>
     route.fulfill({ status: 503, json: { error: "unavailable" } }),
   );
+  /*
+   * One reservoir that is reporting. Without this the console reads the real answer, and a
+   * database built from the seed carries the five reservoirs but not one reading of them -
+   * so damFigures draws no detail and no pin, which is right (it never says "all normal"
+   * about reservoirs nobody has heard from, safety rule 10) and left four tests below
+   * looking for a readout the app was correct to withhold (3 Dec 2026).
+   */
+  await page.route("**/api/public/dam", (route) => route.fulfill({ json: damAnswer("watchful") }));
 }
 
 /**
