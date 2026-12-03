@@ -279,6 +279,16 @@ const BLOCKS = [
   "[data-legend]",
 ];
 
+/*
+ * The heaviest tests in the suite: a 1,440 px console with a real MapLibre map in it, and a dozen
+ * boxes measured against each other in each test. Several of them were already finishing in 29 of
+ * their 30 seconds on the CI runner, where two of them share one server, and tipped over the
+ * moment any of them gained a step. Nothing here is waiting on something that may never come -
+ * every wait is an expect with its own short deadline - so a longer deadline for the test as a
+ * whole costs nothing when it passes and reports the truth when it does not (3 Dec 2026).
+ */
+test.describe.configure({ timeout: 90_000 });
+
 test.describe("the live map on a laptop", () => {
   test.use({
     serviceWorkers: "block",
@@ -699,7 +709,11 @@ test.describe("the live map on a laptop", () => {
     const sky = page.locator("[data-console-sky]");
     // Clear weather; whether that is a day sky or a night one is the clock's business, and this
     // test must pass after sunset as well as before it.
-    await expect(sky).toHaveAttribute("data-console-sky", /^clear(Day|Night)$/);
+    // The sky is drawn from the weather answer, so it arrives after the first paint: on the CI
+    // runner that took longer than an expect's own five seconds.
+    await expect(sky).toHaveAttribute("data-console-sky", /^clear(Day|Night)$/, {
+      timeout: 20_000,
+    });
     await expect(sky.locator("[data-weather-scene]")).toHaveCount(1);
     // It is decoration and says so.
     await expect(sky).toHaveAttribute("aria-hidden", "true");
