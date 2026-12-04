@@ -131,6 +131,34 @@ export function zonePaint(level: AlertLevel | null, dark: boolean): ZonePaint {
   };
 }
 
+/*
+ * The line in force blinks (the owner, 5 Dec 2026: "the zone in alert is highlighted yellow as
+ * Watch. I want the yellow zone boundary to blink as well, not just still. Same for Warning and
+ * Evacuate"). It fades down and back up rather than switching off, and the higher the level the
+ * faster it goes: Watch breathes slowly, Evacuate is the quickest. The quickest is one blink a
+ * second, a third of the three flashes a second that can harm a photosensitive reader, and the
+ * line never goes out - at its lowest it is still there, so the zone is never hidden. Asked for
+ * less motion, it is held at full strength and the thick solid line and the words still say it.
+ */
+export const BLINK_PERIOD_MS: Record<"watch" | "warning" | "evacuate" | "return", number> = {
+  watch: 2400,
+  warning: 1600,
+  evacuate: 1000,
+  // Back to normal is not an emergency: it never blinks.
+  return: 0,
+};
+/** The faintest the blinking line gets. */
+export const BLINK_LOW = 0.2;
+
+/** The line's opacity for a level at a moment: 1 at the top of the blink, BLINK_LOW at the bottom. */
+export function zoneBlink(level: AlertLevel | null, nowMs: number, reduced: boolean): number {
+  if (!level || reduced) return 1;
+  const period = BLINK_PERIOD_MS[level as keyof typeof BLINK_PERIOD_MS] ?? 0;
+  if (!period) return 1;
+  const wave = (1 + Math.cos(((nowMs % period) / period) * Math.PI * 2)) / 2;
+  return BLINK_LOW + (1 - BLINK_LOW) * wave;
+}
+
 /** The zone's name in the reader's language, falling back through Thai to the basin's key. */
 export function zoneName(zone: Pick<MapZone, "name" | "basin">, locale: string): string {
   return zone.name?.[locale] ?? zone.name?.th ?? zone.basin;

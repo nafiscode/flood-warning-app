@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest";
 import { alert, brand, darkBrand } from "@/lib/brand/tokens";
 import type { PublicAlert, PublicStatus } from "@/lib/public-status";
 import {
+  BLINK_LOW,
+  BLINK_PERIOD_MS,
   toMapZones,
+  zoneBlink,
   zoneCollection,
   zoneLevel,
   zoneName,
@@ -169,5 +172,36 @@ describe("the warning zone on the map", () => {
       { id: "z9", name: {}, basin: "b", geom: { type: "Polygon", coordinates: [] } },
     ]);
     expect(zones[0]?.hazardType).toBe("flood");
+  });
+});
+
+describe("the line in force blinks", () => {
+  it("blinks Watch, Warning and Evacuate, each faster than the last", () => {
+    expect(BLINK_PERIOD_MS.watch).toBeGreaterThan(BLINK_PERIOD_MS.warning);
+    expect(BLINK_PERIOD_MS.warning).toBeGreaterThan(BLINK_PERIOD_MS.evacuate);
+    for (const level of ["watch", "warning", "evacuate"] as const) {
+      const p = BLINK_PERIOD_MS[level];
+      expect(zoneBlink(level, 0, false)).toBeCloseTo(1, 5);
+      expect(zoneBlink(level, p / 2, false)).toBeCloseTo(BLINK_LOW, 5);
+    }
+  });
+
+  it("never goes faster than one blink a second, far under three flashes a second", () => {
+    expect(Math.min(BLINK_PERIOD_MS.watch, BLINK_PERIOD_MS.warning, BLINK_PERIOD_MS.evacuate)).toBeGreaterThanOrEqual(1000);
+  });
+
+  it("never goes out: the zone is still on the map at the faintest", () => {
+    for (let t = 0; t < 2400; t += 37) {
+      for (const level of ["watch", "warning", "evacuate"] as const) {
+        expect(zoneBlink(level, t, false)).toBeGreaterThanOrEqual(BLINK_LOW);
+      }
+    }
+  });
+
+  it("holds still with no level, on a return, and for a reader who asked for less motion", () => {
+    expect(zoneBlink(null, 500, false)).toBe(1);
+    expect(zoneBlink("normal", 500, false)).toBe(1);
+    expect(zoneBlink("return", 500, false)).toBe(1);
+    expect(zoneBlink("evacuate", 500, true)).toBe(1);
   });
 });

@@ -54,6 +54,7 @@ import {
   ZONE_LABEL_LAYER,
   ZONE_LINE_LAYER,
   ZONE_SOURCE,
+  zoneBlink,
   zonePaint,
 } from "@/lib/zone-layer";
 import { SEA_IMAGE_RATIO, SEA_RANK, seaImage, seaImageName, seaPaint } from "@/lib/sea-marks";
@@ -2067,6 +2068,46 @@ export function MapView({
     tick();
     return () => window.clearTimeout(frame);
   }, [pulsing, state]);
+
+  /*
+   * A zone with an alert in force blinks its outline, each level at its own pace (lib/zone-layer.ts,
+   * zoneBlink): slow for Watch, quicker for Warning, quickest for Evacuate, never more than one
+   * blink a second and never fully out. One paint expression carries all three levels, so zones
+   * at different levels blink side by side. Held at full strength for a reader who asked for less
+   * motion; the thick solid line and the label say it either way.
+   */
+  const blinking =
+    zoneData?.features.some((f) => {
+      const level = f.properties?.level;
+      return level === "watch" || level === "warning" || level === "evacuate";
+    }) ?? false;
+  useEffect(() => {
+    const m = map.current;
+    if (!m || state !== "ready" || !blinking || reducedMotion()) return;
+    let frame = 0;
+    const tick = () => {
+      if (m.getLayer(ZONE_IN_FORCE_LAYER)) {
+        const now = Date.now();
+        m.setPaintProperty(ZONE_IN_FORCE_LAYER, "line-opacity", [
+          "match",
+          ["get", "level"],
+          "watch",
+          zoneBlink("watch", now, false),
+          "warning",
+          zoneBlink("warning", now, false),
+          "evacuate",
+          zoneBlink("evacuate", now, false),
+          1,
+        ] as never);
+      }
+      frame = window.setTimeout(tick, 60);
+    };
+    tick();
+    return () => {
+      window.clearTimeout(frame);
+      if (m.getLayer(ZONE_IN_FORCE_LAYER)) m.setPaintProperty(ZONE_IN_FORCE_LAYER, "line-opacity", 1);
+    };
+  }, [blinking, state]);
 
   /*
    * The ring round each accepted report spreads and fades about once every 2.4 seconds: one slow
