@@ -170,18 +170,39 @@ test("an address with no account is called out, because they cannot sign in yet"
   await page.locator("#new-phone").fill("0890000000");
   await page.locator("#new-duty").fill(th.admin.members.duties.moderation);
   await page.getByRole("button", { name: th.admin.members.add }).click();
+  /*
+   * Waited for. Pressing Add posts to a server action, and nothing below here is true until it
+   * has answered: this test read the table straight after the click and found nothing, on the
+   * CI runner where the round trip is slower than on a laptop (3 Dec 2026). The page says which
+   * of the two it did - added, or added with no account open for the address - and either one is
+   * a finished add.
+   */
+  await page.waitForURL(/[?&]done=added/);
 
-  // On this laptop the secret key is present, so the account is opened and nothing is flagged.
-  // The warning below is what the live site shows instead, where the key is deliberately absent.
+  /*
+   * Opening the account needs the Auth admin API, so it needs the secret key. Where the key is
+   * there the account is opened and nothing is flagged; where it is not - the live site, by
+   * choice, and CI - the row is still written and the admin is told plainly. Both are the real
+   * behaviour, so both are checked, and the part that matters is the same either way: an
+   * address nobody can sign in with is never left looking finished.
+   */
   const [added] = await sql("select id from public.admin_members where email = $1", [stranger]);
+  /*
+   * The row is written whatever the sign-in service says, which is the point of it: a team list
+   * is worth keeping without an account, and the page has a way of showing an address nobody
+   * can sign in with. Before 3 Dec 2026 an unreachable Auth service took the whole add down
+   * with no message at all - the admin pressed Add and nothing happened.
+   */
+  expect(added, "the row is written whatever the sign-in service says").toBeDefined();
+  const flag = page.locator(`[data-admin-noaccount="${added!.id}"]`);
   const [account] = await sql("select 1 from auth.users where lower(email) = $1", [stranger]);
-  expect(Boolean(account)).toBe(true);
-  await expect(page.locator(`[data-admin-noaccount="${added!.id}"]`)).toHaveCount(0);
-
-  // Take the account away and the page must say so rather than look finished.
-  await sql("delete from auth.users where lower(email) = $1", [stranger]);
-  await page.reload();
-  await expect(page.locator(`[data-admin-noaccount="${added!.id}"]`)).toBeVisible();
+  if (account) {
+    await expect(flag).toHaveCount(0);
+    // Take the account away and the page must say so rather than look finished.
+    await sql("delete from auth.users where lower(email) = $1", [stranger]);
+    await page.reload();
+  }
+  await expect(flag).toBeVisible();
   await expect(page.locator("[data-admin-noaccounts]")).toBeVisible();
   await sql("delete from public.admin_members where email = $1", [stranger]);
   await sql("delete from public.admin_invitations where email_or_phone = $1", [stranger]);

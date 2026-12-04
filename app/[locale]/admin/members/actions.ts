@@ -49,17 +49,27 @@ export async function addMember(form: FormData) {
   if (!phone) back(form, { error: "phone" });
   if (duty === "") back(form, { error: "duty" });
 
-  // No secret key means no Auth admin API, which is the only thing that can open an account
-  // for an address — and it is deliberately absent from the live site. The row is still
-  // written, because the team list is worth keeping either way, but the admin is told plainly
-  // that this person cannot sign in yet rather than left to find out when they try.
+  /*
+   * No secret key means no Auth admin API, which is the only thing that can open an account for
+   * an address — and it is deliberately absent from the live site. The row is still written,
+   * because the team list is worth keeping either way, but the admin is told plainly that this
+   * person cannot sign in yet rather than left to find out when they try.
+   *
+   * The same answer where the API is there and will not answer (3 Dec 2026). It used to refuse
+   * the whole add on any error but "already registered", and a *thrown* error — the service
+   * unreachable, a bad gateway — took the action down with no message at all: the admin
+   * pressed Add, nothing happened, and nothing was written. Either way the account is simply
+   * not open, which is a state this page already knows how to show.
+   */
   const admin = createAdminClient();
   let opened = true;
   if (admin) {
-    const { error } = await admin.auth.admin.createUser({ email, email_confirm: true });
-    // "Already registered" is the ordinary case: they then just sign in.
-    if (error && error.status !== 422 && error.code !== "email_exists") {
-      back(form, { error: "account" });
+    try {
+      const { error } = await admin.auth.admin.createUser({ email, email_confirm: true });
+      // "Already registered" is the ordinary case: they then just sign in.
+      if (error && error.status !== 422 && error.code !== "email_exists") opened = false;
+    } catch {
+      opened = false;
     }
   } else {
     opened = false;

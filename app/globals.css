@@ -755,6 +755,19 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
+  /*
+   * Two lines of room whether the figure needs them or not, so that every small card in the row
+   * is the same height. Without it the row was as tall as whichever card had the longest figure
+   * - today that is the rivers, which fill the clamp - and when that card opened it left the
+   * flow, the row fell to the next tallest and the map grew under the pointer by 8 px. The
+   * promise above is that nothing moves when a card opens, so the room is reserved rather than
+   * discovered (3 Dec 2026). The cost is a strip two lines deep on a day when every figure is
+   * one line.
+   */
+  [data-console-tile]:not(:hover):not(:focus-within):not([data-tile-pinned="true"])
+    [data-tile-brief] {
+    min-height: 3.4em;
+  }
   [data-console-tile]:hover [data-tile-card],
   [data-console-tile]:focus-within [data-tile-card] {
     position: absolute;
@@ -1089,10 +1102,19 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  /* The map takes whatever height is left in its column. */
+  /*
+   * The map takes whatever height is left in its column, but never less than this: a notice
+   * about the reader's own river sits above it in the same column, and a release notice is
+   * taller than the whole column. With nothing holding the floor the map was squeezed to no
+   * height at all - on a laptop console, on exactly the day the dam is releasing (3 Dec 2026).
+   * The column scrolls instead, so the notice is still read in full.
+   */
+  [data-console-area="map"] {
+    overflow-y: auto;
+  }
   [data-console-area="map"] [data-map-frame] {
     flex: 1 1 auto;
-    min-height: 0;
+    min-height: 18rem;
   }
   /* The frozen copy of the chip row is a phone's answer to a long page; the console's rail keeps
      the real one in view, so the copy would only cover the map. */

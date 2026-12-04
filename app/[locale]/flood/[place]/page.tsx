@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { FloodPlace } from "@/components/flood/FloodPlace";
+import { floodPlaceMessages } from "@/lib/messages";
 import {
   districtNames,
   isPlaceSlug,
@@ -131,12 +133,15 @@ export default async function FloodPlacePage({ params }: PageProps<"/[locale]/fl
   setRequestLocale(locale);
   const [view, named] = await Promise.all([readPlace(place), label(locale, place)]);
   return (
-    <FloodPlace
-      view={view}
-      name={named.name}
-      province={named.province}
-      siblings={named.siblings}
-      districts={named.districts}
-    />
+    // The risk card inside is drawn in the browser, so its words have to travel to it.
+    <NextIntlClientProvider messages={floodPlaceMessages(await getMessages())}>
+      <FloodPlace
+        view={view}
+        name={named.name}
+        province={named.province}
+        siblings={named.siblings}
+        districts={named.districts}
+      />
+    </NextIntlClientProvider>
   );
 }

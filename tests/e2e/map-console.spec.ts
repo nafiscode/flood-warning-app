@@ -5,6 +5,9 @@
  * matters: a change that gains the console and costs the phone is not a win.
  */
 import { expect, type Page, test } from "@playwright/test";
+import { damAnswer } from "./dam-answer";
+import { guideAlreadySeen } from "./guide-seen";
+import { openHazardChips } from "./hazard-chips";
 import th from "../../messages/th.json";
 
 const BANA = { code: "940104", nameTh: "บานา", nameEn: "Bana" };
@@ -95,6 +98,7 @@ const ALERT = {
 };
 
 async function serve(page: Page) {
+  await guideAlreadySeen(page);
   await page.route("**/api/public/status", (route) =>
     route.fulfill({
       json: { generatedAt: new Date().toISOString(), inService: true, alerts: [ALERT] },
@@ -117,6 +121,33 @@ async function serve(page: Page) {
   await page.route("**/api/public/weather**", (route) =>
     route.fulfill({ status: 503, json: { error: "unavailable" } }),
   );
+  /*
+   * One reservoir that is reporting. Without this the console reads the real answer, and a
+   * database built from the seed carries the five reservoirs but not one reading of them -
+   * so damFigures draws no detail and no pin, which is right (it never says "all normal"
+   * about reservoirs nobody has heard from, safety rule 10) and left four tests below
+   * looking for a readout the app was correct to withhold (3 Dec 2026).
+   */
+  await page.route("**/api/public/dam", (route) => route.fulfill({ json: twoReservoirs() }));
+}
+
+/**
+ * Two reservoirs, not one: the meters are a column, and a column of one proves nothing about
+ * how they stack. The second is the first with its own code, name and figure - enough for the
+ * console, which reads the reservoirs as a list.
+ */
+function twoReservoirs() {
+  const answer = damAnswer("watchful");
+  const first = answer.dams[0]!;
+  const second = {
+    ...first,
+    code: "bang_nara",
+    name: { th: "เขื่อนบางนรา", en: "Bang Nara Dam" },
+    storageMaxMcm: 420,
+    storageNormalMcm: 380,
+    signal: { ...first.signal, storageMcm: 290, percentFull: 69 },
+  };
+  return { ...answer, dams: [first, second] };
 }
 
 /**
@@ -225,12 +256,17 @@ async function serveWeather(page: Page) {
   );
 }
 
-/** Where a block sits on the page, so two layouts can be compared without reading pixels by eye. */
+/**
+ * Where a block sits on the page, so two layouts can be compared without reading pixels by eye.
+ * A block the page is not laying out - one inside a disclosure that is shut - has no box, and
+ * comes back as null rather than as a corner at 0,0 that would read as a second column.
+ */
 const boxOf = (page: Page, selector: string) =>
   page.evaluate((s) => {
     const el = document.querySelector(s);
     if (!el) return null;
     const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return null;
     return { top: Math.round(r.top + window.scrollY), left: Math.round(r.left) };
   }, selector);
 
@@ -242,6 +278,16 @@ const BLOCKS = [
   "[data-basemap]",
   "[data-legend]",
 ];
+
+/*
+ * The heaviest tests in the suite: a 1,440 px console with a real MapLibre map in it, and a dozen
+ * boxes measured against each other in each test. Several of them were already finishing in 29 of
+ * their 30 seconds on the CI runner, where two of them share one server, and tipped over the
+ * moment any of them gained a step. Nothing here is waiting on something that may never come -
+ * every wait is an expect with its own short deadline - so a longer deadline for the test as a
+ * whole costs nothing when it passes and reports the truth when it does not (3 Dec 2026).
+ */
+test.describe.configure({ timeout: 90_000 });
 
 test.describe("the live map on a laptop", () => {
   test.use({
@@ -643,6 +689,7 @@ test.describe("the live map on a laptop", () => {
   test("a hazard still to come is a placeholder, never an empty console", async ({ page }) => {
     await serve(page);
     await page.goto("/th/map");
+    await openHazardChips(page);
     await page.locator("[data-hazard=fire]").click();
     // Safety rule 10: no data layer, no all-clear, and no dashboard dressing either.
     await expect(page.locator("[data-map-console]")).toHaveCount(0);
@@ -662,7 +709,11 @@ test.describe("the live map on a laptop", () => {
     const sky = page.locator("[data-console-sky]");
     // Clear weather; whether that is a day sky or a night one is the clock's business, and this
     // test must pass after sunset as well as before it.
-    await expect(sky).toHaveAttribute("data-console-sky", /^clear(Day|Night)$/);
+    // The sky is drawn from the weather answer, so it arrives after the first paint: on the CI
+    // runner that took longer than an expect's own five seconds.
+    await expect(sky).toHaveAttribute("data-console-sky", /^clear(Day|Night)$/, {
+      timeout: 20_000,
+    });
     await expect(sky.locator("[data-weather-scene]")).toHaveCount(1);
     // It is decoration and says so.
     await expect(sky).toHaveAttribute("aria-hidden", "true");
@@ -673,7 +724,11 @@ test.describe("the live map on a laptop", () => {
      * It is a bar across the top and no further (the owner, 16 Oct): the title, the weather and
      * the hazard buttons sit on it, and the readouts and the rails below it do not. It runs the
      * full width of the screen.
+     *
+     * The hazard bar is folded away when the map opens (the owner, 28 Oct 2026), so it is opened
+     * first: folded it has no box at all, and there would be nothing to measure the sky against.
      */
+    await openHazardChips(page);
     const box = async (selector: string) => await page.locator(selector).boundingBox();
     const [bar, chips, tiles, rail] = await Promise.all([
       box("[data-console-sky]"),
@@ -713,8 +768,6 @@ test.describe("the live map on a laptop", () => {
     await expect(page.locator("[data-console-tiles]")).toBeVisible();
 
     const strip = page.locator("[data-console-tiles]");
-    const small = (await strip.boundingBox())!.height;
-    const map = (await page.locator("[data-map-frame]").boundingBox())!.height;
     // Small, every card still answers its own question: the figure is never what is held back.
     await expect(page.locator('[data-console-tile="gauges"]')).toContainText(
       th.map.console.gauges.over.replace("{count}", "1"),
@@ -730,6 +783,15 @@ test.describe("the live map on a laptop", () => {
     await expect(
       page.locator('[data-console-tile="gauges"] [data-tile-brief] [data-live-dot]'),
     ).toBeVisible();
+
+    /*
+     * The two heights the rest of this test holds the page to, measured only now: the strip is
+     * the height of the words in it, and until the readouts have their figures those words are
+     * not the ones that will be there. Measured before them it was the height of a card still
+     * filling in, and the strip then "shrank" when nothing had opened or closed (3 Dec 2026).
+     */
+    const small = (await strip.boundingBox())!.height;
+    const map = (await page.locator("[data-map-frame]").boundingBox())!.height;
 
     // Resting the pointer on one opens it over the map, and the map does not move under it.
     await page.locator('[data-console-tile="gauges"]').hover();
@@ -837,7 +899,14 @@ test.describe("the live map on a laptop", () => {
     await page.goto("/th/map");
     await expect(page.locator("[data-map-frame]")).toBeVisible();
     const wide = (await page.locator("[data-map-frame]").boundingBox())!.width;
-    const basemap = page.locator('[data-console-area="side"] [data-basemap]');
+    /*
+     * What the panel being open or shut is read from: its own words. The basemap picker used to
+     * be the witness here, but on 28 Oct 2026 it moved onto the map itself and its copy in this
+     * rail is hidden on every console (app/globals.css), so it had become a witness that could
+     * never appear again whatever the fold did.
+     */
+    const side = page.locator('[data-console-area="side"]');
+    const words = side.getByText(th.map.tapHint);
 
     await page.locator("[data-side-toggle]").click();
     await expect(page.locator("[data-map-console]")).toHaveAttribute("data-side", "closed");
@@ -846,18 +915,18 @@ test.describe("the live map on a laptop", () => {
      * must not stand open under the pointer that has just pressed it. The peek waits until the
      * pointer has left (data-side-peek).
      */
-    await expect(basemap).toBeHidden();
+    await expect(words).toBeHidden();
     await page.mouse.move(700, 800);
     expect((await page.locator("[data-map-frame]").boundingBox())!.width).toBeGreaterThan(wide);
 
     // The pointer on the folded strip brings the panel back over the map for as long as wanted.
-    await page.locator('[data-console-area="side"]').hover();
-    await expect(basemap).toBeVisible();
+    await side.hover();
+    await expect(words).toBeVisible();
 
     // The way back is never hidden, so the panel can always be opened again.
     await page.locator("[data-side-toggle]").click();
     await expect(page.locator("[data-map-console]")).toHaveAttribute("data-side", "open");
-    await expect(basemap).toBeVisible();
+    await expect(words).toBeVisible();
   });
 
   /*
@@ -1071,18 +1140,39 @@ test.describe("the live map on a phone is untouched", () => {
       await expect(page.locator(`[data-console-area="${area}"]`)).toHaveCSS("display", "contents");
     }
 
-    const tops: number[] = [];
-    const lefts: number[] = [];
-    for (const selector of BLOCKS) {
-      const box = await boxOf(page, selector);
-      if (!box) continue;
-      tops.push(box.top);
-      lefts.push(box.left);
+    /*
+     * One column, in the order it has always been in. Three of the six blocks are behind the two
+     * pills above the map now, and the pills hold one panel open at a time, so the page is read
+     * three times: once as it opens, and once with each pill open. Within a reading the blocks
+     * laid out run straight down the page; across all three they share one left edge. Comparing
+     * tops between readings would prove nothing, because opening a pill moves the map down.
+     */
+    const lefts = new Set<number>();
+    let seen = 0;
+    for (const pill of [null, "place", "layers"]) {
+      // One panel is open at a time, so opening the next closes the last: no shutting needed,
+      // and two fewer clicks to wait on. This test took 90 s on the runner with four of them.
+      if (pill) {
+        const button = page.locator(`[data-phone-pill=${pill}]`);
+        await button.click();
+        await expect(button).toHaveAttribute("aria-expanded", "true");
+      }
+      const tops: number[] = [];
+      for (const selector of BLOCKS) {
+        const box = await boxOf(page, selector);
+        if (!box) continue;
+        tops.push(box.top);
+        lefts.add(box.left);
+        seen += 1;
+      }
+      expect(tops.length, `blocks laid out with ${pill ?? "nothing"} open`).toBeGreaterThan(2);
+      expect(
+        [...tops].sort((a, b) => a - b),
+        `in page order, ${pill ?? "nothing"} open`,
+      ).toEqual(tops);
     }
-    expect(tops.length).toBeGreaterThan(4);
-    // Straight down the page, one block after another, and all in the same column.
-    expect([...tops].sort((a, b) => a - b)).toEqual(tops);
-    expect(new Set(lefts).size).toBe(1);
+    expect(seen).toBeGreaterThan(4);
+    expect([...lefts]).toHaveLength(1);
   });
 });
 
@@ -1224,6 +1314,9 @@ test.describe("the live monitoring card", () => {
 
       // The band is shut, the map has its height, and nothing is below the rails.
       await expect(page.locator('[data-console-area="detail"]')).toHaveCount(0);
+      // Waited for, not measured on sight: the console's map row has its height straight away,
+      // and the frame inside it is still nothing until the map is mounted in it.
+      await expect(page.locator("[data-map-frame]")).toBeVisible();
       const frame = await page.locator("[data-map-frame]").boundingBox();
       expect(frame!.height).toBeGreaterThan(280);
 

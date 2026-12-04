@@ -5,6 +5,7 @@
  */
 import { expect, type Page, test } from "@playwright/test";
 import th from "../../messages/th.json";
+import { openHazardChips } from "./hazard-chips";
 import { openPhoneMenu } from "./phone-menu";
 
 const BANA = {
@@ -413,13 +414,7 @@ test.describe("map", () => {
     await expect(page.locator("[data-not-covered-note]")).toContainText("1784");
     await noSidewaysScroll(page);
 
-    /*
-     * On a phone the hazards that are still to come wait behind one button (the owner, 16 Oct),
-     * so the fold has to be opened before fire can be chosen. On a laptop they are all on show
-     * and the button is not there at all.
-     */
-    const more = page.locator("[data-more-hazards]");
-    if (await more.isVisible()) await more.click();
+    await openHazardChips(page);
     await page.locator('[data-hazard="fire"]').click();
     await expect(page.locator('[data-hazard-placeholder="fire"]')).toContainText(
       "ไม่ได้แปลว่าไม่มีความเสี่ยง",

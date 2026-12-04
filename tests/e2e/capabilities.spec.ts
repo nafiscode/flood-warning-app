@@ -3,9 +3,24 @@
  * 360 px, without an account. Also: the page is reachable from the end of other pages, a link
  * can open it on one role, and it never pushes the page sideways.
  */
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+
 import { expect, test } from "@playwright/test";
 import { openPhoneMenu } from "./phone-menu";
 import en from "../../messages/en.json";
+
+/*
+ * The About page is about a person - the founder's career, words and face - so its words and
+ * pictures are deliberately NOT in this public repository: `/messages/about/` and
+ * `/public/about/` are gitignored and fetched into the build by scripts/fetch-content.mjs.
+ * Without them `hasAbout` is false, the header and the phone menu offer no About at all, and
+ * /about has no nav - so the two tests below have nothing to look at and have been failing in
+ * CI ever since they were written on a laptop that had the files (3 Dec 2026).
+ */
+// Playwright transpiles a spec to CommonJS, where `import.meta` is a syntax error that stops
+// the whole run: the path is resolved from the repo root, which is where Playwright runs.
+const aboutIsBuilt = existsSync(join(process.cwd(), "messages/about/en.json"));
 
 test.use({ serviceWorkers: "block", viewport: { width: 360, height: 640 } });
 
@@ -56,6 +71,7 @@ test("the end of a page links to it, and the SOS page does not", async ({ page }
 test("About, in the phone's menu, opens the page, costs no header height, and is not on SOS", async ({
   page,
 }) => {
+  test.skip(!aboutIsBuilt, "the About page's words are not in this repository");
   // Thai, no place chosen: the weather pill says "weather" in words, the tightest header there is.
   await page.goto("/map");
   const heightBefore = (await page.locator("header").boundingBox())!.height;
@@ -77,6 +93,7 @@ test("About, in the phone's menu, opens the page, costs no header height, and is
 });
 
 test("the About page is the way on to the other two", async ({ page }) => {
+  test.skip(!aboutIsBuilt, "the About page's words are not in this repository");
   await page.goto("/en/about");
   // The nav at its head: the science and the system.
   await expect(page.locator('[data-how-tab="science"]')).toHaveAttribute(

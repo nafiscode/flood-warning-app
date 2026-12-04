@@ -138,8 +138,16 @@ test.describe("an admin views the app as each role", () => {
     await page.goto("/en/admin/preview/operator");
     const form = page.locator('[data-dam-release-form][data-operator="true"]');
     await expect(form).toBeVisible();
-    // An operator chooses neither the level nor the dam; the notice is the reviewed template.
-    await expect(form.locator('input[type="radio"]:visible')).toHaveCount(0);
+    /*
+     * An operator does choose the level - the same watch, warning and evacuate an admin has,
+     * starting at warning, which the owner chose on 9 Nov 2026 so that there is one rule to
+     * teach. What they do not choose is a word of the notice, which comes from the reviewed
+     * template, nor the zone, nor - here, with one dam - the dam itself, which the server fills
+     * in and the database checks again when the notice is sent. This test read spec 15's
+     * earlier wording, where the level came from the template alone.
+     */
+    await expect(form.locator('input[name="level"]:visible')).toHaveCount(3);
+    await expect(form.locator('input[name="level"][value="warning"]')).toBeChecked();
     await form.locator("#releaseCms").fill("350");
     await expect(form.locator("[data-dam-release-preview]")).toContainText("350");
     await form.locator('button[type="submit"]').click();

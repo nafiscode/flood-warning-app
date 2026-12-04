@@ -174,10 +174,17 @@ describe("one advisory", () => {
 
   it("is refused for a kind of weather Jaga does not send", async () => {
     await as(db, "anon");
+    /*
+     * The morning its neighbours use, not `now()`: nothing is said in the night, and the night
+     * is checked before the kind of weather is, so at 00:30 Bangkok this call came back empty
+     * instead of refusing and the test went red. It was green on the main line and red here
+     * only because the two runs fell on either side of midnight (3 Dec 2026).
+     */
     await expectDenied(
       db,
-      `select * from weather_advisory_push($1, $2, 'fog', now(), now(), 1, 1, now())`,
-      [TOKEN, w.yala1],
+      `select * from weather_advisory_push($1, $2, 'fog',
+         $3::timestamptz, $3::timestamptz, 1, 1, $3::timestamptz, 12, $3::timestamptz)`,
+      [TOKEN, w.yala1, MORNING],
     );
     await asOwner(db);
   });

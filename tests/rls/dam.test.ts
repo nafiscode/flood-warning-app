@@ -49,6 +49,13 @@ type Signal = {
  * Put a run of readings on the dam, **newest last**, ahead of anything the feed holds so that
  * they are what the signal reads. Values are as ThaiWater publishes them: million m3 in that
  * hour. `clear` drops the real readings first, for the few tests that need a short history.
+ *
+ * The hours are counted back from the end of **today in Bangkok**, not forward from `now()`.
+ * Forward from now() put them in tomorrow's Bangkok day whenever the suite ran after about
+ * 22:00 Bangkok, and `dam_days` groups by that date: the last day then held one reading
+ * instead of two and two tests went red once a day (3 Dec 2026). They stay in the future, so
+ * they are still the newest readings the signal sees, and an hour apart, so the six-hour rise
+ * window still cannot be spanned by two of them.
  */
 async function readings(
   values: {
@@ -66,13 +73,17 @@ async function readings(
     await db.query(
       `insert into dam_readings (dam_code, observed_at, storage_mcm, level_m,
                                  inflow_mcm_h, released_mcm_h, spilled_mcm_h)
-       values ('bang_lang', now() + make_interval(hours => $1), $2, $3, $4, $5, $6)
+       values ('bang_lang',
+               ((((now() at time zone 'Asia/Bangkok')::date + 1)::timestamp
+                  at time zone 'Asia/Bangkok') - interval '1 minute'
+                 - make_interval(hours => $1)),
+               $2, $3, $4, $5, $6)
        on conflict (dam_code, observed_at) do update set
          storage_mcm = excluded.storage_mcm, level_m = excluded.level_m,
          inflow_mcm_h = excluded.inflow_mcm_h, released_mcm_h = excluded.released_mcm_h,
          spilled_mcm_h = excluded.spilled_mcm_h`,
       [
-        i + 1,
+        values.length - 1 - i,
         v.storage ?? 745,
         v.level ?? 99.5,
         v.inflow ?? 0.37,
