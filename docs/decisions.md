@@ -2453,3 +2453,65 @@ weather is worrying and rain has risen.
   announcement yet should keep watching (safety rule 10).
 - Reason: nobody can be installed on from the server, so the only lever is a clear ask with a guide
   they can follow, sent before the wettest weeks, and before a bad night when the phone must ring.
+
+## 2026-12-05 - The alert card is harder to walk past, and the rising rivers walk worst first
+
+Two from the owner.
+
+**The card saying an alert is in force was "too plain, people can neglect".** It was a white card
+with a thin coloured border and a coloured pill on it, in a column of white cards - so at a glance
+it read as one more card. It now leads with a **solid band of the level's own colour** across its
+head: the level's icon, the level's word, and above them a small line saying the alert is in
+force. Behind the body of the card is a wash of the same colour at 8%, enough to see at a glance
+and far too little to touch the contrast of anything written on it; a browser that cannot mix
+colours keeps the plain surface it had before. Nothing about what the card *says* has changed: the
+level is still icon, word and colour together and never colour alone, and the grey "not updated
+since" marker still sits beside the level it can never downgrade (safety rule 3).
+
+A dot beside "in force now" breathes about once every two seconds - far below the three flashes a
+second that can harm a photosensitive reader - on **warning and evacuate only**, the two levels
+that ask the reader to act now, and it stops for a reader who has asked for less motion. It is one
+small element rather than a glow around the whole card, because this screen is drawn on cheap
+Android phones and animating a shadow across a card that wide costs a repaint of it every frame.
+
+**`normal` deliberately keeps its quiet badge on white.** The calm state must not look like the
+ones that ask somebody to do something; if every state wore a band, the band would stop meaning
+anything.
+
+**The rising rivers now walk worst first.** Coming from the home screen's "see these stations on
+the map", the card used to open on the first of the ordinary run through all forty-odd stations
+and Next walked that run. The owner: it "should show the most critical risen gauge first, then go
+next until the last one of the risen river, then go to the nearest one of the user's location".
+
+So arriving that way is its own walk (`risingWalk`), holding only the rivers the sentence beside
+the link just counted. Worst first means how each reads against its own bank - its Evacuate level,
+then Warning, then Watch - because that is what critical means for a gauge; between two reading
+alike, the one that has come up fastest in three hours, then the one rising on more days, then the
+nearer one. Every tie is broken down to the id, so Next always lands on the same station and a
+second press never walks a different way.
+
+On the end, where it is not already one of them, **the station nearest the reader**. A reader who
+has walked four rising rivers in other districts is owed the answer to "and what about mine?", and
+without this the walk would hand them back to a list of forty-odd stations to find it in. A
+station that has stopped reporting is passed over for one that is reporting, because a silent
+gauge answers nothing. With no place saved there is no nearest to go to, and the walk is the
+rising rivers alone.
+
+Only the rising ones light on the map. The nearest station has not risen, and lighting it as one
+of them would make the marks say something the sentence beside the link does not. Stepping off the
+walk - by the map or by picking another station - hands the ordinary run back.
+
+8 unit tests on the order and 1 browser test on the walk itself; `npm run lint` and `tsc` clean.
+
+### The incident this sat in the middle of
+
+`main` was broken for about twenty minutes and is fixed. Another session committed the whole
+working tree while this one was mid-change, so its commit took the edited `AlertHero.tsx` - which
+imports `AlertBand.tsx` - without the new file, because the file was still untracked. `main` could
+not build, and `alert.inForce` was missing as well. Both were pushed as soon as they were found
+(a29e8a8, 4485c11).
+
+Two habits follow from it, and they are not new: **a new file goes into git the moment something
+imports it**, not at the end of the work; and in a shared tree **commit by path, never `-a`**.
+`.claude/local/commit-mine.sh` exists for exactly this and was what committed the rest of this
+work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
