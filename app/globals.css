@@ -1958,6 +1958,62 @@ body {
   outline-offset: 2px;
 }
 
+/*
+ * The home screen's alert card, when an alert is in force (components/alerts/AlertBand.tsx; the
+ * owner, 5 Dec 2026: the card was "too plain, people can neglect"). Two things beyond the solid
+ * band of the level's colour at its head.
+ *
+ * A wash of the same colour behind the card's body, so the whole card belongs to the alert
+ * instead of being one more white card in a column of them. It is 8%: enough to see at a glance,
+ * far too little to touch the contrast of the words on it. A browser that cannot mix colours
+ * simply keeps the plain surface, which is what the card looked like before.
+ *
+ * And a dot that breathes beside "in force now", about once every two seconds - far below the
+ * three flashes a second that can harm a photosensitive reader - on the two levels that ask the
+ * reader to act now. It carries no meaning of its own: the words beside it say the alert is in
+ * force, and the level is icon, word and colour together, never colour or movement alone. Only
+ * the dot moves, not the card: this screen is drawn on cheap Android phones, where animating a
+ * shadow around a card that wide costs a repaint of it every frame.
+ */
+[data-hero="alert"] {
+  background: color-mix(in srgb, var(--hero-wash, transparent) 8%, var(--jaga-surface));
+}
+[data-hero-level="watch"] {
+  --hero-wash: var(--alert-watch);
+}
+[data-hero-level="warning"] {
+  --hero-wash: var(--alert-warning);
+}
+[data-hero-level="evacuate"] {
+  --hero-wash: var(--alert-evacuate);
+}
+[data-hero-level="return"] {
+  --hero-wash: var(--alert-return);
+}
+
+@keyframes jaga-alert-beat {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.3;
+    transform: scale(0.7);
+  }
+}
+
+[data-alert-live="beat"] {
+  animation: jaga-alert-beat 2.2s ease-in-out infinite;
+}
+
+/* Asked for less motion: the dot stays, it simply stops breathing. */
+@media (prefers-reduced-motion: reduce) {
+  [data-alert-live="beat"] {
+    animation: none;
+  }
+}
+
 /* Trial (9 Oct 2026): lightning on the logo's canopy. One of three shapes flashes every 5 s:
    two quick flashes inside half a second, then nothing (components/brand/SpinningMark.tsx). */
 @keyframes jaga-bolt {
