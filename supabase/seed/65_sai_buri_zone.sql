@@ -100,3 +100,21 @@ insert into public.warning_zone_tambons (zone_id, tambon_code) values
 update public.stations set zone_id = '2187a365-8c94-7ba0-889d-25a6ed53254d'
  where code in ('X.273', 'X.184', 'SAY002', 'SKN001', 'SKN002', 'SKN003')
    and (zone_id is null);
+
+-- 4. NO KEY GAUGE. Read this before arming anything in this zone.
+--
+--    `basins/config.yaml` names no `key_gauge` for this mouth, so nothing below writes
+--    `system_settings.signal_feed.zones.sai_buri`. `gauge_role()` reads that setting and
+--    NOTHING ELSE - the role is not geometric - so every gauge here has role null.
+--
+--    What that means: `auto_alarm_reading()` grades a gauge with no role against its own
+--    Warning only, and such a gauge can publish Warning and **never Evacuate**, however
+--    high the river goes. Harmless while no gauge here is armed. The moment one is armed
+--    it is a silent cap on the level, so name a key gauge first.
+--
+--    Why it is left empty rather than guessed: the gauges in this zone have no derived
+--    levels yet - `warning_m` equals `bankfull_m` and `watch_m` is null, i.e. the bank and
+--    nothing else. `gauge_levels_to_zone` would copy a Warning that sits ON the bank, which
+--    buys zero lead time, and the lead-time floor (decision 2026-11-24) exists precisely to
+--    refuse that. Run `thresholds gauges` for these gauges, read lead_time.md, then set
+--    `key_gauge` here and re-run `basins zone` with --write.

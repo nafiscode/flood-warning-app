@@ -2035,4 +2035,53 @@ hand-made id and the `rangae` basin both gone; X.73 still armed and still the KE
 and `admin_signals()` both still render. Nothing was published - at the real 13.46 m the alarm
 correctly says nothing, and `auto_alarm_events` is still empty. Forced to Warning in a rolled-back
 transaction it publishes at once to all 16 tambons, บางนาค and ลำภู among them.
-`65_sai_buri_zone.sql` remains unapplied, awaiting the owner.
+`65_sai_buri_zone.sql` was applied the same day; see the entry below.
+
+## 2026-12-04 - The Sai Buri zone, and the first tambons to belong to two warning zones
+
+**Decision.** `supabase/seed/65_sai_buri_zone.sql` is applied to `jaga-dev`: a fifth warning zone,
+แม่น้ำสายบุรี, 2,846 km2 of measured basin, 60 tambons across Pattani, Yala and Narathiwat,
+holding the six Sai Buri river gauges (X.273, X.184, SAY002, SKN001, SKN002, SKN003).
+
+**Why.** Same reason as the Bang Nara zone above: the river has gauges that report and no zone to
+speak through, so nothing they measured could ever reach anybody. The zone is the basin the flow
+network draws, not a district outline.
+
+**It has no key gauge, on purpose.** All six of its gauges still carry the bank and nothing else -
+`warning_m` equals `bankfull_m`, `watch_m` is null - because `thresholds gauges` has only ever been
+run for the three October zones. Naming a key gauge would have `gauge_levels_to_zone` copy a Warning
+that sits ON the bank into the zone's `key_level_m`, and a level on the bank buys zero lead time,
+which the lead-time floor (decision 2026-11-24) exists to refuse. So `signal_feed.zones.sai_buri` is
+not written, `gauge_role()` returns null for all six, and **not one of them may be armed until real
+levels exist**: a gauge with no role is graded on its own Warning and can publish Warning and never
+Evacuate, however high the river goes. The generated seed says all of this in full, and
+`basins/config.yaml` names X.273 as the gauge to make the key one when the levels are derived - it is
+the furthest downstream and the largest, 1,877 km2 against 1,184 for X.184 and SAY002.
+
+**Five tambons now belong to two zones**, the first ever to. ร่มไทร (960905), จะแนะ (961201) and
+ดุซงญอ (961202) are in the Bang Nara zone and this one; เขาตูม (941012, 30.6% here) and
+สะเตงนอก (950116, 65.8% here - most of Yala city's outer tambon drains to the Sai Buri, not the
+Pattani) are in the Pattani River zone and this one. That is correct, not a clash: their land
+genuinely drains to two rivers, and either river flooding is their flood. Every use of
+`warning_zone_tambons` in the schema is zone-scoped, and the table's primary key is
+`(zone_id, tambon_code)`, so this needed no schema change. Proved rather than assumed: with the new
+zone in place, a Bang Nara Warning still reaches exactly its own 16 tambons, each once, none of the
+44 that are only the Sai Buri's, and the three shared ones still get it.
+
+**Verified live after applying, 36/36** (`.claude/local/saiburi-zone-check.mjs`, which also runs
+read-only with `--applied`). Five zones, tambon rows 148 -> 208 (bang_nara 16, kolok 26,
+pattani_river 76, sai_buri 60, u_taphao 30); all six gauges moved in, none armed, every role null; no
+thresholds written and no `signal_feed` entry; `warning_zone_map()` renders all five with the whole
+payload under 80 KB; `signals_fetch()` and `admin_signals()` both survive a zone the rain feed knows
+nothing about. Nine gauges armed in all, unchanged; `auto_alarm_events` still 0; alerts still 11.
+
+**Two of my own checks were wrong first time, and are worth recording.** `warning_zone_map()`
+`RETURNS TABLE`, so `select public.warning_zone_map()::text` casts the first row alone and silently
+reports one zone - use `select * from` it. And I had expected three tambons in two zones; the measured
+answer was five, which was the data correcting me, not a fault.
+
+**Still open, and the owner's:** run `thresholds gauges` for these six gauges, read `lead_time.md`,
+then set `key_gauge` in `basins/config.yaml` and re-run `basins zone sai_buri --write` before arming
+anything here. Na Thawi/Thepha (ONE036 1,740 km2, ONE035 778, JNA002 522) and SLA007 + X.67A on
+คลอง ร.1 are still unzoned, so their gauges cannot speak either.
+

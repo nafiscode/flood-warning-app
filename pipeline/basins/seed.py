@@ -112,8 +112,9 @@ def zone_sql(key: str, mouth: dict, basin: dict, chosen: dict, cfg: dict) -> str
 
     if gauges:
         also_old = f" or zone_id = '{old}'" if old else ""
+        n += 1
         L += [
-            f"-- {n + 1}. The gauges in it. Only a gauge with no zone is taken, so this can never move",
+            f"-- {n}. The gauges in it. Only a gauge with no zone is taken, so this can never move",
             "--    one out of a zone somebody else chose.",
             f"update public.stations set zone_id = '{zid}'",
             " where code in (" + ", ".join(f"'{c}'" for c in gauges) + ")",
@@ -123,9 +124,30 @@ def zone_sql(key: str, mouth: dict, basin: dict, chosen: dict, cfg: dict) -> str
 
     key_gauge = mouth.get("key_gauge")
     key_id = mouth.get("key_thaiwater_id")
+    if not (key_gauge and key_id):
+        L += [
+            f"-- {n + 1}. NO KEY GAUGE. Read this before arming anything in this zone.",
+            "--",
+            "--    `basins/config.yaml` names no `key_gauge` for this mouth, so nothing below writes",
+            f"--    `system_settings.signal_feed.zones.{key}`. `gauge_role()` reads that setting and",
+            "--    NOTHING ELSE - the role is not geometric - so every gauge here has role null.",
+            "--",
+            "--    What that means: `auto_alarm_reading()` grades a gauge with no role against its own",
+            "--    Warning only, and such a gauge can publish Warning and **never Evacuate**, however",
+            "--    high the river goes. Harmless while no gauge here is armed. The moment one is armed",
+            "--    it is a silent cap on the level, so name a key gauge first.",
+            "--",
+            "--    Why it is left empty rather than guessed: the gauges in this zone have no derived",
+            "--    levels yet - `warning_m` equals `bankfull_m` and `watch_m` is null, i.e. the bank and",
+            "--    nothing else. `gauge_levels_to_zone` would copy a Warning that sits ON the bank, which",
+            "--    buys zero lead time, and the lead-time floor (decision 2026-11-24) exists precisely to",
+            "--    refuse that. Run `thresholds gauges` for these gauges, read lead_time.md, then set",
+            "--    `key_gauge` here and re-run `basins zone` with --write.",
+            "",
+        ]
     if key_gauge and key_id:
         L += [
-            f"-- {n + 2}. {key_gauge} (ThaiWater {key_id}) is the zone's KEY gauge. This is not optional:",
+            f"-- {n + 1}. {key_gauge} (ThaiWater {key_id}) is the zone's KEY gauge. This is not optional:",
             "--    `auto_alarm_reading()` grades a key gauge against the zone's own `key_level_m` and",
             "--    can publish Evacuate, while every other gauge is graded on its own Warning only.",
             "--    Without the entry below, `gauge_role()` returns null for every gauge here and a",
@@ -140,7 +162,7 @@ def zone_sql(key: str, mouth: dict, basin: dict, chosen: dict, cfg: dict) -> str
         ]
         if old:
             L += [
-                f"-- {n + 3}. Drop the superseded key for this zone's old name, so `gauge_role()` cannot",
+                f"-- {n + 2}. Drop the superseded key for this zone's old name, so `gauge_role()` cannot",
                 "--    read a stale entry.",
                 "update public.system_settings",
                 "   set value = jsonb_set(value, '{zones}', (value -> 'zones') - 'rangae')",
@@ -149,7 +171,7 @@ def zone_sql(key: str, mouth: dict, basin: dict, chosen: dict, cfg: dict) -> str
                 "",
             ]
         L += [
-            f"-- {n + 4 if old else n + 3}. Copy {key_gauge}'s levels into the zone's threshold boxes,",
+            f"-- {n + 3 if old else n + 2}. Copy {key_gauge}'s levels into the zone's threshold boxes,",
             "--    which is what the key-gauge path reads. Provisional, and a threshold an admin set",
             "--    themselves is kept.",
             "select public.gauge_levels_to_zone(s.id, null)",

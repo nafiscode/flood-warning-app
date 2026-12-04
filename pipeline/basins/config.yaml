@@ -65,8 +65,17 @@ mouths:
     name: {th: "แม่น้ำสายบุรี", ms: "Sungai Saiburi", en: "Sai Buri River"}
     # Where the six Sai Buri gauges' flow paths all end, measured by `gauges`.
     point: [101.6240, 6.7070]
-    zone: null
+    zone: sai_buri
     gauges: [X.273, X.184, SAY002, SKN001, SKN002, SKN003]
+    # No key_gauge on purpose (4 Dec 2026). All six of these gauges still carry the bank and
+    # nothing else - `warning_m` equals `bankfull_m`, `watch_m` is null - because `thresholds
+    # gauges` has only ever been run for the three October zones. Naming a key gauge would have
+    # `gauge_levels_to_zone` copy a Warning that sits ON the bank into the zone's `key_level_m`,
+    # and a level on the bank buys zero lead time, which the lead-time floor exists to refuse
+    # (decision 2026-11-24). X.273 is the one to name when they have real levels: it is the
+    # furthest downstream of the six and the largest, 1,877 km2 against 1,184 for X.184/SAY002.
+    # Until then no gauge here may be armed - with no role it could publish Warning and never
+    # Evacuate. The generated seed says all of this in full.
   # The three October zones, kept so this module can be checked against work already reviewed.
   pattani_river:
     name: {th: "แม่น้ำปัตตานี", ms: "Sungai Patani", en: "Pattani River"}
