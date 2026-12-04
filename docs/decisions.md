@@ -2025,3 +2025,14 @@ The owner, 4 Dec 2026, after the flight was merged: "gate the flight to the publ
   the real ones.
 - Checked on a production build at 390x780: `/map` reaches `data-map-intro="fly"`, `/dev/map`
   never sets the attribute at all.
+
+**Applied to jaga-dev, 4 Dec 2026, on the owner's "load the Bang Nara zone".** Verified live 37/37
+(`.claude/local/bangnara-live-check.mjs`): the zone under `zone_id('bang_nara')`, 615 km2, 186
+points, 16 tambons and no other zone's list touched (kolok 26, pattani_river 76, u_taphao 30); the
+hand-made id and the `rangae` basin both gone; X.73 still armed and still the KEY gauge
+(`gauge_role` = key); its 14.30 / 14.90 thresholds carried over and still provisional;
+`signal_feed.zones.bang_nara` written and the stale `rangae` key dropped; `warning_zone_map()` 26 KB
+and `admin_signals()` both still render. Nothing was published - at the real 13.46 m the alarm
+correctly says nothing, and `auto_alarm_events` is still empty. Forced to Warning in a rolled-back
+transaction it publishes at once to all 16 tambons, บางนาค and ลำภู among them.
+`65_sai_buri_zone.sql` remains unapplied, awaiting the owner.
