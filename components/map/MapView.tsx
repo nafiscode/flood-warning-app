@@ -96,6 +96,7 @@ import {
   mapHalo,
   mapInk,
   mapIsDark,
+  introWanted,
   nightNow,
   photoNow,
   playIntro,
@@ -603,9 +604,15 @@ export function MapView({
   // ground under our layers without making the map again (lib/map.ts, setBasemap).
   const basemapAtStart = useRef(basemap);
   const applied = useRef(basemap);
-  // Whether this page asked for the opening flight, read once: the map is not made again when
-  // it changes, and the flight only ever happens on the map's first load anyway.
-  const introWanted = useRef(intro);
+  /*
+   * Whether this map plays the opening flight, settled once, before the map is made: the page has
+   * to ask for it (only the public map does) and the visitor has to be due one - not with reduced
+   * motion, Data Saver or automation, and once per browser tab. It is settled here because the map
+   * is then BUILT in space rather than moved there afterwards (the owner, 4 Dec 2026).
+   */
+  const [flightAtStart] = useState(() => intro && introWanted());
+  // True from the map being made until the flight ends, so the first fit does not pull it down.
+  const flying = useRef(flightAtStart);
   // MapLibre reads the words for a held-back gesture once, when the map is made.
   const gestureAtStart = useRef(gestureText);
   /*
@@ -1952,7 +1959,12 @@ export function MapView({
     applied.current = basemapAtStart.current;
     // A new map starts flat; the scene effect raises it again if 3D is chosen.
     sceneApplied.current = false;
-    createServiceAreaMap(container.current, basemapAtStart.current, gestureAtStart.current)
+    createServiceAreaMap(
+      container.current,
+      basemapAtStart.current,
+      gestureAtStart.current,
+      flightAtStart,
+    )
       .then((created) => {
         if (cancelled) {
           created.remove();
@@ -1964,9 +1976,15 @@ export function MapView({
           redraw();
           setState("ready");
           setLoaded(created);
-          // After the first fit has been made, or they would cut the flight short. Only where
-          // the page asked for it: the public map, never a console or a preview.
-          if (introWanted.current) window.setTimeout(() => playIntro(created), 400);
+          /*
+           * At once, with nothing in between: the map was built looking at the whole Earth, so
+           * the first thing drawn is already the opening shot. Waiting here is what used to show
+           * the four provinces for a moment before the camera took them away (the owner, 4 Dec).
+           */
+          if (flightAtStart)
+            playIntro(created, () => {
+              flying.current = false;
+            });
         });
         // After the basemap replaces the style, sources may hold their first data again.
         created.on("style.load", () => held.current.clear());
@@ -2269,7 +2287,8 @@ export function MapView({
       map.current?.remove();
       map.current = null;
     };
-  }, []);
+    // flightAtStart is settled once, before the first render, and never changes after it.
+  }, [flightAtStart]);
 
   /*
    * Where a rain cloud may stand: the person's own places while their pins are shown, and every
@@ -2290,6 +2309,12 @@ export function MapView({
      * the frame, and with it off the side of the page.
      */
     if (boundsKey > 0) closePeek.current();
+    /*
+     * The first fit is what the flight is already doing, and it would snatch the map down out of
+     * the sky (the owner, 4 Dec 2026). A later move - a province, a reservoir, "All 4 provinces" -
+     * is the reader asking, so it goes ahead and the flight gets out of the way.
+     */
+    if (flying.current && boundsKey === 0) return;
     map.current?.fitBounds(
       [
         [west, south],

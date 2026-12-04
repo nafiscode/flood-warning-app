@@ -549,10 +549,133 @@ async function registerPmtiles(maplibre: typeof import("maplibre-gl")): Promise<
  */
 export type GestureText = { twoFingers: string; zoomCtrl: string; zoomCmd: string };
 
+/**
+ * Where the flight starts and where it lands, worked out once so the map that is built in space
+ * and the flight that brings it down can never disagree about either.
+ *
+ * `goal` is the ordinary view of the four provinces - the same fit the map would have had without
+ * any of this. `zoom` is the globe: a large round Earth with its poles just off the top and bottom
+ * of the view, about 172 px across at zoom 0 and doubling with each step. The poles are kept off
+ * screen because Web Mercator imagery stops near 85 degrees and some machines draw the last sliver
+ * to the pole as a stretched point ("a lemon", the owner, 25 Oct 2026).
+ */
+function introCamera(
+  map: MapLibreMap,
+): { center: { lng: number; lat: number }; goal: number; zoom: number } | null {
+  const target = map.cameraForBounds(
+    [
+      [SERVICE_BOUNDS[0], SERVICE_BOUNDS[1]],
+      [SERVICE_BOUNDS[2], SERVICE_BOUNDS[3]],
+    ],
+    { padding: 8 },
+  );
+  if (!target?.center || typeof target.zoom !== "number") return null;
+  const height = map.getCanvas().clientHeight || 600;
+  return {
+    center: target.center as { lng: number; lat: number },
+    goal: target.zoom,
+    zoom: Math.max(1.8, Math.log2((1.35 * height) / 172)),
+  };
+}
+
+/** A sphere up high that flattens into the ordinary map before the end of the descent. */
+function introProjection(goal: number) {
+  return {
+    type: ["interpolate", ["linear"], ["zoom"], 0, "vertical-perspective", goal - 1, "mercator"],
+  } as never;
+}
+
+/**
+ * Put a new map up in space before its first frame. Does nothing it cannot do cleanly: if the
+ * camera cannot be worked out, the map is simply left where it was and the flight never starts.
+ */
+function introStart(map: MapLibreMap, container: HTMLElement): void {
+  // Black space rather than a white frame, from the very first paint.
+  container.setAttribute("data-map-intro", "fly");
+  /*
+   * Ask for the Earth picture now, before the style is even in. This is the one thing that could
+   * not be done with NASA's tiles - they are served `no-store`, so anything fetched early is
+   * thrown away - and it is the whole reason for keeping a picture of our own: by the time the
+   * flight adds the layer, the browser has it and the globe is painted with no further wait.
+   */
+  try {
+    const url = introEarthUrl(nightNow());
+    if (url) {
+      const warm = new Image();
+      warm.decoding = "async";
+      warm.src = url;
+    }
+  } catch {
+    // No early copy; the flight fetches it in its own time.
+  }
+  /*
+   * The sky and the projection are part of the style, so they can only be set once the style is
+   * in - before this, MapLibre refuses them and the whole opening would be thrown away. style.load
+   * runs before anything is drawn, so the first frame is still the round Earth.
+   */
+  map.once("style.load", () => {
+    try {
+      const camera = introCamera(map);
+      if (!camera) return;
+      try {
+        map.setSky({ "atmosphere-blend": 0 });
+      } catch {
+        // Nothing to turn off.
+      }
+      map.setProjection(introProjection(camera.goal));
+    } catch (error) {
+      console.error("map intro", error);
+      introLand(map, container);
+    }
+  });
+}
+/**
+ * Bring the map straight down onto the four provinces, flat, with its ordinary limits back. Used
+ * whenever the flight ends before it arrived - a tap, a key, or anything going wrong - so a map
+ * that was started in space can never be left there.
+ */
+function introLand(map: MapLibreMap, container: HTMLElement): void {
+  try {
+    container.removeAttribute("data-map-intro");
+    try {
+      map.setProjection({ type: "mercator" });
+    } catch {
+      // The style is not in yet, so nothing has been made round.
+    }
+    map.setMaxBounds(SERVICE_MAX_BOUNDS);
+    const camera = introCamera(map);
+    if (camera)
+      map.jumpTo({
+        center: [camera.center.lng, camera.center.lat],
+        zoom: camera.goal,
+        bearing: 0,
+        pitch: 0,
+      });
+  } catch (error) {
+    console.error("map intro", error);
+  }
+}
+
+/**
+ * How far the map may be dragged from the service area. Held here as well as used below, because
+ * a map that starts in space is built without it and the flight hands it back when it lands.
+ */
+export const SERVICE_MAX_BOUNDS: [[number, number], [number, number]] = [
+  [SERVICE_BOUNDS[0] - 1.5, SERVICE_BOUNDS[1] - 1.5],
+  [SERVICE_BOUNDS[2] + 1.5, SERVICE_BOUNDS[3] + 1.5],
+];
+
 export async function createServiceAreaMap(
   container: HTMLElement,
   basemap: Basemap = "streets",
   gestures?: GestureText,
+  /**
+   * Build the map already up in space, looking at the whole Earth, instead of at the four
+   * provinces (the owner, 4 Dec 2026: "the animation should come first", after seeing the real
+   * extent for a moment before the camera left). Only the public map passes it, and only when the
+   * flight is actually going to play - `introWanted()`. The flight itself then brings it down.
+   */
+  fromSpace = false,
 ): Promise<MapLibreMap> {
   chosen = basemap;
   scene = false;
@@ -563,12 +686,25 @@ export async function createServiceAreaMap(
   const map = new maplibre.Map({
     container,
     style: startStyle(mapIsDark()),
-    bounds: SERVICE_BOUNDS,
-    fitBoundsOptions: { padding: 8 },
-    maxBounds: [
-      [SERVICE_BOUNDS[0] - 1.5, SERVICE_BOUNDS[1] - 1.5],
-      [SERVICE_BOUNDS[2] + 1.5, SERVICE_BOUNDS[3] + 1.5],
-    ],
+    /*
+     * Where the map opens. Normally the four provinces; for the opening flight the whole Earth,
+     * set here rather than moved to afterwards, so the provinces are never painted and then taken
+     * away (the owner, 4 Dec 2026). The globe size needs only the frame's height, so it can be
+     * worked out before the map exists.
+     */
+    ...(fromSpace
+      ? {
+          center: [
+            (SERVICE_BOUNDS[0] + SERVICE_BOUNDS[2]) / 2,
+            (SERVICE_BOUNDS[1] + SERVICE_BOUNDS[3]) / 2,
+          ] as [number, number],
+          zoom: Math.max(1.8, Math.log2((1.35 * (container.clientHeight || 600)) / 172)),
+          bearing: INTRO_BEARING,
+          pitch: 0,
+        }
+      : { bounds: SERVICE_BOUNDS, fitBoundsOptions: { padding: 8 } }),
+    minZoom: fromSpace ? 0 : undefined,
+    maxBounds: fromSpace ? undefined : SERVICE_MAX_BOUNDS,
     dragRotate: false,
     pitchWithRotate: false,
     attributionControl: { compact: true },
@@ -588,6 +724,14 @@ export async function createServiceAreaMap(
         }
       : undefined,
   });
+  /*
+   * Up to the globe before anything is drawn. The camera is moved here, between making the map and
+   * its first frame, so the reader never sees the four provinces first and then get taken away from
+   * them: the first thing painted is already the Earth from space. Nothing is hidden and nothing is
+   * waited for - the fault that ended the flight twice (decisions, 3 Dec 2026) was a blank map held
+   * back for the network, and there is none of that here.
+   */
+  if (fromSpace) introStart(map, container);
   // Off until something asks for it: the console's map and the full-screen map take one finger.
   map.cooperativeGestures.disable();
   map.touchZoomRotate.disableRotation();
@@ -661,6 +805,32 @@ const GIBS = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best";
  * the flight nears the provinces and hands over to the live map at the end. Its corners are the
  * lon/lat box it was cut to, clockwise from the top-left.
  */
+/*
+ * A flat picture of the whole Earth, ours, on the tile bucket - the floor the globe stands on
+ * (the owner, 4 Dec 2026). NASA serves its globe tiles `no-store, no-cache`, so a browser is
+ * forbidden to keep a copy and they cannot be got ready in advance: without this the first
+ * second of the dive was black space. This is one request, cached by our own CDN, covering the
+ * whole world, so the Earth is painted in the first frame and the sharper NASA tiles fade in on
+ * top of it as they arrive. Day and night match the globe layer exactly (scripts/gen-intro-earth.mjs).
+ *
+ * It is a raster source of one zoom-0 tile: the whole world in Web Mercator, so it lines up with
+ * the tiles above it pixel for pixel. With no tile bucket the flight plays without it, as before.
+ */
+const INTRO_FLAT_SOURCE = "jaga-intro-flat";
+const INTRO_FLAT_LAYER = "jaga-intro-flat";
+export const INTRO_EARTH_VERSION = "2026-12-04";
+/**
+ * How many pixels across the picture is, and part of its name. 1024 is about one picture pixel
+ * per screen pixel at the size the globe is drawn, and quick enough to be there in the first
+ * frame: a 2048 square cost about a second to fetch, decode and hand to the graphics card, which
+ * is the very gap it exists to close (measured 4 Dec 2026).
+ */
+export const INTRO_EARTH_PX = 1024;
+export function introEarthUrl(night: boolean, base = tilesBase()): string | null {
+  if (!base) return null;
+  const name = `${night ? "earth-night" : "earth"}-${INTRO_EARTH_PX}.webp`;
+  return `${base}/assets/intro/${INTRO_EARTH_VERSION}/${name}`;
+}
 const INTRO_REGION_SOURCE = "jaga-intro-region";
 const INTRO_REGION_LAYER = "jaga-intro-region";
 /*
@@ -725,36 +895,34 @@ export function introWanted(): boolean {
  * The flight is decoration, so it must never break the map: anything that goes wrong in it ends
  * it on the spot and leaves the ordinary map showing (the owner, 2 Dec 2026).
  */
-export function playIntro(map: MapLibreMap): void {
+export function playIntro(map: MapLibreMap, onDone?: () => void): void {
   try {
-    flyIn(map);
+    flyIn(map, onDone);
   } catch (error) {
     console.error("map intro", error);
-    map.getContainer().removeAttribute("data-map-intro");
+    // The map may have been built in space: put it back on the provinces before stepping away.
+    introLand(map, map.getContainer());
+    onDone?.();
   }
 }
 
-function flyIn(map: MapLibreMap): void {
+function flyIn(map: MapLibreMap, onDone?: () => void): void {
   const container = map.getContainer();
   if (!introWanted()) {
-    container.removeAttribute("data-map-intro");
+    introLand(map, container);
+    onDone?.();
     return;
   }
-  const target = map.cameraForBounds(
-    [
-      [SERVICE_BOUNDS[0], SERVICE_BOUNDS[1]],
-      [SERVICE_BOUNDS[2], SERVICE_BOUNDS[3]],
-    ],
-    { padding: 8 },
-  );
-  if (!target?.center || typeof target.zoom !== "number") {
-    container.removeAttribute("data-map-intro");
+  const camera = introCamera(map);
+  if (!camera) {
+    introLand(map, container);
+    onDone?.();
     return;
   }
-  const center = target.center as { lng: number; lat: number };
-  const goal = target.zoom;
+  const { center, goal } = camera;
   const sky = map.getSky?.();
-  const maxBounds = map.getMaxBounds();
+  // A map built in space was given no limits, so the flight hands back the ordinary ones.
+  const maxBounds = map.getMaxBounds() ?? SERVICE_MAX_BOUNDS;
   const minZoom = map.getMinZoom();
 
   // The Earth picture goes over everything, solid while far away and gone before the end. A
@@ -773,6 +941,7 @@ function flyIn(map: MapLibreMap): void {
     if (revealed || !started) return;
     for (const layer of map.getStyle()?.layers ?? []) {
       if (
+        layer.id === INTRO_FLAT_LAYER ||
         layer.id === INTRO_LAYER ||
         layer.id === INTRO_REGION_LAYER ||
         map.getLayoutProperty(layer.id, "visibility") === "none"
@@ -796,6 +965,32 @@ function flyIn(map: MapLibreMap): void {
   };
   const dress = () => {
     try {
+      // Our own flat Earth goes on first, so everything else is drawn over it.
+      const flatUrl = introEarthUrl(night);
+      if (flatUrl && !map.getSource(INTRO_FLAT_SOURCE)) {
+        map.addSource(INTRO_FLAT_SOURCE, {
+          type: "raster",
+          // One picture, asked for once: the whole world is tile 0/0/0 and there is no other.
+          tiles: [flatUrl],
+          tileSize: 512,
+          minzoom: 0,
+          maxzoom: 0,
+          bounds: [-180, -85.0511, 180, 85.0511],
+          attribution: introTiles(night).attribution,
+        });
+      }
+      if (map.getSource(INTRO_FLAT_SOURCE) && !map.getLayer(INTRO_FLAT_LAYER)) {
+        map.addLayer({
+          id: INTRO_FLAT_LAYER,
+          type: "raster",
+          source: INTRO_FLAT_SOURCE,
+          paint: {
+            "raster-fade-duration": 0,
+            // Gone on the same schedule as the tiles above it, so there is no seam at the end.
+            "raster-opacity": ["interpolate", ["linear"], ["zoom"], goal - 0.7, 1, goal - 0.15, 0],
+          },
+        });
+      }
       if (!map.getSource(INTRO_SOURCE)) {
         // Clamp to Web Mercator's own range: nothing is drawn past ~85 degrees, so the imagery is
         // never stretched up to the poles (it was pulled into points there - "a lemon" - the owner).
@@ -871,15 +1066,14 @@ function flyIn(map: MapLibreMap): void {
     } catch {
       // Nothing to turn off.
     }
-    map.setProjection({
-      type: ["interpolate", ["linear"], ["zoom"], 0, "vertical-perspective", goal - 1, "mercator"],
-    } as never);
+    map.setProjection(introProjection(goal));
     hideBasemap();
   };
   // The Earth and the crisp service-area picture are kept on top after any redraw, in that order,
   // so a layer a redraw adds can never cover them while the flight is on.
   const lift = () => {
     hideBasemap();
+    if (map.getLayer(INTRO_FLAT_LAYER)) map.moveLayer(INTRO_FLAT_LAYER);
     if (map.getLayer(INTRO_LAYER)) map.moveLayer(INTRO_LAYER);
     if (map.getLayer(INTRO_REGION_LAYER)) map.moveLayer(INTRO_REGION_LAYER);
   };
@@ -890,8 +1084,6 @@ function flyIn(map: MapLibreMap): void {
    * are kept off screen, where there is nothing to misdraw, while the globe still curves away on
    * the left and right. About 172 px across at zoom 0, doubling with each step.
    */
-  const height = map.getCanvas().clientHeight || 600;
-  const fit = Math.log2((1.35 * height) / 172);
   const restBearing = map.getBearing();
   const restPitch = map.getPitch();
   const toSpace = () => {
@@ -901,7 +1093,7 @@ function flyIn(map: MapLibreMap): void {
     map.setMinZoom(0);
     map.jumpTo({
       center: [center.lng, center.lat],
-      zoom: Math.max(1.8, fit),
+      zoom: camera.zoom,
       bearing: INTRO_BEARING,
       pitch: 0,
     });
@@ -919,6 +1111,7 @@ function flyIn(map: MapLibreMap): void {
       console.error("map intro", error);
     }
     map.getContainer().removeAttribute("data-map-intro");
+    onDone?.();
   };
   const cleanUp = () => {
     // Anywhere on the page, not only the canvas: the zoom, locate and reset buttons sit outside it.
@@ -932,10 +1125,17 @@ function flyIn(map: MapLibreMap): void {
     reveal();
     clouds?.stop();
     map.getContainer().removeAttribute("data-map-intro");
-    // Cut short mid-dive, the camera still drops back to the ordinary straight-down view.
-    if (map.getPitch() !== restPitch || map.getBearing() !== restBearing)
-      map.jumpTo({ pitch: restPitch, bearing: restBearing });
     map.setProjection({ type: "mercator" });
+    /*
+     * Cut short before it arrived - a tap, a key, anything going wrong - the map lands on the four
+     * provinces at once. The reader who stops the show is asking for the map, and since the map now
+     * starts up in space (the owner, 4 Dec 2026) stopping it early must never leave them there.
+     */
+    if (map.getZoom() < goal - 0.05) {
+      map.jumpTo({ center: [center.lng, center.lat], zoom: goal, bearing: 0, pitch: 0 });
+    } else if (map.getPitch() !== restPitch || map.getBearing() !== restBearing) {
+      map.jumpTo({ pitch: restPitch, bearing: restBearing });
+    }
     try {
       map.setSky(sky ?? { "atmosphere-blend": 0 });
     } catch {
@@ -947,6 +1147,8 @@ function flyIn(map: MapLibreMap): void {
     if (map.getSource(INTRO_REGION_SOURCE)) map.removeSource(INTRO_REGION_SOURCE);
     if (map.getLayer(INTRO_LAYER)) map.removeLayer(INTRO_LAYER);
     if (map.getSource(INTRO_SOURCE)) map.removeSource(INTRO_SOURCE);
+    if (map.getLayer(INTRO_FLAT_LAYER)) map.removeLayer(INTRO_FLAT_LAYER);
+    if (map.getSource(INTRO_FLAT_SOURCE)) map.removeSource(INTRO_FLAT_SOURCE);
   };
   // A step that fails ends the flight there, on the ordinary map.
   const safely = (step: () => void) => (): void => {

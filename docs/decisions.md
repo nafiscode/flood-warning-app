@@ -2085,3 +2085,46 @@ then set `key_gauge` in `basins/config.yaml` and re-run `basins zone sai_buri --
 anything here. Na Thawi/Thepha (ONE036 1,740 km2, ONE035 778, JNA002 522) and SLA007 + X.67A on
 คลอง ร.1 are still unzoned, so their gauges cannot speak either.
 
+## 2026-12-04 - A flat Earth of our own, and the flight before the first glance
+
+Two asks from the owner on the same afternoon: "yes do the flat earth picture on R2", and then,
+after watching it: "the first glance still show the default map extent for 1 second then the
+animation starts, I don't want that, I want the first glance, the animation should come first."
+
+**The Earth picture.** NASA GIBS serves its globe tiles `no-store, no-cache, must-revalidate`, so
+a browser may not keep a copy and nothing can be got ready in advance (3 Dec 2026). A picture of
+our own has no such rule, so there is now one on the tile bucket:
+`assets/intro/2026-12-04/earth-1024.webp` and `earth-night-1024.webp` (NASA Blue Marble and VIIRS
+Black Marble, the same two layers the live tiles come from, so the handover is invisible). They
+are Web Mercator squares of the whole world, drawn as one zoom-0 raster tile under the live
+tiles. Made by `scripts/gen-intro-earth.mjs`.
+
+- **1024 px, not 2048.** The first try at 2048 was 338 KB and took about a second to fetch,
+  decode and hand to the graphics card - the very gap it was made to close. At 1024 it is 106 KB
+  (38 KB at night), about one picture pixel per screen pixel at the size the globe is drawn. The
+  size is part of the file name, so a different one is a new key and never an overwrite. The two
+  2048 files uploaded first are left in the bucket, unused.
+- **It is asked for at once, before the style is even in.** This is the thing that could not be
+  done with NASA's tiles. Measured: the picture is in the browser about two seconds before the
+  flight starts.
+
+**The flight before the first glance.** The map used to be built looking at the four provinces and
+then taken up to space 400 ms after it loaded, so the reader saw the ordinary extent and then had
+it snatched away. Now a map that is going to fly is *built* in space: `createServiceAreaMap` takes
+`fromSpace`, and with it the camera, the globe projection and the sky are set before the first
+frame is painted. MapView settles whether the flight is due before the map is made, starts it the
+moment the map loads with nothing in between, and skips the first fit-to-bounds, which would
+otherwise snatch the map down out of the sky.
+
+- This is not the fault of 3 Dec. Nothing is hidden and nothing is waited for: there is no blank
+  map held back for the network. What changed is where the camera starts, not what is shown.
+- A map built in space must never be left there, so the flight now **lands** whenever it ends
+  before it arrived - a tap, a key, or anything going wrong puts the map on the four provinces at
+  once, flat, with its ordinary limits back (`introLand`). Before this, a tap mid-dive left the
+  camera wherever it was.
+- Measured on a production build at 390x780: the map frame never shows the four provinces before
+  the flight; the Earth is painted about 0.6 s into the dive and settled by 1.2 s. The first
+  half-second is still black space with the cloud deck drifting - that is the basemap swapping
+  itself in underneath, not the picture, which is already in the browser by then.
+- Unchanged: skipped for reduced motion, Data Saver and automated browsers; once per browser tab;
+  the public map only (4 Dec 2026). Map e2e 28/28, map unit tests 201/201.
