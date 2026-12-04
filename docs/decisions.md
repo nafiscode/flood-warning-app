@@ -2144,3 +2144,65 @@ north, no need to rotate."
 - Checked on a production build at 390x780 against the same page with the flight skipped: after
   the flight the map has the same extent, the same orientation and the same pins as a map that
   never flew.
+
+
+## 2026-12-04 (later) - Correction: the Sai Buri gauges DO have derived levels, and X.273 is the key gauge
+
+**I was wrong earlier today**, and the entry above records the wrong reason. It says the six Sai
+Buri gauges "still carry the bank and nothing else - `warning_m` equals `bankfull_m`, `watch_m` is
+null", and that naming a key gauge would therefore copy a Warning sitting on the bank into the
+zone's `key_level_m`. The levels were there all along: **I read `stations.warning_m`, which is the
+bank, when the alarm reads `gauge_levels`.** `auto_alarm_reading()` grades on
+`coalesce(gauge_levels.warning_m, gauge_levels.evacuate_m, stations.warning_m)` - the bank column is
+the last-resort fallback, not the figure in use. All six have had real derived levels in
+`gauge_levels` since seed 47 was loaded on 24 Nov.
+
+**How it surfaced.** The owner asked for `thresholds gauges` to be run for these six. It ran (52
+gauges: 35 rise, 10 mixed, 5 hindcast, 2 no bank) and **reproduced the approved 24 Nov proposal
+exactly - not one of the 52 gauges' levels differs** - at which point the six turned out to be in
+`supabase/seed/47_gauge_levels.sql` already, keyed by ThaiWater id rather than code, which is why an
+earlier grep for the codes found nothing.
+
+**The levels, all provisional:**
+
+| Gauge | Watch | Warning | Evacuate (bank) | Highest | Floods | Years | How |
+|---|---|---|---|---|---|---|---|
+| X.273 | 14.90 | 15.50 | 16.50 | 19.66 | 7 | 5.0 | Warning scored: 7/7 caught, 7 false, 6.0 h lead |
+| X.184 | 27.65 | 28.90 | 31.40 | 34.78 | 6 | 6.7 | Warning scored: 6/6 caught, 4 false, 6.0 h lead |
+| SAY002 | 33.80 | 34.35 | 35.03 | 37.11 | 2 | 14.2 | from rises, 6 h 0.67 m |
+| SKN001 | 94.45 | 94.70 | 95.05 | 95.65 | 0 | 4.9 | from rises, 6 h 0.35 m |
+| SKN002 | 113.50 | 113.80 | 114.10 | 114.44 | 1 | 4.9 | from rises, 6 h 0.18 m |
+| SKN003 | 22.85 | 23.25 | 24.02 | 28.56 | 17 | 4.9 | from rises, 6 h 0.79 m |
+
+The lead-time floor moved none of them: each already buys the hours it stands for. For the four
+"rise" gauges that is true by construction - the level IS the bank minus the rise - so the floor had
+nothing to rescue.
+
+**Decision: X.273 is the zone's key gauge** (`basins/config.yaml`, seed 65 regenerated). Its Warning
+sits 1.00 m under its 16.50 m bank against a 6 h rise of 0.62 m, and it is the only one of the six
+whose Warning is *scored* rather than inferred: 7 of 7 past floods caught with 6 h of lead, 7 false
+alarms in 5.0 years, above Watch 2.9% of the record. It is also furthest downstream and largest
+(about 1,880 km2 against 1,184 for X.184 and SAY002). Proved in a rolled-back transaction: named
+key, it writes `key_level_m {watch 14.9, warning 15.5, evacuate 16.5}` and the alarm grades Evacuate
+past 16.50; without it, 16.60 m still graded only Warning.
+
+**Order matters, and the seed now has it right:** `gauge_levels_to_zone()` writes nothing unless the
+gauge is already named in `signal_feed`. Called first, it silently did nothing - which is how the
+Bang Nara seed came to do those two steps in that order.
+
+**Not applied.** Steps 1-3 of seed 65 are in; steps 4-5 (the key gauge and its levels) are written
+and verified 40/40 in a rolled-back run, but applying them changes what the zone can publish, so it
+waits on the owner. **Arming stays a separate tick per gauge** (safety rule 2). Two cautions for
+that decision: SKN003 went over its bank 17 times in 4.9 years, so arming it would be noisy; and
+SKN001 has 0 floods in its record and SAY002 only 2 in 14.2 years, so their levels rest on the rise
+method alone, never on a scored flood.
+
+**One small real fault found on the way, not fixed:** `thresholds/gauges.py` `round_to()` snaps to
+the *nearest* 0.05 m, so a level derived as "bank minus the rise it must buy" can be rounded toward
+the bank and land 1-2 cm inside its own lead-time floor. Fourteen level values are affected,
+including the armed X.44, X.73 and X.119A. The effect is a couple of minutes of lead at these rise
+rates, so nothing is urgent, but the bias on a safety threshold should point away from the bank: the
+fix is flooring rather than rounding in that one place. Left alone because changing it moves levels
+on armed gauges, which is the owner's call. (The larger gaps in the same arithmetic - SAY001 0.83 m,
+PAT001 1.15 m - are not this: those gauges are `lifted`, where the 94th/97th-percentile floor wins,
+which is documented behaviour.)

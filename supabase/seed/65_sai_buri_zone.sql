@@ -101,20 +101,21 @@ update public.stations set zone_id = '2187a365-8c94-7ba0-889d-25a6ed53254d'
  where code in ('X.273', 'X.184', 'SAY002', 'SKN001', 'SKN002', 'SKN003')
    and (zone_id is null);
 
--- 4. NO KEY GAUGE. Read this before arming anything in this zone.
---
---    `basins/config.yaml` names no `key_gauge` for this mouth, so nothing below writes
---    `system_settings.signal_feed.zones.sai_buri`. `gauge_role()` reads that setting and
---    NOTHING ELSE - the role is not geometric - so every gauge here has role null.
---
---    What that means: `auto_alarm_reading()` grades a gauge with no role against its own
---    Warning only, and such a gauge can publish Warning and **never Evacuate**, however
---    high the river goes. Harmless while no gauge here is armed. The moment one is armed
---    it is a silent cap on the level, so name a key gauge first.
---
---    Why it is left empty rather than guessed: the gauges in this zone have no derived
---    levels yet - `warning_m` equals `bankfull_m` and `watch_m` is null, i.e. the bank and
---    nothing else. `gauge_levels_to_zone` would copy a Warning that sits ON the bank, which
---    buys zero lead time, and the lead-time floor (decision 2026-11-24) exists precisely to
---    refuse that. Run `thresholds gauges` for these gauges, read lead_time.md, then set
---    `key_gauge` here and re-run `basins zone` with --write.
+-- 4. X.273 (ThaiWater 1087618) is the zone's KEY gauge. This is not optional:
+--    `auto_alarm_reading()` grades a key gauge against the zone's own `key_level_m` and
+--    can publish Evacuate, while every other gauge is graded on its own Warning only.
+--    Without the entry below, `gauge_role()` returns null for every gauge here and a
+--    river over its Evacuate level would keep publishing Warning for ever. The role is
+--    read from this setting by `thaiwater_id`, never from geometry.
+update public.system_settings
+   set value = jsonb_set(value, '{zones,sai_buri}',
+         '{"gauges": {"key": 1087618}}'::jsonb, true)
+ where key = 'signal_feed'
+   and value -> 'zones' -> 'sai_buri' is null;
+
+-- 5. Copy X.273's levels into the zone's threshold boxes,
+--    which is what the key-gauge path reads. Provisional, and a threshold an admin set
+--    themselves is kept.
+select public.gauge_levels_to_zone(s.id, null)
+  from public.stations s
+ where s.code = 'X.273';
