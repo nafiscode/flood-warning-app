@@ -2128,3 +2128,19 @@ otherwise snatch the map down out of the sky.
   itself in underneath, not the picture, which is already in the browser by then.
 - Unchanged: skipped for reduced motion, Data Saver and automated browsers; once per browser tab;
   the public map only (4 Dec 2026). Map e2e 28/28, map unit tests 201/201.
+
+## 2026-12-04 - The flight ends at true north
+
+The owner, straight after the flight was moved to the front: "keep the map in the end the true
+north, no need to rotate."
+
+- A fault of the change made an hour earlier, not of the flight itself. The settle at the end
+  eased back to `map.getBearing()` as it had been when the flight began. That was right while the
+  map was built facing north and only then taken up to space; a map that is now BUILT in space
+  already carries the opening bearing of -28 degrees, so the flight read -28 as "rest" and left
+  the map turned.
+- The resting view is now stated rather than read back: true north, looking straight down, which
+  is the way the map is always used. It is read off the map only for a map not built in space.
+- Checked on a production build at 390x780 against the same page with the flight skipped: after
+  the flight the map has the same extent, the same orientation and the same pins as a map that
+  never flew.

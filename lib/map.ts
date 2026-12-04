@@ -1093,8 +1093,15 @@ function flyIn(map: MapLibreMap, onDone?: () => void): void {
    * are kept off screen, where there is nothing to misdraw, while the globe still curves away on
    * the left and right. About 172 px across at zoom 0, doubling with each step.
    */
-  const restBearing = map.getBearing();
-  const restPitch = map.getPitch();
+  /*
+   * Where the flight comes to rest: true north, looking straight down - the way the map is always
+   * used (the owner, 4 Dec 2026). It cannot be read off the map any more, because a map built for
+   * the flight already carries the opening bearing, and reading that back made the flight settle
+   * 28 degrees off north and leave the map turned.
+   */
+  const builtInSpace = container.getAttribute("data-map-intro") === "fly";
+  const restBearing = builtInSpace ? 0 : map.getBearing();
+  const restPitch = builtInSpace ? 0 : map.getPitch();
   const toSpace = () => {
     dress();
     globeLook();
