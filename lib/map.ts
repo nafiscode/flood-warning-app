@@ -1,7 +1,7 @@
 import type { Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
 
 import { tilesBase } from "./hazard-layer";
-import { type IntroClouds, startIntroClouds } from "./intro-clouds";
+import { type IntroBars, startIntroBars } from "./intro-bars";
 
 /** The four covered provinces, with a little margin: [west, south, east, north]. */
 export const SERVICE_BOUNDS: [number, number, number, number] = [99.95, 5.55, 102.25, 8.0];
@@ -575,7 +575,7 @@ const introRunning = new WeakSet<MapLibreMap>();
 
 /**
  * Switch off everything the map would otherwise draw, so the only things on screen are the
- * Earth, the cloud deck and the map's own controls. Wrapped round a sphere the ordinary layers
+ * Earth, the bars and the map's own controls. Wrapped round a sphere the ordinary layers
  * look like a candy wrapper, and before the camera leaves they are a glimpse of the map the
  * flight exists to arrive at (the owner, 4 Dec 2026: "make sure nothing shows before the
  * animation"). A layer already switched off for its own reasons is left alone, so turning them
@@ -990,14 +990,12 @@ const INTRO_MS = 7500;
 /*
  * The camera work (the owner, 2 Dec 2026: "more epic ... cinematic"). The Earth starts turned a
  * little, and the camera tilts forward as it dives, so the land comes up at an angle like a plane
- * on its way in; through the cloud deck (lib/intro-clouds.ts); then it levels out and looks
+ * on its way in; then it levels out and looks
  * straight down at the four provinces, the way the map is always used.
  */
 const INTRO_BEARING = -28;
 const INTRO_PITCH = 42;
 const INTRO_SETTLE_MS = 1800;
-/** The cloud deck, in zoom levels below the final view. */
-const INTRO_CLOUDS: [number, number] = [3.7, 1.5];
 const INTRO_SOURCE = "jaga-intro-earth";
 const INTRO_LAYER = "jaga-intro-earth";
 const GIBS = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best";
@@ -1309,7 +1307,7 @@ function flyIn(map: MapLibreMap, onDone?: () => void): void {
       pitch: 0,
     });
   };
-  let clouds: IntroClouds | null = null;
+  let bars: IntroBars | null = null;
 
   let done = false;
   const stops = ["pointerdown", "mousedown", "touchstart", "wheel"] as const;
@@ -1335,7 +1333,7 @@ function flyIn(map: MapLibreMap, onDone?: () => void): void {
     map.off("zoom", revealAt);
     introRunning.delete(map);
     reveal();
-    clouds?.stop();
+    bars?.stop();
     map.getContainer().removeAttribute("data-map-intro");
     map.setProjection({ type: "mercator" });
     /*
@@ -1412,11 +1410,7 @@ function flyIn(map: MapLibreMap, onDone?: () => void): void {
     } catch {
       // Private window: it may play again next time.
     }
-    clouds = startIntroClouds(map, {
-      bottom: goal - INTRO_CLOUDS[0],
-      top: goal - INTRO_CLOUDS[1],
-      night,
-    });
+    bars = startIntroBars(map);
     map.flyTo({
       center: [center.lng, center.lat],
       zoom: goal,
@@ -1432,7 +1426,7 @@ function flyIn(map: MapLibreMap, onDone?: () => void): void {
   // Landed: the bars slide away and the camera levels out to look straight down.
   const settle = safely(() => {
     if (done) return;
-    clouds?.stop();
+    bars?.stop();
     map.easeTo({
       pitch: restPitch,
       bearing: restBearing,
