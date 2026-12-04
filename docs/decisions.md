@@ -2365,3 +2365,61 @@ map identical in extent, orientation, layers and pins to a `reducedMotion: reduc
 ## 2026-12-05 — Every alert in force is readable under the map, one at a time, and a zone in alert blinks
 
 - **Decision:** (1) The outline of a warning zone with an alert in force blinks, each level at its own pace: Watch 2.4 s, Warning 1.6 s, Evacuate 1.0 s a cycle. It fades down to 20% and back and never goes out, so the zone is never hidden; the quickest is one blink a second, a third of the three flashes a second that can harm a photosensitive reader. A return (all-clear) never blinks. Held at full strength for a reader who asked for less motion. (2) The "alerts in force" card under the map now shows one alert at a time with "Alert 1 of x" and Previous/Next, most severe first, for everyone whatever their tambon. Each page carries everything safety rule 3 asks for (level, area, issuer, issue time, reason, next update) through the same `AlertDetails` the home screen uses, and a late alert keeps its level with the grey marker. — The owner: "make the zone in alert blinking" and "it should also show somewhere under the map ... 1 of x or next". The Malay lines are a first pass for a Patani Malay reader.
+
+## 2026-12-05 — An alert closes itself when the river goes down, the rain is asked too, and a falling zone says so
+
+- **Decision (1), rain delays an all-clear, never a level:** the automatic all-clear now asks the
+  rain before it publishes. Over the zone of the alert, more than `clear.rain_recent_mm` (15 mm)
+  in the last `clear.rain_recent_h` (3 h), or more than `clear.rain_next_mm` (25 mm) forecast in
+  the next `clear.rain_next_h` (6 h) by **either** the default model or the wettest of the five,
+  holds the all-clear back and writes `auto_all_clear_held` to `audit_log` with the figures in
+  words, once an hour and not once a tick. Everything else about the all-clear is untouched
+  (clearly below the line that fired it, two fresh readings, after six hours, only over an alert
+  the auto path published itself). The guard can only ever delay: it cannot raise a level, publish
+  anything, or stop an alert closing once the rain eases. A reading or forecast hour older than
+  `clear.rain_max_age_h` (3 h) is not evidence about now and counts as no rain.
+  — The owner: "check with rainfall as well". Water already on its way down a catchment that is
+  still being rained on is not an all-clear.
+- **Decision (2), a zone with no rain data clears as before:** `signals_fetch()` skips a zone with
+  no `rain_points`, so the Bang Nara and the Sai Buri — both made after that list was last
+  written — had no rain at all: 0 forecast rows, 0 rain thresholds. A guard that held an all-clear
+  for want of data would have trapped exactly those two zones in an alert nothing could close. So
+  where there is no rain to read the river's own fall decides, as it did before; and the same
+  migration closes the gap, giving both zones their own rain points (a 0.1° lattice inside the
+  basin, 6 for the Bang Nara's 613 km², 13 for the Sai Buri's 2,841 km², the shape and spacing the
+  three October zones carry). Those rows arrive on the next `signals_fetch()` run.
+  — The owner chose "clears as now, and fix the feed" over holding on missing data.
+- **Decision (3), "the water is going down" is a marker, not a verdict:** `zone_water_falling()`
+  gives, per zone with an alert in force, the gauge that fired it, its newest fresh reading (inside
+  `auto_alarm.max_age_h`), the peak of the last `falling.window_h` (6 h) and the drop between them,
+  once that drop passes `falling.min_drop_m` (0.1 m). A river that peaked, dipped and is rising
+  again is not falling; neither is a gauge that has stopped reporting — silent is not falling. It
+  is shown on the public map (the zone's label gains "Water falling"), on the alert card on the
+  home screen, a watched place and the map's alert pager, and on the admins' signal dashboard —
+  grey, like the "not updated since" marker, and always beside the words "this is not an
+  all-clear. This alert still stands, at the same level." It is public because it is figures only:
+  zone, gauge, metres, times and the zone's own tambon list, which `warning_zone_map()` already
+  publishes. It changes no level, cancels nothing and supersedes nothing (safety rule 3).
+  — The owner: "It should automatically mark the zone which fired the alert as water level has
+  decrease". Chosen for all three surfaces: public map, alert card and admin.
+- **Decision (4), a silent gauge tells the admins and leaves the alert alone:** a ticked gauge with
+  no reading for `auto_alarm.silent_hours` (6 h) while an alert it raised is still in force is a
+  new line in the admins' bell, naming the gauge. Nothing is published and nothing is closed: the
+  all-clear needs fresh readings, so such an alert cannot close itself, and an admin extends,
+  replaces or cancels it. A faulty sensor can delay an alert; it can never stop one, and it can
+  never close one either. — The owner chose "tell the admins, leave the alert alone" over an
+  automatic extension.
+- **Decision (5), a river above its Watch is counted, not suggested:** a second new bell line counts
+  armed gauges whose last two readings inside `auto_alarm.watch_window_h` (6 h) are both above
+  their own Watch level and below their Warning, with no alert of Watch or worse in force over the
+  zone. It is for the admins' judgement, never a suggestion to publish (safety rule 2), console
+  only, and it publishes nothing. The window is 6 h rather than the alarm's own `max_age_h` (3 h)
+  because an hourly gauge whose feed runs two hours behind cannot hold two readings inside three
+  hours — a limitation the **alarm itself** shares, deliberately left alone here: narrowing the
+  alarm's freshness test is a change to the publishing path and the owner's call.
+- **Verified on jaga-dev**, all four migrations applied in timestamp order after diffing the live
+  `pg_get_functiondef()` of `auto_alarm_check()` and `admin_attention()` against the bodies being
+  rebuilt (no drift; `auto_alarm_check()` still goes through `auto_alarm_decide`, not a bare
+  publish): all-clear 18/18, rain guard 32/32, falling 17/17, silent bell 16/16, Watch line 13/13.
+  Unit 10/10. `tests/rls/water-falling.test.ts` is written but **unrun on the laptop** — the RLS
+  run against jaga-dev was refused this session, so CI is its first run.
