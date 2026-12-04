@@ -876,7 +876,15 @@ export function introTiles(night: boolean): {
   };
 }
 
-/** Whether this visit gets the opening flight: not with reduced motion, Data Saver or automation; once a tab. */
+/**
+ * Whether this visit gets the opening flight: not with reduced motion, Data Saver or automation;
+ * once a browser tab.
+ *
+ * `?flight=1` asks for it again in a tab that has already had it, so the flight can be looked at
+ * on a phone without closing the app first (the owner, 4 Dec 2026, who could not get it to play
+ * twice). It overrides nothing else: somebody who has asked for less movement never gets it,
+ * whatever the address says.
+ */
 export function introWanted(): boolean {
   try {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
@@ -885,7 +893,8 @@ export function introWanted(): boolean {
     if (navigator.webdriver) return false;
     const link = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
     if (link?.saveData) return false;
-    return !sessionStorage.getItem(INTRO_KEY);
+    const asked = new URLSearchParams(window.location.search).get("flight") === "1";
+    return asked || !sessionStorage.getItem(INTRO_KEY);
   } catch {
     return false;
   }
