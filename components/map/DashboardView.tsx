@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactN
 import { PanelIcon } from "@/components/icons";
 import { areaLabels } from "@/lib/area-labels";
 import { AlertBadge } from "@/components/alerts/AlertBadge";
-import { AlertStatus } from "@/components/alerts/AlertStatus";
+import { AlertPager } from "./AlertPager";
 import { AlertHero } from "@/components/home/AlertHero";
 import { heroStatusFor, NORMAL_NEEDS_CHECK_WITHIN_MS } from "@/components/home/HomeView";
 import { PlaceStatus } from "@/components/home/WatchedPlaces";
@@ -3227,24 +3227,7 @@ export function DashboardView(props: DashboardViewProps) {
                     ) : alerts.length === 0 ? (
                       <p>{status.inService ? t("alertsList.none") : tHome("notInService.body")}</p>
                     ) : (
-                      <ul className="flex flex-col gap-4">
-                        {alerts.map(({ alert, tambons }) => (
-                          <li key={alert.id} className="flex flex-col gap-1">
-                            <AlertStatus
-                              level={alert.level}
-                              nextUpdateAt={new Date(alert.nextUpdateAt)}
-                              now={new Date(now)}
-                            />
-                            <p>
-                              <span className={`block ${hint}`}>{t("alertsList.areas")}</span>
-                              {tambons.map(tambonName).join(", ")}
-                            </p>
-                            <p className={hint}>
-                              {t("alertsList.nextUpdate", { time: time(alert.nextUpdateAt) })}
-                            </p>
-                          </li>
-                        ))}
-                      </ul>
+                      <AlertPager alerts={alerts} tambonName={tambonName} now={now} />
                     )}
                     {/*
                      * Scoped to one province while another is in alarm: say so, and offer the

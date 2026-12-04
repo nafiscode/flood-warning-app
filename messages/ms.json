@@ -721,7 +721,11 @@
       "areas": "Kawasan",
       "nextUpdate": "Kemas kini seterusnya {time}",
       "elsewhere": "Amaran turut berkuat kuasa di {count, plural, one {# kawasan} other {# kawasan}} di wilayah lain.",
-      "showAll": "Tunjukkan keempat-empat wilayah"
+      "showAll": "Tunjukkan keempat-empat wilayah",
+      "prev": "Sebelumnya",
+      "next": "Seterusnya",
+      "position": "Amaran {n} daripada {total}",
+      "more": "{name} dan {count, plural, one {# kawasan} other {# kawasan}} lagi"
     },
     "reports": {
       "count": "{count} laporan dalam 72 jam yang lalu",

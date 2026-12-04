@@ -721,7 +721,11 @@
       "areas": "Areas",
       "nextUpdate": "Next update {time}",
       "elsewhere": "An alert is also in force in {count, plural, one {# area} other {# areas}} in other provinces.",
-      "showAll": "Show all four provinces"
+      "showAll": "Show all four provinces",
+      "prev": "Previous",
+      "next": "Next",
+      "position": "Alert {n} of {total}",
+      "more": "{name} and {count, plural, one {# more area} other {# more areas}}"
     },
     "reports": {
       "count": "{count} reports in the last 72 hours",

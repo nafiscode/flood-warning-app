@@ -721,7 +721,11 @@
       "areas": "พื้นที่",
       "nextUpdate": "อัปเดตครั้งต่อไป {time}",
       "elsewhere": "มีประกาศเตือนภัยใน {count, plural, other {# พื้นที่}} ในจังหวัดอื่นด้วย",
-      "showAll": "ดูทั้งสี่จังหวัด"
+      "showAll": "ดูทั้งสี่จังหวัด",
+      "prev": "ก่อนหน้า",
+      "next": "ถัดไป",
+      "position": "ประกาศที่ {n} จาก {total}",
+      "more": "{name} และอีก {count, plural, other {# พื้นที่}}"
     },
     "reports": {
       "count": "{count} รายงานใน 72 ชั่วโมงที่ผ่านมา",
