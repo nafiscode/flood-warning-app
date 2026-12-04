@@ -2423,3 +2423,33 @@ map identical in extent, orientation, layers and pins to a `reducedMotion: reduc
   publish): all-clear 18/18, rain guard 32/32, falling 17/17, silent bell 16/16, Watch line 13/13.
   Unit 10/10. `tests/rls/water-falling.test.ts` is written but **unrun on the laptop** — the RLS
   run against jaga-dev was refused this session, so CI is its first run.
+
+## 2026-12-05 - An install announcement for everyone, an install page, and a draft for later
+The owner asked for an announcement telling everyone to put Jaga on their device, with the moving
+guide for each device, a draft the admins can fire later, and tonight's version sent while they
+slept ("this time you fire the announcement for me"), over LINE as well, with a line that the
+weather is worrying and rain has risen.
+- **A public page `/install`** (all three languages, no account): the home screen's animated guide,
+  already open, for the reader's own device, with buttons to look at the other five (iPhone Safari,
+  iPhone other browsers, Android, Windows/Chromebook, Mac Safari, and "opened inside LINE or
+  Messenger"). It is the same `InstallCardView`, never a second set of instructions, and it says
+  plainly that SOS, the hotlines and the area's status never need an install (safety rules 1, 4).
+- **A draft in the announcements composer**: "use the install wording" fills the three boxes (for
+  everyone, three days). It is evergreen: no weather in it, because a weather line goes stale.
+- **An own-site link inside an announcement now works** (`lib/announce-link.ts`): the bell draws it
+  as a link and a tapped push opens that page instead of the home screen. Only Jaga's own origin
+  counts, so an announcement can never send a phone to somebody else's page. No migration: the
+  link is in the words, so no new `cta` was needed.
+- **Tonight's send** (5 Dec, ~06:45 Bangkok, one-off script, not in the repo): the bell (72 h), web
+  push to 55 phones (51 delivered, 4 dead addresses dropped) and LINE to the 130 friends of the
+  chat (130 of 130; the month's quota went from 13 to about 143 of 500). Thai and English only;
+  Malay readers see the Thai, as the composer does for a language left empty, because the Malay
+  weather wording has no Patani Malay reader yet.
+- **What the weather line says, and does not.** It states what the data shows: heavy rain for
+  several days, and the Watch published at 05:14 Bangkok time for 16 tambons of Narathiwat because
+  X.73 was rising (+0.35 m in 6 h). It does not say "dramatic": Open-Meteo's modelled rain at the
+  three points was about 63 mm over the last three days against about 52 mm over the four before,
+  a rise and not a jump. No forecast is quoted (safety rule 8), and it says an area with no
+  announcement yet should keep watching (safety rule 10).
+- Reason: nobody can be installed on from the server, so the only lever is a clear ask with a guide
+  they can follow, sent before the wettest weeks, and before a bad night when the phone must ring.
