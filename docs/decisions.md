@@ -2211,3 +2211,46 @@ fix is flooring rather than rounding in that one place. Left alone because chang
 on armed gauges, which is the owner's call. (The larger gaps in the same arithmetic - SAY001 0.83 m,
 PAT001 1.15 m - are not this: those gauges are `lifted`, where the 94th/97th-percentile floor wins,
 which is documented behaviour.)
+
+
+## 2026-12-04 (later still) - X.273 and X.184 armed, and three faults in my own fire test
+
+**Decision.** X.273 and X.184 are armed for the automatic alarm on `jaga-dev`, on the owner's
+"arm X.273 and X.184", through `admin_set_auto_alarm()` as the super admin, so `set_by` is a real
+admin (the alarm reads it as the alert's issuer) and each is in `audit_log`. **Eleven gauges are now
+armed**: X.73 (bang_nara), X.119A + X.274 (kolok), X.40A + X.77 (pattani_river), X.273 + X.184
+(sai_buri), X.44 + X.90 + X.174 + X.240 (u_taphao).
+
+These two were chosen over the other four in the zone because their Warnings are *scored* against
+real floods rather than inferred from rise rates: X.273 caught 7 of 7 past floods with 6 h of lead,
+X.184 6 of 6 with 6 h. SKN003 is left unarmed because it went over its bank 17 times in 4.9 years
+and would be noisy; SKN001 (no floods in its record) and SAY002 (2 in 14.2 years) rest on the rise
+method alone.
+
+**Proved before arming, 37/37 in a rolled-back transaction**
+(`.claude/local/saiburi-fire-check.mjs`): each gauge armed through the console's own function,
+then each river raised to its levels. X.273 publishes a Warning past 15.50 and an **Evacuate** past
+16.50; X.184 publishes a Warning past 28.90 and - the point of it having no role - **still only a
+Warning when it is over its own bank at 31.40**. Each alert publishes at once rather than held,
+reaches all 60 of the zone's tambons including ตะลุบัน at the mouth and all nine of รือเสาะ, carries
+a named issuer, is not a drill, and does **not** reach the Bang Nara's own บางนาค. Verified live
+after arming, 11/11, and at tonight's real levels the alarm correctly says nothing: alerts still 11,
+`auto_alarm_events` still 0. Both rivers are far below their Watch (X.273 13.12 m against 14.90;
+X.184 24.69 against 27.65).
+
+**Three faults in the test, all mine, all worth writing down** - the alarm was right every time:
+
+1. **A jump is not a flood.** The first version put two readings straight at the target, 3.4 m above
+   the river's real level, and the drafts were correctly *held* by `auto_alarm_suspect()` - 2 m/h is
+   the most these gauges are believed to climb. Fixed by raising the river as a ramp over 4-6 h.
+2. **Both of the last two readings must be at or over the level**; one alone never raises anything.
+   A bare ramp leaves the second-latest a step below the target, so X.273 graded Watch at 15.60, and
+   at 16.60 it published a *Warning* rather than an Evacuate. Fixed by flattening into the crest.
+3. **A fixture interleaved with real readings makes a sawtooth.** X.184's real 19:00 reading fell
+   inside the ramp, so the series dipped back to 24.69 mid-climb and jumped out again - 2.16 m/h,
+   held again. And overwriting the last ramp point with the target left a 0.54 m step, which failed
+   the same way; X.273 survived that version only because its step was smaller, i.e. by luck. Fixed
+   by clearing the window and reaching the target two readings early.
+
+`auto_alarm_suspect()` reads the **three** newest readings and takes the worst step, which is why
+the last two alone being clean was not enough. Worth remembering for the next fire test.
