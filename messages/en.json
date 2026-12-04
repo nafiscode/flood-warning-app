@@ -1259,6 +1259,14 @@
       "seasonNotice": {
         "title": "A river has been rising for a week",
         "body": "{count, plural, one {# zone has been rising for a week with the rain behind it. Nothing has gone to anybody; it is waiting for you to read the figures and decide} other {# zones have been rising for a week with the rain behind them. Nothing has gone to anybody; they are waiting for you to read the figures and decide}}"
+      },
+      "silentGauge": {
+        "title": "A watched gauge has stopped reporting",
+        "body": "{count, plural, one {# gauge has stopped reporting while an alert it raised is still in force. That alert cannot close itself, because the all-clear needs fresh readings; you can extend, replace or cancel it} other {# gauges have stopped reporting while alerts they raised are still in force. Those alerts cannot close themselves, because the all-clear needs fresh readings; you can extend, replace or cancel them}}"
+      },
+      "gaugeWatch": {
+        "title": "A river is above its Watch line",
+        "body": "{count, plural, one {# gauge's last two readings are above its own Watch level, with no alert in force in its area. For your judgement, not a suggestion to publish} other {# gauges' last two readings are above their own Watch levels, with no alert in force in their areas. For your judgement, not a suggestion to publish}}"
       }
     },
     "teamInstall": {

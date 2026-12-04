@@ -1259,6 +1259,14 @@
       "seasonNotice": {
         "title": "Ada sungai yang naik seminggu berterusan",
         "body": "{count, plural, one {# zon naik selama seminggu dengan hujan di belakangnya. Tiada apa-apa dihantar kepada sesiapa; ia menunggu anda membaca angka dan membuat keputusan} other {# zon naik selama seminggu dengan hujan di belakangnya. Tiada apa-apa dihantar kepada sesiapa; ia menunggu anda membaca angka dan membuat keputusan}}"
+      },
+      "silentGauge": {
+        "title": "Stesen yang ditanda berhenti melapor",
+        "body": "{count, plural, other {# stesen berhenti melapor sedang amaran daripadanya masih berkuat kuasa. Amaran itu tidak boleh ditutup sendiri kerana ia perlukan bacaan baharu; anda boleh lanjutkan, ganti atau batalkan}}"
+      },
+      "gaugeWatch": {
+        "title": "Sungai melepasi paras berjaga-jaga",
+        "body": "{count, plural, other {# stesen dengan dua bacaan terakhir melepasi paras berjaga-jaganya sendiri, dan belum ada amaran di kawasan itu. Maklumat untuk pertimbangan anda, bukan cadangan amaran}}"
       }
     },
     "teamInstall": {
