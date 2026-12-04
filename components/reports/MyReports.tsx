@@ -1,10 +1,11 @@
 "use client";
 
-import { CheckIcon } from "@/components/icons";
+import { CheckIcon, WaveIcon } from "@/components/icons";
+import { Link } from "@/i18n/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { pickName } from "@/lib/area";
-import type { MyReport } from "@/lib/flood-reports";
+import { reportSpotHref, type MyReport } from "@/lib/flood-reports";
 import { BANGKOK_DATE_TIME } from "@/lib/time";
 import { buttonSecondary, card, errorNotice, hint } from "@/lib/ui";
 
@@ -47,6 +48,27 @@ export function MyReportsView({
               {t("sent", { time: format.dateTime(new Date(r.createdAt), BANGKOK_DATE_TIME) })}
             </p>
             <p>{t(r.state)}</p>
+            {/*
+             * What an admin has decided, and the way to the map (the owner, 4 Dec 2026): the spot is
+             * the centre of the report's hexagon, the same place everybody sees it at once an admin
+             * has accepted it, never the point that was sent. A hidden report has nowhere to go.
+             */}
+            {r.state === "standing" && (
+              <p className={hint} data-my-report-moderation={r.moderation}>
+                {t(r.moderation === "approved" ? "onMap" : "waitingForAdmin")}
+              </p>
+            )}
+            {r.mark && r.tambon && r.state !== "hidden" && (
+              <Link
+                href={reportSpotHref({ tambon: r.tambon, lat: r.mark.lat, lon: r.mark.lon })}
+                prefetch={false}
+                data-my-report-map={r.id}
+                className="inline-flex min-h-tap items-center gap-2 self-start font-medium underline"
+              >
+                <WaveIcon size={22} aria-hidden="true" />
+                {t("seeOnMap")}
+              </Link>
+            )}
             {r.state === "standing" && (
               <>
                 <p className={hint}>{t("standingHint")}</p>

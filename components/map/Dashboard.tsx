@@ -46,13 +46,14 @@ export function Dashboard({ transparency }: { transparency: boolean }) {
   /*
    * "?reports=950101&at=6.54,101.28" from the home screen's "flood reported near you": the map
    * opens on the current situation, on that tambon. The point is the tambon's own, never a
-   * report's (safety rule 6).
+   * report's (safety rule 6). With "&near=1", from one's own report card: the map goes in close
+   * on the centre of that report's hexagon and marks it.
    */
   const at = (query.get("at") ?? "").split(",").map(Number);
   const reportsTambon = query.get("reports");
   const openReports =
     reportsTambon && /^\d{6}$/.test(reportsTambon) && at.length === 2 && at.every(Number.isFinite)
-      ? { tambon: reportsTambon, lat: at[0]!, lon: at[1]! }
+      ? { tambon: reportsTambon, lat: at[0]!, lon: at[1]!, near: query.get("near") === "1" }
       : null;
   // "?focus=gauges" from a tile on the home screen: the map opens on that feature (lib/map-focus.ts).
   const openFocus = readFocus(query.get("focus"));

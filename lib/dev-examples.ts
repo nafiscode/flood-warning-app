@@ -256,6 +256,18 @@ export const EXAMPLE_MAP: MapData = {
     { hex: hexagon(101.262, 6.858), count: 7, deepest: "waist", latest: ago(60) },
     { hex: hexagon(101.281, 6.849), count: 2, deepest: "knee", latest: ago(180) },
   ],
+  // A report an admin has accepted: one mark, at the centre of its hexagon (lib/flood-reports.ts).
+  marks: [
+    {
+      id: "6.85500,101.27000",
+      lat: 6.855,
+      lon: 101.27,
+      tambon: "940104",
+      reports: 1,
+      deepest: "knee",
+      latest: ago(120),
+    },
+  ],
   gauges: [
     {
       id: "g1",
@@ -821,6 +833,8 @@ export const EXAMPLE_MY_REPORTS: import("@/lib/flood-reports").MyReport[] = [
     depth: "knee",
     createdAt: new Date(EXAMPLE_NOW - 3 * 3_600_000).toISOString(),
     state: "standing",
+    moderation: "approved",
+    mark: { lat: BANA.lat, lon: BANA.lon },
   },
 ];
 

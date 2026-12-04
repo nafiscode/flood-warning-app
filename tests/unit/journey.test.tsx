@@ -234,6 +234,8 @@ const report = (state: MyReport["state"]): MyReport => ({
   depth: "knee",
   createdAt: at(0),
   state,
+  moderation: "pending",
+  mark: { lat: 6.54, lon: 101.28 },
 });
 
 describe("the journey of a flood report", () => {

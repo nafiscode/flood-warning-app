@@ -94,6 +94,8 @@ export function reportsNearMe(all: TambonReports[], myTambons: string[]): NearMe
 
 /** The reporter's own report and whether it still stands. */
 export type MyReportState = "standing" | "ended" | "cleared" | "expired" | "hidden";
+/** What an admin has decided about a report: nothing yet, accepted, or hidden. */
+export type Moderated = "pending" | "approved" | "hidden";
 export type MyReport = {
   id: string;
   tambon: string | null;
@@ -102,11 +104,19 @@ export type MyReport = {
   depth: Depth | null;
   createdAt: string;
   state: MyReportState;
+  moderation: Moderated;
+  /**
+   * The centre of the hexagon the report falls in: where the map opens for the reporter, and the
+   * same spot everybody sees an approved report at. Never the point the reporter sent.
+   */
+  mark: { lat: number; lon: number } | null;
 };
 
 export function toMyReport(row: Record<string, unknown>): MyReport | null {
   const state = oneOf(["standing", "ended", "cleared", "expired", "hidden"] as const, row.state);
   if (typeof row.id !== "string" || !state) return null;
+  const lat = Number(row.mark_lat);
+  const lon = Number(row.mark_lon);
   return {
     id: row.id,
     tambon: typeof row.tambon === "string" ? row.tambon : null,
@@ -115,5 +125,57 @@ export function toMyReport(row: Record<string, unknown>): MyReport | null {
     depth: oneOf(DEPTHS, row.depth_ref),
     createdAt: String(row.created_at ?? ""),
     state,
+    moderation: oneOf(["pending", "approved", "hidden"] as const, row.moderation) ?? "pending",
+    mark:
+      Number.isFinite(lat) && Number.isFinite(lon) && row.mark_lat != null && row.mark_lon != null
+        ? { lat, lon }
+        : null,
   };
 }
+
+/**
+ * A flood report an admin has accepted, as the public map draws it (the owner, 4 Dec 2026): one
+ * mark per hexagon of 600 m sides, at the hexagon's CENTRE and never at the point a reporter sent.
+ * No reporter, no text, no photo (safety rule 6). It is a resident's report that an admin has
+ * looked at, not an alert: no level and no alert colour (safety rule 2).
+ */
+export type ReportMark = {
+  /** Stable for one place, so a mark is the same one from one answer to the next. */
+  id: string;
+  lat: number;
+  lon: number;
+  tambon: string;
+  reports: number;
+  deepest: Depth | null;
+  /** Cut to the hour by the database. */
+  latest: string;
+};
+
+/** One row of `approved_report_marks()`, or null when it is not what was promised. */
+export function toReportMark(row: Record<string, unknown>): ReportMark | null {
+  const lat = Number(row.lat);
+  const lon = Number(row.lon);
+  const reports = Number(row.reports);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || !(reports > 0)) return null;
+  return {
+    id: `${lat.toFixed(5)},${lon.toFixed(5)}`,
+    lat,
+    lon,
+    tambon: typeof row.tambon === "string" ? row.tambon : "",
+    reports,
+    deepest: oneOf(DEPTHS, row.deepest),
+    latest: typeof row.latest === "string" ? row.latest : "",
+  };
+}
+
+/** How close the map goes to one report's spot: about a kilometre across, a street's worth. */
+export const REPORT_ZOOM_SPAN = 0.006;
+
+/**
+ * The public map opened on one spot (`?reports=<tambon>&at=<lat>,<lon>&near=1`). The spot is
+ * always a hexagon's centre or a tambon's own middle, never a report's point (safety rule 6).
+ */
+export const reportSpotHref = (r: { tambon: string; lat: number; lon: number }) => ({
+  pathname: "/map" as const,
+  query: { reports: r.tambon, at: `${r.lat.toFixed(5)},${r.lon.toFixed(5)}`, near: "1" },
+});

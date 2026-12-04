@@ -1,3 +1,4 @@
+import { toReportMark, type ReportMark } from "@/lib/flood-reports";
 import { toGauge, withSea, type MapData } from "@/lib/map-data";
 import { toMapZones } from "@/lib/zone-layer";
 import { toSafePlace } from "@/lib/places";
@@ -11,7 +12,8 @@ type PlaceRow = Record<string, unknown> & { point: { coordinates: [number, numbe
  * hexagon, river gauges, and the warning zones' outlines. One address for everyone, kept at the
  * edge for 60 s - the zone geometry is static, and which zone is under an alert is worked out in
  * the browser from the live alert status, so the cache cannot hold a stale level. Reports never
- * leave the database as points (safety rule 6); the counting happens in report_hex_bins().
+ * leave the database as points (safety rule 6); the counting happens in report_hex_bins(), and a
+ * report an admin has accepted comes as the centre of its hexagon, from approved_report_marks().
  */
 /** The API hands back at most this many rows per request, whatever `limit` asks for. */
 const PAGE = 1000;
@@ -44,7 +46,7 @@ export async function GET() {
     }
     return { data: rows, error: null };
   };
-  const [places, reports, gauges, sea, zones] = await Promise.all([
+  const [places, reports, gauges, sea, zones, marks] = await Promise.all([
     allPlaces(),
     supabase.rpc("report_hex_bins"),
     supabase.rpc("station_status"),
@@ -52,6 +54,9 @@ export async function GET() {
     // The warning zones' outlines (the owner, 22 Nov). Not in the guard below: a basin boundary
     // is context, and losing it must never cost a reader the alerts, places and gauges.
     supabase.rpc("warning_zone_map"),
+    // The reports an admin has accepted, each as a mark (the owner, 4 Dec 2026). Not in the guard
+    // below either: without them the map still has its hexagons, places and gauges.
+    supabase.rpc("approved_report_marks"),
   ]);
   if (places.error || reports.error || gauges.error) return unavailable();
   const body: MapData = {
@@ -69,6 +74,11 @@ export async function GET() {
       sea.error ? null : sea.data,
     ),
     zones: zones.error ? [] : toMapZones(zones.data),
+    marks: marks.error
+      ? []
+      : ((marks.data ?? []) as Record<string, unknown>[])
+          .map(toReportMark)
+          .filter((m): m is ReportMark => m !== null),
   };
   return Response.json(body, { headers: { "Cache-Control": CACHE_60S } });
 }

@@ -57,7 +57,7 @@ import { handBack, reveal } from "@/lib/reveal";
 import { damFrame, onPath, type Dam } from "@/lib/dam";
 import { damRainCode, reservoirCentre } from "@/lib/dam-map";
 import { ReportsNear } from "@/components/reports/ReportsNear";
-import { reportsNearMe, type TambonReports } from "@/lib/flood-reports";
+import { REPORT_ZOOM_SPAN, reportsNearMe, type TambonReports } from "@/lib/flood-reports";
 import { layersFor, type Hazard, type MapLayer, type MapMode } from "@/lib/hazards";
 import {
   boundsAround,
@@ -234,7 +234,7 @@ export type DashboardViewProps = {
   /** A dam whose whole report to open at once, asked for from the home screen (?dam=<code>). */
   openDam?: string | null;
   /** A tambon whose residents' flood reports were asked for from the home screen. */
-  openReports?: { tambon: string; lat: number; lon: number } | null;
+  openReports?: { tambon: string; lat: number; lon: number; near?: boolean } | null;
   /** One of the map's six features, asked for from a tile on the home screen (?focus=). */
   openFocus?: MapFocus | null;
   /**
@@ -439,6 +439,18 @@ export function DashboardView(props: DashboardViewProps) {
   const areaNames = useMemo(
     () => (directory ? areaLabels(directory.tambons, locale) : null),
     [directory, locale],
+  );
+  /*
+   * The reporter's own spot, when they came from "see it on the map" on their report card
+   * (?near=1): the centre of the report's hexagon, with a word that says whose it is. Held in a
+   * memo so the map is not redrawn for the same spot.
+   */
+  const spotLat = props.openReports?.near ? props.openReports.lat : null;
+  const spotLon = props.openReports?.near ? props.openReports.lon : null;
+  const spotWord = t("reports.yourSpot");
+  const reportSpot = useMemo(
+    () => (spotLat !== null && spotLon !== null ? { lat: spotLat, lon: spotLon, word: spotWord } : null),
+    [spotLat, spotLon, spotWord],
   );
   const format = useFormatter();
   const time = (iso: string) => format.dateTime(new Date(iso), BANGKOK_DATE_TIME);
@@ -891,12 +903,20 @@ export function DashboardView(props: DashboardViewProps) {
         : props.openFocus === "sea"
           ? coastBox()
           : props.openReports
-            ? [
-                props.openReports.lon - 0.06,
-                props.openReports.lat - 0.05,
-                props.openReports.lon + 0.06,
-                props.openReports.lat + 0.05,
-              ]
+            ? props.openReports.near
+              ? // A report's own spot: a street's worth of map around it, not the whole tambon.
+                [
+                  props.openReports.lon - REPORT_ZOOM_SPAN,
+                  props.openReports.lat - REPORT_ZOOM_SPAN,
+                  props.openReports.lon + REPORT_ZOOM_SPAN,
+                  props.openReports.lat + REPORT_ZOOM_SPAN,
+                ]
+              : [
+                  props.openReports.lon - 0.06,
+                  props.openReports.lat - 0.05,
+                  props.openReports.lon + 0.06,
+                  props.openReports.lat + 0.05,
+                ]
             : null;
 
   /*
@@ -1643,6 +1663,18 @@ export function DashboardView(props: DashboardViewProps) {
         {bin.deepest && <p>{t("reports.deepest", { depth: t(`depth.${bin.deepest}`) })}</p>}
         <p>{t("reports.latest", { time: time(bin.latest) })}</p>
         <p className={hint}>{t("reports.note")}</p>
+      </section>
+    ) : null;
+  } else if (selection?.kind === "mark") {
+    const mark = data?.marks?.[selection.index];
+    selected = mark ? (
+      <section className={card} data-selected="mark">
+        <p className="font-bold">{t("reports.markTitle")}</p>
+        {mark.tambon && <p>{tambonName(mark.tambon)}</p>}
+        <p>{t("reports.count", { count: mark.reports })}</p>
+        {mark.deepest && <p>{t("reports.deepest", { depth: t(`depth.${mark.deepest}`) })}</p>}
+        {mark.latest && <p>{t("reports.latest", { time: time(mark.latest) })}</p>}
+        <p className={hint}>{t("reports.markNote")}</p>
       </section>
     ) : null;
   } else if (selection?.kind === "mine") {
@@ -2809,6 +2841,8 @@ export function DashboardView(props: DashboardViewProps) {
                       showCoverage={coverageOffered && coverageOn}
                       sosPulse={sosCodes}
                       sosPulseWord={t("sosPulse.mapWord")}
+                      markWord={t("reports.markWord")}
+                      spot={reportSpot}
                       sea={seaMarks}
                       satellite={
                         props.satelliteDays && props.satellite?.days === props.satelliteDays

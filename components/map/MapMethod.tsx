@@ -19,6 +19,7 @@ const POINTS = [
   "names",
   "tambon",
   "coverage",
+  "marks",
 ] as const;
 
 /**

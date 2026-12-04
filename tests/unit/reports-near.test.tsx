@@ -1,6 +1,7 @@
 import { fireEvent } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { HomeView, type HomeViewProps } from "@/components/home/HomeView";
+import { AdminReportsView } from "@/components/reports/AdminReports";
 import { MyReportsView } from "@/components/reports/MyReports";
 import { ReportsNear, reportsMapHref } from "@/components/reports/ReportsNear";
 import {
@@ -13,7 +14,9 @@ import {
 } from "@/lib/dev-examples";
 import {
   reportsNearMe,
+  reportSpotHref,
   toMyReport,
+  toReportMark,
   toTambonReports,
   type TambonReports,
 } from "@/lib/flood-reports";
@@ -171,5 +174,112 @@ describe("the reporter's own reports", () => {
       expect(container.textContent).toContain(th.reportsNear.mine[state]);
       expect(container.querySelector("button")).toBeNull();
     }
+  });
+});
+
+describe("a report an admin has accepted, as the map is given it", () => {
+  it("keeps the hexagon's centre and the counts, and drops a row that is not what was promised", () => {
+    const row = {
+      lat: 6.87,
+      lon: 101.27,
+      tambon: "940104",
+      reports: 2,
+      deepest: "waist",
+      latest: "2026-12-04T05:00:00Z",
+    };
+    expect(toReportMark(row)).toMatchObject({
+      id: "6.87000,101.27000",
+      lat: 6.87,
+      lon: 101.27,
+      reports: 2,
+      deepest: "waist",
+    });
+    expect(toReportMark({ ...row, reports: 0 })).toBeNull();
+    expect(toReportMark({ ...row, lat: "north" })).toBeNull();
+    expect(toReportMark({ ...row, deepest: "bottomless" })!.deepest).toBeNull();
+  });
+
+  it("the reporter's own row carries what an admin decided and where the map opens", () => {
+    const mine = toMyReport({
+      id: "x",
+      state: "standing",
+      depth_ref: "knee",
+      moderation: "approved",
+      mark_lat: 6.87,
+      mark_lon: 101.27,
+    })!;
+    expect(mine.moderation).toBe("approved");
+    expect(mine.mark).toEqual({ lat: 6.87, lon: 101.27 });
+    // A row from before the change is still read: waiting, and nowhere to fly to.
+    const old = toMyReport({ id: "x", state: "standing" })!;
+    expect(old.moderation).toBe("pending");
+    expect(old.mark).toBeNull();
+  });
+
+  it("opens the map close on the spot, on the tambon's own report view", () => {
+    expect(reportSpotHref({ tambon: "940104", lat: 6.87, lon: 101.27 })).toEqual({
+      pathname: "/map",
+      query: { reports: "940104", at: "6.87000,101.27000", near: "1" },
+    });
+  });
+});
+
+describe("the way from one's own report to the map", () => {
+  const link = (r: Partial<(typeof EXAMPLE_MY_REPORTS)[number]>) => {
+    const { container } = renderWithIntl(
+      <MyReportsView
+        reports={[{ ...EXAMPLE_MY_REPORTS[0]!, ...r }]}
+        busy={null}
+        failed={false}
+        onEnd={() => {}}
+      />,
+    );
+    return container;
+  };
+
+  it("a standing report links to the map at its spot, and says it is on the map once accepted", () => {
+    const c = link({ moderation: "approved" });
+    const a = c.querySelector("a[data-my-report-map]")!;
+    expect(a.getAttribute("href")).toContain("/map");
+    expect(a.getAttribute("href")).toContain(`reports=${BANA.code}`);
+    expect(a.getAttribute("href")).toContain("near=1");
+    expect(a.textContent).toContain(th.reportsNear.mine.seeOnMap);
+    expect(c.querySelector("[data-my-report-moderation='approved']")!.textContent).toBe(
+      th.reportsNear.mine.onMap,
+    );
+  });
+
+  it("one nobody has checked still opens the map, and says it waits", () => {
+    const c = link({ moderation: "pending" });
+    expect(c.querySelector("a[data-my-report-map]")).not.toBeNull();
+    expect(c.querySelector("[data-my-report-moderation='pending']")!.textContent).toBe(
+      th.reportsNear.mine.waitingForAdmin,
+    );
+  });
+
+  it("a hidden report, or one with no spot, has nowhere to go", () => {
+    expect(link({ state: "hidden", moderation: "hidden" }).querySelector("a[data-my-report-map]")).toBeNull();
+    expect(link({ mark: null }).querySelector("a[data-my-report-map]")).toBeNull();
+  });
+});
+
+describe("an admin's card on the home screen", () => {
+  it("counts what waits, opens the moderation page and lists where reports stand", () => {
+    const { container } = renderWithIntl(
+      <AdminReportsView pending={3} tambons={EXAMPLE_REPORTS_NEAR} />,
+    );
+    expect(container.querySelector("[data-admin-reports-pending='3']")).not.toBeNull();
+    expect(container.querySelector("a[data-admin-reports-open]")!.getAttribute("href")).toContain(
+      "/admin/moderation",
+    );
+    expect(container.querySelectorAll("[data-admin-reports-tambon]")).toHaveLength(
+      EXAMPLE_REPORTS_NEAR.length,
+    );
+  });
+
+  it("says plainly when it could not read the count, never 'nothing waits'", () => {
+    const { container } = renderWithIntl(<AdminReportsView pending={null} tambons={[]} />);
+    expect(container.textContent).toContain(th.reportsNear.admin.unknown);
+    expect(container.textContent).not.toContain(th.reportsNear.admin.none);
   });
 });

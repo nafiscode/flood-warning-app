@@ -15,6 +15,7 @@ import { InstallCard } from "@/components/InstallCard";
 import { ShareApp } from "@/components/ShareApp";
 import { RequestsLink } from "@/components/journey/MyRequests";
 import { PushCard } from "@/components/push/PushCard";
+import { AdminReports } from "@/components/reports/AdminReports";
 import { MyReports } from "@/components/reports/MyReports";
 import { REPORTS_NEAR_URL, type ReportsNear } from "@/lib/flood-reports";
 import { JoinJaga } from "@/components/home/JoinJaga";
@@ -67,6 +68,8 @@ export function HomeScreen({ projectLine }: { projectLine: string | null }) {
         <>
           <RequestsLink />
           <MyReports />
+          {/* Admins only: the reports waiting for a check, and where residents say water stands. */}
+          <AdminReports tambons={reports.data?.tambons ?? null} />
         </>
       }
       projectLine={projectLine}

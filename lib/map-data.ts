@@ -1,3 +1,4 @@
+import type { ReportMark } from "@/lib/flood-reports";
 import type { SafePlace } from "@/lib/places";
 import type { MapZone } from "@/lib/zone-layer";
 
@@ -212,6 +213,11 @@ export function toGauge(row: Record<string, unknown>): Gauge {
 export type MapData = {
   places: SafePlace[];
   reports: ReportBin[];
+  /**
+   * Flood reports an admin has accepted, one mark per hexagon (lib/flood-reports.ts). Optional: a
+   * map that could not read them is still a map, and an old cached answer has none.
+   */
+  marks?: ReportMark[];
   gauges: Gauge[];
   zones?: MapZone[];
 };

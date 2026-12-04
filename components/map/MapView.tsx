@@ -126,6 +126,7 @@ export type MapSelection =
   | { kind: "tambon"; code: string; nameTh: string; nameEn: string }
   | { kind: "place"; id: string }
   | { kind: "reports"; index: number }
+  | { kind: "mark"; index: number }
   | { kind: "gauge"; id: string }
   | { kind: "mine"; id: string }
   | { kind: "dam"; code: string }
@@ -225,6 +226,17 @@ type Props = {
    */
   sosPulse?: readonly string[];
   sosPulseWord?: string;
+  /**
+   * The words under a mark for a flood report an admin has accepted, and under the reporter's own
+   * spot (`spot`). Words as well as a shape, so it is never colour alone.
+   */
+  markWord?: string;
+  /**
+   * The reporter's own report, from the home screen's "see it on the map": the centre of its
+   * hexagon (never the point they sent), drawn as a mark of its own whether or not an admin has
+   * accepted it yet. Only the person who opened the address sees it.
+   */
+  spot?: { lat: number; lon: number; word: string } | null;
   /** The basemap under our layers (lib/map.ts). */
   basemap?: Basemap;
   /** 3D: the ground raised and the map tilted (lib/map.ts, setScene). 2D when left out. */
@@ -348,6 +360,11 @@ const ALERT_FILL = "jaga-alert-fill";
 const ALERT_STALE = "jaga-alert-stale";
 const REPORTS = "jaga-reports";
 const REPORTS_LINE = "jaga-reports-line";
+/** Flood reports an admin has accepted: a mark each, with a ring that spreads (lib/flood-reports.ts). */
+const MARKS = "jaga-report-marks";
+const MARKS_RING = "jaga-report-marks-ring";
+const MARKS_CORE = "jaga-report-marks-core";
+const MARKS_LABEL = "jaga-report-marks-label";
 const PLACES = "jaga-places";
 const HAZARD = "jaga-hazard";
 const HAZARD_FILL = "jaga-hazard-fill";
@@ -474,9 +491,37 @@ function toCollections(
   dams: Dam[],
   damText: { spillway: string; outlet: string; locale: string },
   gaugeWords: { near: string; over: string; seaShut?: string },
+  marks: {
+    word: string;
+    spot: { lat: number; lon: number; word: string } | null;
+  } = { word: "", spot: null },
 ): Record<string, Collection> {
   return {
     ...damCollections(dams, damText),
+    [MARKS]: collection([
+      ...(data?.marks ?? []).map((mark, index) => ({
+        type: "Feature" as const,
+        geometry: { type: "Point" as const, coordinates: [mark.lon, mark.lat] },
+        properties: { index, count: mark.reports, word: marks.word, own: 0 },
+      })),
+      // The reporter's own spot, as the hexagon's centre: the same place an approved report is
+      // drawn at, so once an admin accepts it the two are one mark.
+      ...(marks.spot &&
+      !(data?.marks ?? []).some(
+        (m) => Math.abs(m.lat - marks.spot!.lat) < 1e-4 && Math.abs(m.lon - marks.spot!.lon) < 1e-4,
+      )
+        ? [
+            {
+              type: "Feature" as const,
+              geometry: {
+                type: "Point" as const,
+                coordinates: [marks.spot.lon, marks.spot.lat],
+              },
+              properties: { index: -1, count: 1, word: marks.spot.word, own: 1 },
+            },
+          ]
+        : []),
+    ]),
     [MINE]: collection(mine.map(minePlaceFeature)),
     [REPORTS]: collection(
       (data?.reports ?? []).map((bin, index) => ({
@@ -546,6 +591,8 @@ export function MapView({
   showCoverage = false,
   sosPulse = [],
   sosPulseWord = "SOS",
+  markWord = "",
+  spot = null,
   basemap = "streets",
   scene = false,
   fill = false,
@@ -946,6 +993,7 @@ export function MapView({
           locale: damLocale,
         },
         { near: nearWord, over: overWord, seaShut: seaShutWord },
+        { word: markWord, spot },
       ),
       [SATELLITE]: satelliteData,
       [SEA]: seaData,
@@ -1220,6 +1268,68 @@ export function MapView({
             paint: { "line-color": ink(), "line-width": 1.5 },
           });
         }
+        /*
+         * A flood report an admin has accepted (the owner, 4 Dec 2026): a solid mark with a ring
+         * that spreads from it, so a place where people say water is standing can be found at a
+         * glance by everybody. Brand ink with a halo, never an alert colour; the words under it
+         * say what it is (a resident's report an admin has checked), so it is not colour or
+         * motion alone. Where the hexagon is drawn the mark sits at its centre. The ring is held
+         * still for a reader who asked for less motion (the effect below).
+         */
+        if (!m.getLayer(MARKS_RING)) {
+          m.addLayer({
+            id: MARKS_RING,
+            type: "circle",
+            source: MARKS,
+            paint: {
+              "circle-radius": 16,
+              "circle-color": ink(),
+              "circle-opacity": 0.12,
+              "circle-stroke-color": ink(),
+              "circle-stroke-width": 2.5,
+              "circle-stroke-opacity": 0.6,
+              "circle-pitch-alignment": "map",
+            },
+          });
+          m.addLayer({
+            id: MARKS_CORE,
+            type: "circle",
+            source: MARKS,
+            paint: {
+              "circle-radius": 9,
+              "circle-color": ink(),
+              "circle-stroke-color": halo(),
+              "circle-stroke-width": 3,
+            },
+          });
+          m.addLayer({
+            id: MARKS_LABEL,
+            type: "symbol",
+            source: MARKS,
+            minzoom: 8,
+            layout: {
+              "text-field": ["get", "word"],
+              "text-font": ["Noto Sans Bold"],
+              "text-size": 13,
+              "text-max-width": 10,
+              "text-anchor": "top",
+              "text-offset": [0, 1.9],
+              "text-allow-overlap": true,
+              "text-ignore-placement": true,
+            },
+            paint: {
+              "text-color": ink(),
+              "text-halo-color": halo(),
+              "text-halo-width": 2.2,
+            },
+          });
+        }
+        m.setPaintProperty(MARKS_CORE, "circle-color", ink());
+        m.setPaintProperty(MARKS_CORE, "circle-stroke-color", halo());
+        m.setPaintProperty(MARKS_RING, "circle-color", ink());
+        m.setPaintProperty(MARKS_RING, "circle-stroke-color", ink());
+        m.setPaintProperty(MARKS_LABEL, "text-color", ink());
+        m.setPaintProperty(MARKS_LABEL, "text-halo-color", halo());
         // The basemap's place names go above the fills just added, or the shading hides them.
         liftBasemapLabels(m);
         if (!m.getLayer(ALERT_STALE)) {
@@ -1888,6 +1998,9 @@ export function MapView({
         m.setLayoutProperty(ALERT_STALE, "visibility", show("alerts"));
         m.setLayoutProperty(REPORTS, "visibility", show("reports"));
         m.setLayoutProperty(REPORTS_LINE, "visibility", show("reports"));
+        for (const id of [MARKS_RING, MARKS_CORE, MARKS_LABEL]) {
+          m.setLayoutProperty(id, "visibility", show("reports"));
+        }
         m.setLayoutProperty(PLACES, "visibility", show("places"));
         m.setLayoutProperty(GAUGES, "visibility", show("gauges"));
         m.setLayoutProperty(GAUGE_LABEL, "visibility", show("gauges"));
@@ -1923,6 +2036,8 @@ export function MapView({
     showCoverage,
     sosPulse,
     sosPulseWord,
+    markWord,
+    spot,
     satelliteData,
     seaData,
     areaNameData,
@@ -1952,6 +2067,29 @@ export function MapView({
     tick();
     return () => window.clearTimeout(frame);
   }, [pulsing, state]);
+
+  /*
+   * The ring round each accepted report spreads and fades about once every 2.4 seconds: one slow
+   * swell, nowhere near the three flashes a second that can harm a photosensitive reader. Asked
+   * for less motion, it is held at one steady size and the mark and its words still say it.
+   */
+  const marked = (data?.marks?.length ?? 0) + (spot ? 1 : 0) > 0;
+  useEffect(() => {
+    const m = map.current;
+    if (!m || state !== "ready" || !marked) return;
+    let frame = 0;
+    const tick = () => {
+      if (m.getLayer(MARKS_RING)) {
+        const phase = reducedMotion() ? 0.35 : (Date.now() % 2400) / 2400;
+        m.setPaintProperty(MARKS_RING, "circle-radius", 11 + phase * 17);
+        m.setPaintProperty(MARKS_RING, "circle-stroke-opacity", 0.75 * (1 - phase));
+        m.setPaintProperty(MARKS_RING, "circle-opacity", 0.18 * (1 - phase));
+      }
+      if (!reducedMotion()) frame = window.setTimeout(tick, 80);
+    };
+    tick();
+    return () => window.clearTimeout(frame);
+  }, [marked, state]);
 
   useEffect(() => {
     if (!container.current) return;
@@ -2232,6 +2370,7 @@ export function MapView({
             SEA,
             PLACES,
             DAM_MARKS,
+            MARKS_CORE,
             REPORTS,
             DAM_MAIN,
             DAM_TRIBUTARY,
@@ -2267,7 +2406,10 @@ export function MapView({
           } else if (hit.layer.id === GAUGES) select.current({ kind: "gauge", id: String(p.id) });
           else if (hit.layer.id === SEA) select.current({ kind: "sea", id: String(p.id) });
           else if (hit.layer.id === PLACES) select.current({ kind: "place", id: String(p.id) });
-          else if (hit.layer.id === REPORTS) {
+          else if (hit.layer.id === MARKS_CORE) {
+            // The reporter's own spot (index -1) has no card of its own: it is what they came to see.
+            if (Number(p.index) >= 0) select.current({ kind: "mark", index: Number(p.index) });
+          } else if (hit.layer.id === REPORTS) {
             select.current({ kind: "reports", index: Number(p.index) });
           } else if (hit.layer.id === HAZARD_FILL) {
             select.current({ kind: "hazard", value: Number(p.class) });
