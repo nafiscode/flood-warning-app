@@ -2277,3 +2277,36 @@ animation start, please make sure nothing shows before the animation."
 - Checked on a production build at 390x780: in the window before the camera leaves, no marker is
   showing and the frame is empty; after the flight the map is the same extent, orientation and
   pins as a map that never flew. Map e2e 28/28.
+
+## 2026-12-04 (later still) - SKN002 armed, and the gauge it arms has been silent for 32 hours
+
+Owner: "arm SKN002". Done - the twelfth armed gauge, through `admin_set_auto_alarm()` as the super
+admin, so `set_by` is a real admin (the alarm reads it as the issuer) and `audit_log` carries the
+`auto_alarm_on` row at 05 Dec 01:13 Bangkok.
+
+- SKN002 (สะพานตาบัว บ้านยาเด๊ะ, 5.8276 N 101.7524 E) is in the Sai Buri zone, 60 tambons, role
+  **none**: it is not the key gauge, so it can publish Warning and never Evacuate, however high the
+  river goes. X.273 remains the key gauge.
+- Levels, live and provisional: Watch 113.50, Warning 113.80, Evacuate (bank) 114.10. Derived from
+  how fast the river rises (6 h 0.18 m, 24 h 0.25 m), not scored against floods - it has one flood
+  in 4.9 years, under the three a hindcast needs. It stands above its Watch 0.1 % of the record, so
+  as a source of false alarms it is about the quietest gauge in the four provinces.
+- Not tidal and not swung by a dam, so arming it needs no judgement about turbines or high water.
+
+**The fault worth acting on: the gauge has stopped reporting.** Its newest reading is 03 Dec 17:30
+Bangkok, 31.7 hours old, with nothing at all in the last 24 h; `station_status()` already calls it
+`no_recent_data`, and the console shows it. Of 48 stations, 45 are inside the alarm's
+`max_age_h` = 3 window; the other two are ONE037 at 3.4 h and SLA002 at 5.2 h. Its own five Sai Buri
+neighbours all reported within 0.4-2.2 h. `auto_alarm_reading()` refuses a gauge whose readings are
+older than 3 h, so **an armed SKN002 cannot speak until the feed comes back**. Arming it is
+therefore harmless and reversible, and it is also, for now, mute: this is a gauge to ask RID or
+ThaiWater about, not a thing the app can fix. Its cadence was patchy before the gap as well - 5 to
+34 readings a day against the 48 a 30-minute feed would give.
+
+No fire test was run for it: the Sai Buri non-key path was proved on X.184 on 4 Dec (Warning past
+its level, and only ever Warning), SKN002 takes exactly that path, and a fixture flood would have to
+be invented for a gauge whose real readings have stopped. Nothing fired: alerts still 11,
+`auto_alarm_events` still 0, SKN002 last seen at 112.72 against a 113.80 Warning.
+
+New: `.claude/local/gauge-freshness.mjs` prints every station's newest reading against
+`max_age_h`, armed gauges marked - the check that found this.
