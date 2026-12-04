@@ -581,12 +581,17 @@ const introRunning = new WeakSet<MapLibreMap>();
  * animation"). A layer already switched off for its own reasons is left alone, so turning them
  * back on cannot show something that was never meant to be seen.
  */
-function introHideLayers(map: MapLibreMap): Set<string> {
+function introHiddenSet(map: MapLibreMap): Set<string> {
   let hidden = introHidden.get(map);
   if (!hidden) {
     hidden = new Set<string>();
     introHidden.set(map, hidden);
   }
+  return hidden;
+}
+
+function introHideLayers(map: MapLibreMap): Set<string> {
+  const hidden = introHiddenSet(map);
   try {
     for (const layer of map.getStyle()?.layers ?? []) {
       if (
@@ -596,7 +601,7 @@ function introHideLayers(map: MapLibreMap): Set<string> {
         map.getLayoutProperty(layer.id, "visibility") === "none"
       )
         continue;
-      map.setLayoutProperty(layer.id, "visibility", "none");
+      introSetVis(map, layer.id, "none");
       hidden.add(layer.id);
     }
   } catch (error) {
@@ -604,6 +609,89 @@ function introHideLayers(map: MapLibreMap): Set<string> {
     console.error("map intro", error);
   }
   return hidden;
+}
+
+/** Maps still keeping their own layers switched off until the flight has finished with them. */
+const introHiding = new WeakSet<MapLibreMap>();
+/** Each such map's own two methods, put back when the hiding stops. */
+const introPlainAdd = new WeakMap<MapLibreMap, MapLibreMap["addLayer"]>();
+const introPlainSet = new WeakMap<MapLibreMap, MapLibreMap["setLayoutProperty"]>();
+/** What the map asked each layer's visibility to be while the flight was holding it back. */
+const introWant = new WeakMap<MapLibreMap, Map<string, "visible" | "none">>();
+
+const introIsFlight = (id: string) =>
+  id === INTRO_FLAT_LAYER || id === INTRO_LAYER || id === INTRO_REGION_LAYER;
+
+/** Set a layer's visibility for real, going round the flight's own hold on the method. */
+function introSetVis(map: MapLibreMap, id: string, value: "visible" | "none"): void {
+  const plain = introPlainSet.get(map);
+  if (plain) plain(id, "visibility", value);
+  else map.setLayoutProperty(id, "visibility", value);
+}
+
+/**
+ * Keep the map's own layers off until the flight is done with them, however late they arrive.
+ * Switching the style's layers off once is not enough, for two reasons the owner saw on 4 Dec
+ * 2026 (their home and the places they watch, showing for a moment before the camera left): the
+ * map dresses itself in its own time after the style is in, so layers are added afterwards; and
+ * it then sets their visibility itself, from the chips the reader has ticked, which would undo
+ * any hiding. So both methods are held for the length of the opening - what the map asks for is
+ * written down and handed to it in full when the flight lets go. Wrapping the two methods is
+ * exact, with no event timing to lose, and it costs nothing once they are given back.
+ */
+function introHideLater(map: MapLibreMap): void {
+  if (introPlainAdd.has(map)) return;
+  introHiding.add(map);
+  const want = introWant.get(map) ?? new Map<string, "visible" | "none">();
+  introWant.set(map, want);
+  const plainAdd = map.addLayer.bind(map) as MapLibreMap["addLayer"];
+  const plainSet = map.setLayoutProperty.bind(map) as MapLibreMap["setLayoutProperty"];
+  introPlainAdd.set(map, plainAdd);
+  introPlainSet.set(map, plainSet);
+  map.addLayer = ((layer: Parameters<MapLibreMap["addLayer"]>[0], before?: string) => {
+    const made = plainAdd(layer, before);
+    try {
+      if (introHiding.has(map) && !introIsFlight(layer.id)) {
+        const asked = (layer as { layout?: { visibility?: "visible" | "none" } }).layout
+          ?.visibility;
+        want.set(layer.id, asked ?? "visible");
+        plainSet(layer.id, "visibility", "none");
+        introHiddenSet(map).add(layer.id);
+      }
+    } catch (error) {
+      console.error("map intro", error);
+    }
+    return made;
+  }) as MapLibreMap["addLayer"];
+  map.setLayoutProperty = ((id: string, name: string, value: unknown, opts?: unknown) => {
+    if (introHiding.has(map) && name === "visibility" && !introIsFlight(id)) {
+      // Written down, not done: the map gets what it asked for when the flight lets go.
+      want.set(id, value === "none" ? "none" : "visible");
+      introHiddenSet(map).add(id);
+      return map;
+    }
+    return (plainSet as (...args: unknown[]) => MapLibreMap)(id, name, value, opts);
+  }) as MapLibreMap["setLayoutProperty"];
+}
+
+/**
+ * Let go: the map's own two methods come back, and every layer the opening held is set to what
+ * the map last asked for - which is not simply "visible", because a chip the reader has not
+ * ticked must stay off.
+ */
+function introReveal(map: MapLibreMap): void {
+  introHiding.delete(map);
+  const plainAdd = introPlainAdd.get(map);
+  if (plainAdd) map.addLayer = plainAdd;
+  const want = introWant.get(map);
+  for (const id of introHidden.get(map) ?? [])
+    if (map.getLayer(id)) introSetVis(map, id, want?.get(id) ?? "visible");
+  const plainSet = introPlainSet.get(map);
+  if (plainSet) map.setLayoutProperty = plainSet;
+  introPlainAdd.delete(map);
+  introPlainSet.delete(map);
+  introWant.delete(map);
+  introHidden.get(map)?.clear();
 }
 
 function introCamera(
@@ -639,6 +727,8 @@ function introProjection(goal: number) {
 function introStart(map: MapLibreMap, container: HTMLElement): void {
   // Black space rather than a white frame, from the very first paint.
   container.setAttribute("data-map-intro", "fly");
+  // And nothing of the map's own, however late the map gets round to adding it.
+  introHideLater(map);
   /*
    * Ask for the Earth picture now, before the style is even in. This is the one thing that could
    * not be done with NASA's tiles - they are served `no-store`, so anything fetched early is
@@ -710,8 +800,7 @@ function introLand(map: MapLibreMap, container: HTMLElement): void {
      * runs at all - the map was built in space and then something said no - because then nothing
      * else would ever turn the map back on and the reader would be left with an empty frame.
      */
-    for (const id of introHidden.get(map) ?? [])
-      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "visible");
+    introReveal(map);
     introHidden.delete(map);
     try {
       map.setProjection({ type: "mercator" });
@@ -740,6 +829,47 @@ export const SERVICE_MAX_BOUNDS: [[number, number], [number, number]] = [
   [SERVICE_BOUNDS[0] - 1.5, SERVICE_BOUNDS[1] - 1.5],
   [SERVICE_BOUNDS[2] + 1.5, SERVICE_BOUNDS[3] + 1.5],
 ];
+
+/** How long the credits stay open on their own before they fold away. */
+const CREDITS_FOLD_MS = 2000;
+
+/**
+ * The credits fold themselves back behind their (i) button. MapLibre opens the panel every time
+ * it first has something new to credit - which happens after the map has loaded, and again at the
+ * end of the opening flight as its own sources go - and open it covers a third of a phone's map.
+ * So two seconds after it opens by itself, it folds (the owner, 4 Dec 2026). A panel the reader
+ * opened with the button is theirs: it stays until they close it. Nobody loses the credits, which
+ * is what the licences ask for; they are one tap away, as they were.
+ */
+function foldCredits(map: MapLibreMap, container: HTMLElement): void {
+  const credits = container.querySelector<HTMLElement>(".maplibregl-ctrl-attrib");
+  if (!credits) return;
+  let byHand = false;
+  // Before MapLibre's own handler, so the class still says which way the tap is about to go.
+  credits.querySelector(".maplibregl-ctrl-attrib-button")?.addEventListener(
+    "click",
+    () => {
+      byHand = !credits.classList.contains("maplibregl-compact-show");
+    },
+    true,
+  );
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const watch = () => {
+    if (byHand || timer) return;
+    if (!credits.classList.contains("maplibregl-compact-show")) return;
+    timer = setTimeout(() => {
+      timer = null;
+      if (!byHand) credits.classList.remove("maplibregl-compact-show");
+    }, CREDITS_FOLD_MS);
+  };
+  const watcher = new MutationObserver(watch);
+  watcher.observe(credits, { attributes: true, attributeFilter: ["class"] });
+  map.once("remove", () => {
+    watcher.disconnect();
+    if (timer) clearTimeout(timer);
+  });
+  watch();
+}
 
 export async function createServiceAreaMap(
   container: HTMLElement,
@@ -829,11 +959,9 @@ export async function createServiceAreaMap(
   });
   map.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
 
+  foldCredits(map, container);
+
   map.once("load", () => {
-    // The credits start folded behind their (i) button: opened, they cover a third of a phone map.
-    const credits = container.querySelector(".maplibregl-ctrl-attrib");
-    credits?.classList.remove("maplibregl-compact-show");
-    credits?.removeAttribute("open");
     // Put the basemap under our layers, keeping whatever is selected at that moment.
     setBasemap(map, chosen);
   });
@@ -1031,8 +1159,7 @@ function flyIn(map: MapLibreMap, onDone?: () => void): void {
   const reveal = () => {
     if (revealed) return;
     revealed = true;
-    for (const id of hidden)
-      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "visible");
+    introReveal(map);
     hidden.clear();
   };
   // Hold the basemap back until the globe has flattened into the ordinary map, so it is never seen

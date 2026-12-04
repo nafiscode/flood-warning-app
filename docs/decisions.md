@@ -2310,3 +2310,49 @@ be invented for a gauge whose real readings have stopped. Nothing fired: alerts 
 
 New: `.claude/local/gauge-freshness.mjs` prints every station's newest reading against
 `max_age_h`, armed gauges marked - the check that found this.
+
+## 2026-12-04 - Passing through the cloud, the credits folding, and the pins that still showed
+
+Three things from one look at the opening flight (the owner).
+
+**The cloud deck now looks like cloud.** It was a scatter of soft round blobs - radial gradients,
+which read as balls of fog. A heaped cloud is now grown rather than drawn: a row of round lobes
+standing on a flat base, fat in the middle and tapering to the ends, with smaller lobes piled on
+their tops, and the underside cut off almost level, because a cloud's base is where the air
+reaches its dew point and is nearly a plane. The heap is then pushed through a density ramp, so
+the heart is nearly opaque and only the rim is frayed, and lit from above and a little from the
+left: that shading is most of what tells an eye "cloud" at a glance. Each one is stretched along
+its way as it whips past the lens, and the deck now turns with the map, so it belongs to the
+world under it rather than to the screen.
+
+Less cloud on the screen, not more, as the owner asked ("more realistic but not too much
+cloud"): 20 clouds where there were 28, each bigger, with every fourth one a thin wide sheet the
+camera punches straight through - which is what gives the deck layers rather than scatter. The
+air at the heart of the deck thickens and then clears faster than it gathered, the way breaking
+out of cloud actually goes, and it is thick air now, not a whiteout: the ground stays readable
+through the worst of it.
+
+Each picture is faded out at its own border. A cloud passing close fills the screen many times
+its drawn size, and anything touching the edge of its canvas is cut off along a dead straight
+line - a ruled diagonal across a cloud, which is what the first version of this showed.
+
+**The credits fold themselves away after two seconds.** MapLibre opens the panel every time it
+first has something new to credit - after the map loads, and again at the end of the flight as
+its own sources go - and open it covers a third of a phone's map. Folding it once at `load` was
+never enough, because the panel is opened again afterwards. A panel the reader opened with the
+(i) button is theirs and stays until they close it. Nobody loses the credits, which is what the
+licences ask for.
+
+**The pins the owner still saw before the flight: their home and the places they watch.** The
+one-off hide at `style.load` could not catch them, for two reasons. The map dresses itself in its
+own time *after* the style is in, so those layers did not exist yet; and it then sets their
+visibility itself, from the chips the reader has ticked, which undid any hiding. So for the
+length of the opening both methods - `addLayer` and `setLayoutProperty` - are held: what the map
+asks for is written down and handed to it in full when the flight lets go. Not simply "visible":
+a chip the reader has not ticked must stay off, and the landed view is pixel-for-pixel the view
+of a map that never flew.
+
+Checked on a production build at 390x780, day and night: no marker showing in any sample before
+the camera leaves, the credits folded by themselves and stayed open when clicked, and the landed
+map identical in extent, orientation, layers and pins to a `reducedMotion: reduce` run. Map e2e
+25 passed; the three `[data-map-lit]` failures fail the same way on an unchanged tree.
