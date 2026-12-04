@@ -53,7 +53,7 @@ export function MyReportsView({
              * the centre of the report's hexagon, the same place everybody sees it at once an admin
              * has accepted it, never the point that was sent. A hidden report has nowhere to go.
              */}
-            {r.state === "standing" && (
+            {r.state === "standing" && r.moderation && r.moderation !== "hidden" && (
               <p className={hint} data-my-report-moderation={r.moderation}>
                 {t(r.moderation === "approved" ? "onMap" : "waitingForAdmin")}
               </p>

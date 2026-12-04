@@ -210,9 +210,9 @@ describe("a report an admin has accepted, as the map is given it", () => {
     })!;
     expect(mine.moderation).toBe("approved");
     expect(mine.mark).toEqual({ lat: 6.87, lon: 101.27 });
-    // A row from before the change is still read: waiting, and nowhere to fly to.
+    // A row from before the change is still read: nothing claimed about an admin, and nowhere to fly to.
     const old = toMyReport({ id: "x", state: "standing" })!;
-    expect(old.moderation).toBe("pending");
+    expect(old.moderation).toBeNull();
     expect(old.mark).toBeNull();
   });
 

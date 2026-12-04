@@ -104,7 +104,8 @@ export type MyReport = {
   depth: Depth | null;
   createdAt: string;
   state: MyReportState;
-  moderation: Moderated;
+  /** Null when the database did not say (an answer from before admins' checks were returned). */
+  moderation: Moderated | null;
   /**
    * The centre of the hexagon the report falls in: where the map opens for the reporter, and the
    * same spot everybody sees an approved report at. Never the point the reporter sent.
@@ -125,7 +126,7 @@ export function toMyReport(row: Record<string, unknown>): MyReport | null {
     depth: oneOf(DEPTHS, row.depth_ref),
     createdAt: String(row.created_at ?? ""),
     state,
-    moderation: oneOf(["pending", "approved", "hidden"] as const, row.moderation) ?? "pending",
+    moderation: oneOf(["pending", "approved", "hidden"] as const, row.moderation),
     mark:
       Number.isFinite(lat) && Number.isFinite(lon) && row.mark_lat != null && row.mark_lon != null
         ? { lat, lon }
