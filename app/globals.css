@@ -2166,6 +2166,25 @@ body {
 }
 
 /*
+ * The opening flight (playIntro in lib/map.ts): the clouds and pins wait until it has landed.
+ * There is no rule here that hides the map or its canvas, and there must never be one again:
+ * holding the canvas back while the flight got ready is what put a black box in the map's frame
+ * and ended the flight twice (decisions, 3 Dec 2026). The map is only ever covered by something
+ * that is itself moving.
+ */
+.maplibregl-marker {
+  transition: opacity 0.8s ease;
+}
+[data-map-intro="fly"] {
+  background: #05080d;
+}
+[data-map-intro="fly"] .maplibregl-marker {
+  /* MapLibre writes a marker's opacity inline on a globe, so only !important wins. */
+  opacity: 0 !important;
+  transition: none;
+}
+
+/*
  * The SITREP (lib/sitrep.ts, 18 Nov 2026): the one page in Jaga whose real output is a sheet of
  * A4 on somebody's desk. `Save as PDF` in the browser's own print dialogue is how a unit makes
  * the PDF, so these rules are the whole PDF design - there is no second renderer to keep in step.

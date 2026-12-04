@@ -1912,3 +1912,14 @@ downstream written down rather than papered over.
 Open, and the owner's: the wider Sai Buri zone (รือเสาะ and the Pattani reach); whether this zone
 should be named for the river instead of the district; and a bell row when a gauge crosses Watch,
 since today nothing tells an admin at all.
+
+## 2026-12-04 - The map's opening flight comes back, with the fault that ended it twice fixed
+- The owner, 4 Dec 2026, after Vercel went Pro: "maybe bring back the zoom in to map animation, the one built recently with cloud passing."
+- Back as it was built on 2 Dec - the globe, the dive at an angle, the cloud deck, the crisp approach picture from R2, the settle to straight down - with one thing changed, the one the 3 Dec entry said any return had to fix: **nothing is hidden and nothing is waited for.**
+  - `createServiceAreaMap` no longer sets `data-map-intro="wait"`, and the rule that held the canvas at `visibility: hidden` is gone from `app/globals.css`. There is no "wait" state left in the code at all; the attribute is only ever `fly`.
+  - The flight no longer waits up to five seconds for the Earth tiles before leaving. `start()` runs the moment it is called: the camera jumps to the globe and the dive begins in the same frame. If the Earth tiles are still coming, they fade in over the first second of a descent that is already moving.
+  - The Earth and approach pictures are added to the style inside `start()`, not before it, so they can never sit over a map the reader is still reading.
+- So the reader sees the ordinary map, pins and all, from the first frame until the camera lifts (about 400 ms after the first fit), then a flight that is moving from its own first frame. What covers the map is always itself in motion (safety rule 7).
+- The price of not waiting: if the Earth tiles are slow, the first second or so of the dive is black space with the cloud deck drifting through it, and the Earth fades in under it. That is as good as it can be made from NASA's service - GIBS serves its tiles `no-store, no-cache, must-revalidate`, so the browser is forbidden to keep a copy and pre-loading them is thrown away (measured 4 Dec 2026). A flat Earth picture of our own on R2, like the approach picture, is the only way to open on a painted globe; not done, and worth it only if the owner asks.
+- Unchanged: skipped for reduced motion, Data Saver and automated browsers; once per browser tab; the first touch, scroll or key stops it where it is; any error inside it ends it and leaves the ordinary map.
+- Cost: the two approach pictures are on R2, not Vercel, so the Pro plan is not what pays for them either way. The NASA GIBS globe tiles are free and keyless.
