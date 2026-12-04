@@ -1860,3 +1860,55 @@ The owner: an admin can cancel, at any time, an SOS that is still pending, for a
 - **The strip of readouts moved when a card opened.** The owner's rule is that opening a readout covers the map rather than pushing it, so nothing being read jumps. But the row was as tall as whichever card had the longest figure - today the rivers, since the week trend went in on 10 Nov - and when that card opened it left the flow, the row fell to the next tallest and the map grew under the pointer by 8 px. Every small card now reserves its two lines. The trade: on a day when every figure is one line the strip is two lines deep rather than one, which costs the map about 36 px. Say the word and it goes the other way.
 - **Checked and left alone:** the dam operator's form offers the three alert levels. That looked like a privilege the spec forbids until the decision log settled it - the owner chose on 9 Nov 2026 that an operator gets the same watch/warning/evacuate an admin has, starting at warning, so there is one rule to teach. The test was reading spec 15's earlier wording and was the thing that needed changing.
 - A third class, not a bug anywhere: four tests depended on this laptop's VAPID and secret keys, which CI does not have. They now check both outcomes, because both are real - the live site deliberately runs without the Auth admin key.
+
+## 2026-12-04 - A warning zone for ระแงะ, and X.73 and X.174 armed
+
+The owner, after X.73 passed its Watch line on 4 Dec and nothing happened: "zone X.73 and arm it,
+and X.174 too."
+
+**Nothing firing was correct, three times over.** The automatic alarm acts only at Warning (and at
+Evacuate for a zone's key gauge), never at Watch; X.73 was not armed; and `auto_alarm_check()`
+skips a station with no warning zone, so arming alone would have left it silent. Measured the same
+day: five gauges stood above their Watch lines and not one was armed, and the admins' bell carries
+nothing about rivers at all - a gauge at Watch shows on `/admin/signals` only if somebody opens the
+page.
+
+**X.174** บ้านคลองหวะ was already in the คลองอู่ตะเภา zone, so it was only armed. It is not that
+zone's key gauge, so it can publish a Warning for those 30 tambons and never an Evacuate.
+
+**X.73** stood in no zone: tambon ตันหยงมัส is in none of the three, and there is no Sai Buri zone
+at all. Offered the choice, the owner took the smallest set that is certainly right - **the seven
+tambons of อำเภอระแงะ**, the district the gauge stands in, 403 km² (`supabase/seed/64_rangae_zone.sql`,
+applied). It widens later without undoing anything. What it does **not** do is warn downstream,
+รือเสาะ and on into Pattani, where no gauge stands; the wider Sai Buri zone is still open.
+
+X.73 is made the zone's **key gauge** (`system_settings.signal_feed.zones.rangae`), because
+`auto_alarm_reading()` grades a key gauge against the zone's own `key_level_m` and can publish
+Evacuate, while every other gauge is graded on its own Warning only - so without that a river above
+14.90 would have kept a Warning and never reached Evacuate. `gauge_levels_to_zone()` copied its
+13.10 / 14.30 / 14.90 into the zone's thresholds. X.73A บองอ falls inside the zone and was given it
+too, with no role and **not armed**: its record is 2.9 years, too short for the lead-time floor to
+re-derive from.
+
+**Checked by forcing it to fire, in a transaction that was rolled back** (13 checks,
+`.claude/local/rangae-fire-test.mjs`): two readings at 14.33 and 14.38 make `auto_alarm_reading()`
+return Warning, `auto_alarm_check()` publishes at once rather than holding, and the alert reaches
+exactly ระแงะ's seven tambon codes, not a drill, with an issuer, over push and LINE. Also checked
+that at the real 13.32 it publishes nothing, that no other zone's thresholds moved, and that
+`signals_fetch()` - which loops over `warning_zones`, not over the feed config - skips a zone it has
+no rain points for, on its own `continue when v_cfg is null`.
+
+**The outline is thinned to a 56 m tolerance.** The raw union of seven tambons came to 657 points
+and 13 KB, heavier than the 76-tambon Pattani zone at 485, because the other three were simplified
+when the pipeline delineated them; the public map draws every zone as a line on a phone over slow
+3G. Thinned it is 186 points and 4 KB, the same 403 km², and the map's payload went 35 KB back to
+26 KB. Thinning changes only what is drawn: who an alert reaches is `warning_zone_tambons`, and the
+only two functions that read the geometry (`warning_zone_map`, `admin_signals`) both only draw it.
+
+Reason: a gauge that cannot speak is not a warning system, and the zone is who it speaks to - so
+the extent was the owner's to choose and the smallest certain answer was taken, with the gap
+downstream written down rather than papered over.
+
+Open, and the owner's: the wider Sai Buri zone (รือเสาะ and the Pattani reach); whether this zone
+should be named for the river instead of the district; and a bell row when a gauge crosses Watch,
+since today nothing tells an admin at all.
