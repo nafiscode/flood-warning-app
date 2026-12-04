@@ -132,6 +132,13 @@ export function Dashboard({ transparency }: { transparency: boolean }) {
   );
   return (
     <DashboardView
+      /*
+       * The only map that plays the opening flight (the owner, 4 Dec 2026). This is the
+       * public map at /[locale]/map; the same view is also shown in /admin/preview/[role]
+       * and /dev/map, and there nine seconds of camera work only hides what is being
+       * looked at. The console's own maps never come through here at all.
+       */
+      intro
       status={status}
       checkedAt={checkedAt}
       failed={failed}

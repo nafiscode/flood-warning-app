@@ -327,6 +327,14 @@ type Props = {
    * in the page - because there the pop-up is the only answer the tap has in sight.
    */
   cardInSight?: boolean;
+  /**
+   * May this map play the opening flight (`playIntro`, lib/map.ts)? Opt-in, and off by default:
+   * the flight belongs to the public map at `/[locale]/map` and nowhere else. The console's own
+   * maps build themselves with `createServiceAreaMap` and never reach this, but this same
+   * component is also shown inside `/admin/preview/[role]` and `/dev/map`, where nine seconds of
+   * camera work is in the way of the thing being previewed (the owner, 4 Dec 2026).
+   */
+  intro?: boolean;
 };
 
 /*
@@ -549,6 +557,7 @@ export function MapView({
   gaugeWords = { near: "", over: "" },
   peek,
   cardInSight = false,
+  intro = false,
 }: Props) {
   const { near: nearWord, over: overWord, seaShut: seaShutWord } = gaugeWords;
   // One object for as long as the sea's marks are the same.
@@ -594,6 +603,9 @@ export function MapView({
   // ground under our layers without making the map again (lib/map.ts, setBasemap).
   const basemapAtStart = useRef(basemap);
   const applied = useRef(basemap);
+  // Whether this page asked for the opening flight, read once: the map is not made again when
+  // it changes, and the flight only ever happens on the map's first load anyway.
+  const introWanted = useRef(intro);
   // MapLibre reads the words for a held-back gesture once, when the map is made.
   const gestureAtStart = useRef(gestureText);
   /*
@@ -1952,8 +1964,9 @@ export function MapView({
           redraw();
           setState("ready");
           setLoaded(created);
-          // After the first fit has been made, or they would cut the flight short.
-          window.setTimeout(() => playIntro(created), 400);
+          // After the first fit has been made, or they would cut the flight short. Only where
+          // the page asked for it: the public map, never a console or a preview.
+          if (introWanted.current) window.setTimeout(() => playIntro(created), 400);
         });
         // After the basemap replaces the style, sources may hold their first data again.
         created.on("style.load", () => held.current.clear());

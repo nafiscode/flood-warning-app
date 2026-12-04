@@ -2007,3 +2007,21 @@ Open, and the owner's:
   (ThaiWater puts station 1095877 on คลองใหญ่ in Than To; the config says Bannang Sata) and X.40A by
   2.3 km. The October zones used the config's points, and X.77 is armed. Reported, not resolved.
 - A bell row when a gauge crosses Watch, still offered and still not authorised.
+
+## 2026-12-04 - The opening flight is the public map's alone
+
+The owner, 4 Dec 2026, after the flight was merged: "gate the flight to the public map only."
+
+- `MapView` is not only the public map's. The same component is shown inside
+  `/admin/preview/[role]`, where an admin looks at what each role sees, and `/dev/map`. There the
+  flight is nine seconds of camera work in front of the very thing being looked at.
+- So the flight is now opt-in, not automatic: `MapView` takes `intro` (default false) and
+  `DashboardView` passes it through, and the single place that sets it is `components/map/Dashboard.tsx`,
+  which only `app/[locale]/map/page.tsx` renders. Nothing else in the app can play it by accident.
+- The console's own maps were never affected either way: `WarRoomMap`, `BoardMap`, `CoverageMap`,
+  `ImpactMap`, `UsageMap`, `HighwayPathsMap`, `PinOnMap` and `HomeLocationField` each build
+  themselves with `createServiceAreaMap` and never call `playIntro`. The earlier worry that an
+  authority opening the war room would be flown to space was wrong; the preview and dev pages were
+  the real ones.
+- Checked on a production build at 390x780: `/map` reaches `data-map-intro="fly"`, `/dev/map`
+  never sets the attribute at all.

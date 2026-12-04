@@ -194,6 +194,12 @@ export type DashboardViewProps = {
   dataState: LoadState;
   /** When the gauges were last asked for again (0: not yet); the legend's "live" line. */
   gaugesAskedAt?: number;
+  /**
+   * May the map play the opening flight? Opt-in, and only the public map at `/[locale]/map`
+   * passes it: a preview or a dev page shows this same view, and there the flight is in the
+   * way of what is being looked at (the owner, 4 Dec 2026).
+   */
+  intro?: boolean;
   /** The dams and their release path. Null while loading, or if the answer can't be had. */
   dams?: Dam[] | null;
   /** The `pmtiles://` address of the flood-hazard classes; null while there is none to draw. */
@@ -414,7 +420,7 @@ function ZoomOutIcon() {
  * as a plain list that also works when the map can't load.
  */
 export function DashboardView(props: DashboardViewProps) {
-  const { status, checkedAt, failed, directory, data, now } = props;
+  const { status, checkedAt, failed, directory, data, now, intro = false } = props;
   const dams = props.dams ?? [];
   const t = useTranslations("map");
   const tHome = useTranslations("home");
@@ -2772,6 +2778,7 @@ export function DashboardView(props: DashboardViewProps) {
                        * scrolls to it by design, so there the pop-up stays.
                        */
                       cardInSight={onConsole || full}
+                      intro={intro}
                       /*
                        * Inside a page that scrolls, one finger scrolls and two move the map (the
                        * owner, 20 Oct). Not while the map fills the screen, where it is the page.
