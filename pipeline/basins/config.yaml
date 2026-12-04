@@ -1,0 +1,92 @@
+# Where each river gauge's water comes from and where it goes.
+#
+# Built on 4 Dec 2026, after X.73 was armed on a warning zone drawn as a district. The flow network
+# said the water at X.73 leaves that district after 1.3 km and reaches Narathiwat city, 24 km away,
+# which the zone did not warn. This module exists so a zone is never drawn from an administrative
+# outline again, and so the same question can be asked of every other gauge.
+#
+# Nothing here publishes anything and nothing here sets a level (safety rule 2). It proposes who an
+# alert should be drafted for; an admin still decides.
+
+output_dir: out/basins
+
+# The flow directions and contributing areas the hazard module left on disk: WhiteboxTools D8 over
+# FABDEM at 30 m in UTM 47N, with mapped rivers burned in (hazard/hand.py, decision 2026-10-08).
+pointer: out/hazard/burned/d8_pointer.tif
+accumulation: out/hazard/burned/d8_accum.tif
+# The UNBURNED DEM, for checking a traced path is a valley and not a breach through a divide.
+# `burned/dem_utm.tif` is NOT this: it has the river network incised into it and reads tens of
+# metres below sea level inside the trenches.
+dem_raw: out/hazard/work/dem_utm.tif
+hazard_csv: out/hazard/tambons/hazard_by_tambon_c97e0bf.csv
+osm_waterways: out/hazard/osm        # waterways_*.json, for the name of the water at an outlet
+
+# Moving a gauge onto its channel (flow.snap_gauge). A published position and the channel a 30 m
+# model drains by rarely agree to a cell: thresholds/config.yaml records 1.2 km for X.44. A cell
+# counts as the main channel if at least `main_frac` of the largest flow in the window passes
+# through it, and the NEAREST such cell is taken. Taking the LARGEST instead, over a short reach,
+# put the Pattani zone's own key gauge X.40A on a ditch with 1 km2 behind it.
+snap_cells: 60            # 1.8 km of search
+snap_main_frac: 0.3       # ... of the biggest flow in that window
+snap_min_cells: 1000      # and never less than this many cells (0.9 km2)
+# A move further than this is reported as doubtful rather than quietly used.
+snap_warn_m: 900
+# A river mouth is a wide, flat, braided place, so it is given a long reach to find the main stem.
+# The same figure thresholds/config.yaml uses for its `alert_area` outlets.
+mouth_snap_cells: 150
+
+# Which tambons an alert for a basin is drafted for. The first two are thresholds/config.yaml's
+# own `alert_tambons` values, kept identical so the three zones built in October and anything built
+# here are judged by one rule.
+alert_tambons:
+  min_share: 0.3              # of the tambon's land draining to the same outlet
+  min_flood_prone_km2: 1.0    # of it in flood-hazard class High or Medium
+  # ... or the channel itself runs through the tambon, which still needs the flood-prone test.
+  # See pick.choose: the share test alone drops the town at the mouth.
+  include_on_path: true
+
+# River mouths worth tracing a basin from. `zone` names the warning zone that covers it, or null.
+mouths:
+  bang_nara:
+    name: {th: "แม่น้ำบางนรา", ms: "Sungai Bang Nara", en: "Bang Nara River"}
+    # Where X.73's flow path actually ends, measured. coastal_gate/config.yaml's bang_nara mouth
+    # ([101.84, 6.44], the point the owner asked about in October) is 1.5 km from here and gives
+    # the identical basin, but it sits 4.1 km from the channel: anchoring on the measured outlet
+    # keeps the basin from depending on how far `mouth_snap_cells` is allowed to search.
+    point: [101.8281, 6.4046]
+    zone: bang_nara
+    gauges: [X.73, X.73A]
+    # The zone's KEY gauge, by ThaiWater id. `auto_alarm_reading()` grades a key gauge against the
+    # zone's own key_level_m and can publish Evacuate; every other gauge is graded on its own
+    # Warning and can only ever publish Warning. X.73A is deliberately not it: 2.9 years of record.
+    key_gauge: X.73
+    key_thaiwater_id: 2582
+  sai_buri:
+    name: {th: "แม่น้ำสายบุรี", ms: "Sungai Saiburi", en: "Sai Buri River"}
+    # Where the six Sai Buri gauges' flow paths all end, measured by `gauges`.
+    point: [101.6240, 6.7070]
+    zone: null
+    gauges: [X.273, X.184, SAY002, SKN001, SKN002, SKN003]
+  # The three October zones, kept so this module can be checked against work already reviewed.
+  pattani_river:
+    name: {th: "แม่น้ำปัตตานี", ms: "Sungai Patani", en: "Pattani River"}
+    point: [101.2442, 6.9041]
+    zone: pattani_river
+    gauges: [X.40A, X.77, X.283, X.275, X.10A]
+  kolok:
+    name: {th: "แม่น้ำโก-ลก", ms: "Sungai Golok", en: "Kolok River"}
+    point: [102.0890, 6.2560]
+    zone: kolok
+    gauges: [X.119A, X.119, X.274]
+
+# Pairs to test for a divide: is the river a gauge seems to be on really a separate basin from the
+# one next door? `ridge` reports the highest ground on a straight line between the two.
+divides:
+  - {gauge: X.73, against: [101.5057, 6.3248], label: "แม่น้ำสายบุรี"}
+
+# Gauges to report on: the reporting river gauges inside the four provinces.
+gauges:
+  provinces: [90, 94, 95, 96]
+  # A path shorter than this means the gauge sits at the coast or in the lagoon, where D8 over a
+  # flat tidal surface says nothing useful. Reported, but marked, and never zoned from.
+  min_path_km: 1.0

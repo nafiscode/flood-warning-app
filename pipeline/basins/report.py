@@ -1,0 +1,180 @@
+"""The tables and the report. Every figure here is measured on the 30 m grid; none is a forecast."""
+
+from __future__ import annotations
+
+import csv
+import datetime as dt
+from pathlib import Path
+
+import numpy as np
+
+
+def _fmt(x, nd=1, dash="-"):
+    return dash if x is None or (isinstance(x, float) and not np.isfinite(x)) else f"{x:,.{nd}f}"
+
+
+def one_gauge(t: dict, row) -> str:
+    """One gauge, printed."""
+    L = [
+        f"{t['code']}  {row.name_th}  ({row.tumbon_en}, {row.amphoe_en}, {row.province_en})",
+        f"  ThaiWater calls the river   {row.river_name}",
+        f"  moved to the channel        {t['snap_m']:.0f} m",
+        f"  land draining past it       {t['drains_km2']:,.0f} km2",
+        f"  its water then runs         {t['path_km']:.1f} km, to {t['end'][0]:.4f}, {t['end'][1]:.4f}",
+        f"  water named there           {t['end_water'] or '(none within 3 km)'}"
+        + (f", {t['end_water_km']:.2f} km away" if t["end_water_km"] is not None else ""),
+        f"  draining at the end         {t['end_km2']:,.0f} km2",
+        f"  tambons it crosses          {len(t['tambons'])}",
+    ]
+    for d in sorted(t["tambons"].values(), key=lambda d: d["km"]):
+        L.append(f"      {d['km']:6.1f} km  {d['code']}  {d['name_th']}")
+    return "\n".join(L)
+
+
+def basin_table(key: str, mouth: dict, b: dict, chosen: dict) -> str:
+    keep = [d for d in chosen.values() if d["keep"]]
+    L = [
+        f"{mouth['name']['en']} ({key})",
+        f"  mouth {mouth['point'][0]}, {mouth['point'][1]}, moved {b['snap_m']:.0f} m to the main stem",
+        f"  the land draining to it: {b['km2']:,.0f} km2 ({b['cells']:,} cells of 30 m)",
+        f"  {len(chosen)} tambons touch it; {len(keep)} would be warned "
+        f"({len({d['code'][:4] for d in keep})} districts, "
+        f"{len({d['code'][:2] for d in keep})} provinces)",
+        "",
+        f"  {'code':8s} {'tambon':24s} {'drains':>7s} {'prone':>8s}  in?  why",
+    ]
+    for d in sorted(chosen.values(), key=lambda d: (-d["keep"], -d["share"])):
+        if d["share"] < 0.02 and not d["keep"]:
+            continue
+        L.append(f"  {d['code']:8s} {d['name_th']:<24s} {d['share'] * 100:6.1f}% "
+                 f"{d['prone_km2']:7.1f}  {'YES' if d['keep'] else ' - '}  {d['reason']}")
+    return "\n".join(L)
+
+
+def ridge_text(code: str, pair: dict, t: dict, z: np.ndarray, climb: float,
+               climb_km: float, ridge: dict) -> str:
+    fall = (z[0] - z[-1]) if np.isfinite(z[0]) and np.isfinite(z[-1]) else float("nan")
+    return "\n".join([
+        f"Is {code}'s water really separate from {pair['label']}?",
+        "",
+        f"1. the valley it runs down, on the UNBURNED DEM ({len(z)} cells, {t['path_km']:.1f} km)",
+        f"     starts {_fmt(float(z[0]), 2)} m, ends {_fmt(float(z[-1]), 2)} m, "
+        f"a fall of {_fmt(float(fall), 2)} m",
+        f"     worst sustained climb against the flow: {climb:.2f} m, by {climb_km:.1f} km",
+        "     A real valley gives a few metres on a plain this flat - embankments, which the",
+        "     depression-breaching cuts through on purpose. A path forced over a divide gives tens.",
+        "",
+        f"2. the ground between {code} and {pair['label']}",
+        f"     straight line {ridge['km']:.1f} km",
+        f"     highest ground on it: {ridge['highest_m']:.1f} m, "
+        f"{ridge['highest_at_km']:.1f} km along",
+        f"     the gauge's own valley floor: {_fmt(float(z[0]), 2)} m",
+        f"     -> {pair['label']} lies behind {ridge['highest_m'] - float(z[0]):.1f} m of rising ground",
+    ])
+
+
+def write_gauges(rows: list[dict], cfg: dict, out: Path) -> None:
+    """gauges.csv (one row per gauge) and report.md."""
+    min_km = float(cfg["gauges"]["min_path_km"])
+    with open(out / "gauges.csv", "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["code", "river_name", "amphoe", "province", "snap_m", "drains_km2",
+                    "path_km", "end_lon", "end_lat", "end_water", "end_water_km", "end_km2",
+                    "tambons", "districts", "tidal_flat", "tambon_codes"])
+        for t in rows:
+            w.writerow([t["code"], t["river_name"] or "", t["amphoe"], t["province"],
+                        round(t["snap_m"]), round(t["drains_km2"], 1), round(t["path_km"], 2),
+                        round(t["end"][0], 5), round(t["end"][1], 5), t["end_water"] or "",
+                        "" if t["end_water_km"] is None else round(t["end_water_km"], 2),
+                        round(t["end_km2"], 1), len(t["tambons"]),
+                        len({c[:4] for c in t["tambons"]}),
+                        "yes" if t["path_km"] < min_km else "",
+                        " ".join(t["order"])])
+
+    by_end: dict[tuple, list[dict]] = {}
+    for t in rows:
+        by_end.setdefault((round(t["end"][0], 2), round(t["end"][1], 2)), []).append(t)
+
+    L = [
+        "# Where each river gauge's water goes",
+        "",
+        f"_Generated by `uv run python -m basins gauges` on "
+        f"{dt.date.today().isoformat()}. {len(rows)} reporting river gauges._",
+        "",
+        "Every figure here is measured on the hazard module's 30 m D8 grid (WhiteboxTools over",
+        "FABDEM, mapped rivers burned in). **Contributing area is not discharge** and nothing here",
+        "is a travel time - see METHODS.md. Nothing here publishes anything or sets a level.",
+        "",
+        "## Every gauge",
+        "",
+        "`drains` is the land upstream of the gauge; `path` is how far its water then travels;",
+        "`tambons` is how many tambons that water crosses. A gauge marked **tidal** has almost no",
+        "path: it sits in the lagoon or at the shore, where D8 over a flat tidal surface says",
+        "nothing useful, and it must never be zoned from this.",
+        "",
+        "| gauge | river (ThaiWater) | snap | drains | path | tambons | the water at the end |",
+        "|---|---|---:|---:|---:|---:|---|",
+    ]
+    for t in sorted(rows, key=lambda t: -t["drains_km2"]):
+        tidal = " **tidal**" if t["path_km"] < min_km else ""
+        end = t["end_water"] or "_unnamed_"
+        if t["end_water_km"] is not None and t["end_water_km"] > 1.0:
+            end += f" ({t['end_water_km']:.1f} km off)"
+        snap = f"{t['snap_m']:.0f} m" + (" ⚠" if t.get("snap_doubtful") else "")
+        L.append(f"| `{t['code']}`{tidal} | {t['river_name'] or '_none listed_'} | "
+                 f"{snap} | {t['drains_km2']:,.0f} km² | {t['path_km']:.1f} km | "
+                 f"{len(t['tambons'])} | {end} |")
+
+    doubt = [t for t in rows if t.get("snap_doubtful")]
+    if doubt:
+        L += ["", "## Gauges whose position had to be moved a long way", "",
+              "A published gauge position and the channel a 30 m elevation model drains by rarely",
+              "agree to a cell, and `thresholds/config.yaml` already records 1.2 km for X.44. But a",
+              "long move is the first thing to doubt: **the drainage area of a gauge in this list is",
+              "only as good as the move**, and the gauge may have been put on the wrong channel.",
+              "Each of these wants a human eye before any zone is drawn from it.", "",
+              "| gauge | moved | at its listed position | after the move | how |",
+              "|---|---:|---:|---:|---|"]
+        for t in sorted(doubt, key=lambda t: -t["snap_m"]):
+            L.append(f"| `{t['code']}` | {t['snap_m']:,.0f} m | {t['at_listed_km2']:,.1f} km² | "
+                     f"{t['drains_km2']:,.0f} km² | {t['snap_how']} |")
+
+    clash = [t for t in rows if t.get("config_km") is not None and t["config_km"] > 0.3]
+    if clash:
+        L += ["", "## Positions that disagree with `thresholds/config.yaml`", "",
+              "`thresholds/config.yaml` carries its own hand-checked point for the gauges it names,",
+              "and `pipeline/data/stations.csv` carries ThaiWater's. Where they disagree by more than",
+              "300 m, one of the two is wrong and the zones built in October used the config's.",
+              "**Not resolved here** - this is a question for the owner, not a thing to quietly pick a",
+              "side on.", "",
+              "| gauge | ThaiWater says | `thresholds/config.yaml` says | apart |",
+              "|---|---|---|---:|"]
+        for t in sorted(clash, key=lambda t: -t["config_km"]):
+            L.append(f"| `{t['code']}` | {t['river_name'] or '_no river listed_'}, {t['amphoe']} "
+                     f"({t['lat']:.4f}, {t['lon']:.4f}) | {t['config_place']} "
+                     f"({t['config_point'][1]:.4f}, {t['config_point'][0]:.4f}) | "
+                     f"{t['config_km']:.1f} km |")
+
+    L += ["", "## Gauges that share an outlet", "",
+          "Gauges whose water leaves at the same place are on one river system, whatever their",
+          "listed basin name says. This is the grouping a warning zone should follow.", ""]
+    for (lon, lat), group in sorted(by_end.items(), key=lambda kv: -max(t["drains_km2"] for t in kv[1])):
+        if len(group) < 2:
+            continue
+        name = next((t["end_water"] for t in group if t["end_water"]), None) or "unnamed outlet"
+        codes = ", ".join(f"`{t['code']}`" for t in sorted(group, key=lambda t: -t["drains_km2"]))
+        L.append(f"- **{name}** ({lon:.2f}, {lat:.2f}) — {codes}")
+
+    L += ["", "## The tambons each gauge's water crosses", "",
+          "In the order the water reaches them, with the distance from the gauge.", ""]
+    for t in sorted(rows, key=lambda t: t["code"]):
+        if t["path_km"] < min_km:
+            L.append(f"### `{t['code']}` — tidal, no useful path\n")
+            continue
+        L.append(f"### `{t['code']}` — {t['river_name'] or 'river not listed'}, "
+                 f"{t['drains_km2']:,.0f} km² draining past it")
+        L.append("")
+        for d in sorted(t["tambons"].values(), key=lambda d: d["km"]):
+            L.append(f"- {d['km']:.1f} km — `{d['code']}` {d['name_th']}")
+        L.append("")
+    (out / "report.md").write_text("\n".join(L) + "\n", encoding="utf-8")

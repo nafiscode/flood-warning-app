@@ -1923,3 +1923,87 @@ since today nothing tells an admin at all.
 - The price of not waiting: if the Earth tiles are slow, the first second or so of the dive is black space with the cloud deck drifting through it, and the Earth fades in under it. That is as good as it can be made from NASA's service - GIBS serves its tiles `no-store, no-cache, must-revalidate`, so the browser is forbidden to keep a copy and pre-loading them is thrown away (measured 4 Dec 2026). A flat Earth picture of our own on R2, like the approach picture, is the only way to open on a painted globe; not done, and worth it only if the owner asks.
 - Unchanged: skipped for reduced motion, Data Saver and automated browsers; once per browser tab; the first touch, scroll or key stops it where it is; any error inside it ends it and leaves the ordinary map.
 - Cost: the two approach pictures are on R2, not Vercel, so the Pro plan is not what pays for them either way. The NASA GIBS globe tiles are free and keyless.
+
+## 2026-12-04 - A warning zone is a river basin, not a district: the Bang Nara zone, and `pipeline/basins`
+
+The owner asked whether river flow accumulation could say which rivers pass through which tambon,
+so a zone would not have to be drawn by hand. It can, and the answer was already on disk: the
+hazard module's D8 flow direction and contributing area (WhiteboxTools over FABDEM at 30 m, mapped
+rivers burned in), the same grid the three October zones were delineated from.
+
+Run on X.73, it found that the Ra-ngae zone built earlier the same day was wrong in the half that
+matters. **The water at X.73 does not go to the Sai Buri. It runs north-east to Narathiwat city, 24
+km down the แม่น้ำบางนรา**, 524 km2 at the gauge growing to 615 at the sea. The zone's seven Ra-ngae
+tambons are genuinely in the basin, so the upstream half was right; but the flow path leaves Ra-ngae
+after 1.3 km and spends its remaining 22 km in Yi-ngo and Narathiwat city, which the zone did not
+warn at all.
+
+Checked five ways before anything was changed, because it contradicted the assumption the zone was
+built on:
+- ThaiWater's own `river_name` for X.73 is คลองตันหยงมัส, a khlong, not the Sai Buri - and X.73A
+  (คลองบองอ) comes out upstream of X.73, which is right.
+- OSM's บางนารา is 0.44 km from the traced outlet; แม่น้ำสายบุรี is 24.5 km away.
+- On the **unburned** FABDEM the valley floor falls 10.5 m to 1.7 m the whole way, worst sustained
+  climb against the flow 5.3 m - embankment-sized on a plain this flat, not divide-sized.
+- The Sai Buri lies behind **190.8 m** of rising ground, peaking at 201 m.
+- `coastal_gate` had already recorded the gap from the other end, in October: *"Mueang Narathiwat is
+  in no warning zone, so the Bang Nara has no flood windows of its own"* - it borrows Tak Bai's. The
+  mouth the owner asked about then is 1.5 km from the outlet measured now.
+
+A first attempt at the third check was wrong and said so: it compared `burned/dem_utm.tif` against
+itself and read -9 m "elevations", because that file has the river network incised into it. The
+unburned DEM is `work/dem_utm.tif`.
+
+**The zone becomes the Bang Nara basin**: 615 km2, 16 tambons, `supabase/seed/64_bang_nara_zone.sql`
+replacing `64_rangae_zone.sql`. Nothing is dropped - all seven original Ra-ngae tambons are kept and
+nine added, including บางนาค, ลำภู and มะนังตายอ, which are Narathiwat city. Named for the river, not
+the district, which also settles the open question from earlier in the day. The owner chose the
+extent (flow basin plus the tambons the channel runs through) over a whole-district override.
+
+Two things the measurement forced:
+
+**A tambon is alerted if the channel runs through it, even when too little of its land drains here.**
+The share test alone drops the town at the mouth: a coastal tambon stretches along the shore outside
+the basin, so บางนาค (23.9%) and ลำภู (23.7%) both failed the 30% bar - and ลำภู has 18.9 km2 of
+flood-prone land, more than any other tambon in that basin. All three October zones hit this and
+patched it by naming whole districts (`alert_include_districts`); naming the cells the channel
+crosses is the same repair, measured instead of chosen. It is a way past the share test and never
+past the flood-prone one, so a zone cannot become a watershed map.
+
+**The zone's id moves onto `thresholds.seed.zone_id()`**, md5 of `jaga-zone-<basin>`, from the
+hand-made `96050000-1111-...` it was given in the morning. Not tidiness: a zone under a hand-made id
+is created a second time, under a different id, the day anybody adds it to `thresholds/config.yaml`
+and runs `thresholds seed`, and `stations.zone_id` would still point at the first. Only ten rows
+referenced it, so the generated seed moves them and deletes the old row.
+
+**Snapping a gauge to its channel had to be done differently from snapping a river mouth.** Taking
+the cell with the most flow in reach - right at a mouth, where the biggest thing nearby is the main
+stem by definition - put X.40A, the Pattani zone's own key gauge, on a ditch with 1 km2 behind it,
+because its listed position sits 1.3 km from the river. `basins` takes the **nearest cell plainly on
+the main channel** instead (at least 30% of the largest flow in the window), the standard Jenson
+snap, and reports every move over 900 m as doubtful rather than trusting it. Against the October
+basins, built independently: X.40A 3,206 km2 vs 3,213, X.44 1,693 vs 1,694, X.119A 771 vs 769 -
+three agreements inside 0.4%. X.73's 524 km2 is identical under both rules.
+
+Reason: a warning zone decides who is told to evacuate, so its shape is a hydrological question and
+has to be measured as one. A district boundary is an administrative accident, and here it happened
+to exclude the city the river reaches.
+
+What the method cannot say, and the report and METHODS.md both say so: contributing area is **not**
+discharge (that needs a rating curve, and ThaiWater publishes none), and there is **no travel time**
+anywhere in it - that needs the lag between a gauge and the next one down, as `dam_release/travel.py`
+measures on the Pattani, and **the Bang Nara has no second gauge**. So a warning there can say water
+is coming and not when. Five gauges that sit in the lagoon or at the shore are marked tidal and must
+never be zoned from these figures.
+
+Open, and the owner's:
+- The **Sai Buri zone** is measured and written but **not applied**: 2,846 km2, 60 tambons, 11
+  districts, 3 provinces, six gauges, none of them zoned today - including X.273 at 1,901 km2. It
+  covers all nine tambons of รือเสาะ and the Pattani reach. `supabase/seed/65_sai_buri_zone.sql`.
+  จะแนะ and ดุซงญอ straddle the divide and would be in two zones, which is real but wants confirming.
+- Also unzoned and unwarned: Na Thawi and Thepha in Songkhla (ONE036 1,740 km2, ONE035 778, JNA002
+  522), and SLA007 (2,073 km2) with X.67A, both draining into คลอง ร.1, the Hat Yai diversion canal.
+- **`thresholds/config.yaml` and `stations.csv` disagree about where two gauges are**: X.77 by 24 km
+  (ThaiWater puts station 1095877 on คลองใหญ่ in Than To; the config says Bannang Sata) and X.40A by
+  2.3 km. The October zones used the config's points, and X.77 is armed. Reported, not resolved.
+- A bell row when a gauge crosses Watch, still offered and still not authorised.
