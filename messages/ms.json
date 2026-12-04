@@ -727,7 +727,11 @@
       "count": "{count} laporan dalam 72 jam yang lalu",
       "deepest": "Air paling dalam yang dilaporkan: {depth}",
       "latest": "Laporan terakhir kira-kira {time}",
-      "note": "Ditunjukkan sebagai bilangan laporan dalam kawasan kira-kira 1 km², apabila sekurang-kurangnya 2 orang telah melapor di situ. Lokasi dan nama pelapor tidak ditunjukkan."
+      "note": "Ditunjukkan sebagai bilangan laporan dalam kawasan kira-kira 1 km², apabila sekurang-kurangnya 2 orang telah melapor di situ. Lokasi dan nama pelapor tidak ditunjukkan.",
+      "markTitle": "Laporan banjir yang telah disemak pentadbir",
+      "markWord": "Laporan banjir",
+      "yourSpot": "Laporan anda",
+      "markNote": "Laporan daripada pengguna aplikasi yang telah dilihat oleh pentadbir Jaga. Ini bukan amaran daripada Jaga. Tanda ini berada di tengah kawasan kira-kira 1 km², bukan di tempat sebenar pelapor, dan nama pelapor tidak ditunjukkan."
     },
     "depth": {
       "dry": "kering",
@@ -3852,7 +3856,21 @@
       "ended": "Anda melaporkan air sudah surut",
       "cleared": "Orang lain di kawasan itu melaporkan air sudah surut",
       "expired": "Sudah 72 jam. Jika masih banjir, lapor semula.",
-      "hidden": "Pentadbir menyembunyikan laporan ini"
+      "hidden": "Pentadbir menyembunyikan laporan ini",
+      "onMap": "Pentadbir telah menyemaknya. Laporan ini ditunjukkan pada peta untuk semua orang.",
+      "waitingForAdmin": "Menunggu pentadbir menyemak. Ia sudah dikira dalam bilangan untuk kawasan anda, tetapi belum ditanda pada peta.",
+      "seeOnMap": "Lihat pada peta"
+    },
+    "admin": {
+      "title": "Laporan banjir daripada penduduk (untuk pentadbir)",
+      "unknown": "Tidak dapat membaca bilangan laporan yang menunggu semakan. Buka halaman laporan untuk melihat.",
+      "none": "Tiada laporan yang menunggu semakan.",
+      "waiting": "{count, plural, one {# laporan menunggu anda menyemak} other {# laporan menunggu anda menyemak}}",
+      "open": "Buka laporan untuk disemak",
+      "note": "Menerima sesuatu laporan meletakkannya pada peta awam sebagai tanda untuk semua orang, di tengah kawasan kira-kira 1 km², bukan di tempat sebenar.",
+      "standing": "Mukim yang ada laporan yang masih berkuat kuasa sekarang",
+      "line": "{reports, plural, one {# laporan} other {# laporan}} daripada {people, plural, one {# orang} other {# orang}} · terkini kira-kira {time}",
+      "seeMap": "Lihat di mana pada peta"
     }
   },
   "push": {
@@ -5005,6 +5023,10 @@
     "coverage": {
       "lead": "Pasukan mana yang telah berdaftar",
       "text": "Suis \"Liputan pasukan\" pada peta menunjukkan tambon yang ada pasukan menyelamat, yang telah disahkan oleh admin, berdaftar untuk bertugas sekarang. Ia hanya mengira pasukan yang berdaftar dengan Jaga, jadi bukan semua pasukan yang wujud, dan tidak menunjukkan nama pasukan, bilangan orang atau kedudukan. Tambon tanpa warna belum ada pasukan berdaftar, yang tidak bermakna tiada siapa akan membantu: SOS, 1784 dan 1669 boleh digunakan di setiap tambon. Ia ditutup apabila peta dibuka."
+    },
+    "marks": {
+      "lead": "Laporan yang telah disemak pentadbir",
+      "text": "Laporan banjir daripada pengguna aplikasi yang telah dilihat oleh pentadbir Jaga muncul pada peta sebagai tanda dengan cincin yang mengembang perlahan, untuk dilihat semua orang. Tanda itu berada di tengah heksagon kira-kira 1 km², bukan di tempat sebenar pelapor, dan tidak menunjukkan nama, gambar atau mesej pelapor. Laporan yang belum disemak sesiapa tidak dilukis sebagai tanda, tetapi masih dikira dalam bilangan untuk kawasannya. Tanda ialah suara penduduk, bukan amaran daripada Jaga, dan ketiadaan tanda tidak pernah bermakna tiada banjir. Laporan berkuat kuasa selama 72 jam paling lama, atau sehingga pelapor atau orang berhampiran menyatakan air telah surut."
     }
   },
   "tambonRisk": {

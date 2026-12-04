@@ -727,7 +727,11 @@
       "count": "{count} reports in the last 72 hours",
       "deepest": "Deepest water reported: {depth}",
       "latest": "Latest report at about {time}",
-      "note": "Shown as the number of reports in an area of about 1 km², once at least 2 people have reported there. Reporters' locations and names are not shown."
+      "note": "Shown as the number of reports in an area of about 1 km², once at least 2 people have reported there. Reporters' locations and names are not shown.",
+      "markTitle": "Flood report checked by an admin",
+      "markWord": "Flood report",
+      "yourSpot": "Your report",
+      "markNote": "A report from an app user that a Jaga admin has looked at. It is not an alert from Jaga. The mark sits at the middle of an area of about 1 km², not at the reporter's exact place, and the reporter's name is not shown."
     },
     "depth": {
       "dry": "dry",
@@ -3852,7 +3856,21 @@
       "ended": "You reported that the water has gone",
       "cleared": "Others in the area reported that the water has gone",
       "expired": "72 hours have passed. If it is still flooded, report again.",
-      "hidden": "An admin has hidden this report"
+      "hidden": "An admin has hidden this report",
+      "onMap": "An admin has checked it. This report is shown on the map for everyone.",
+      "waitingForAdmin": "Waiting for an admin to check it. It already counts in the number for your area, but it is not marked on the map yet.",
+      "seeOnMap": "See it on the map"
+    },
+    "admin": {
+      "title": "Flood reports from residents (for admins)",
+      "unknown": "Could not read how many reports wait for a check. Open the reports page to see.",
+      "none": "No report is waiting for a check.",
+      "waiting": "{count, plural, one {# report is waiting for you to check} other {# reports are waiting for you to check}}",
+      "open": "Open the reports to check",
+      "note": "Accepting a report puts it on the public map as a mark for everyone, at the middle of an area of about 1 km², not at the exact place.",
+      "standing": "Subdistricts with a standing report now",
+      "line": "{reports, plural, one {# report} other {# reports}} from {people, plural, one {# person} other {# people}} · latest around {time}",
+      "seeMap": "See where on the map"
     }
   },
   "push": {
@@ -5005,6 +5023,10 @@
     "coverage": {
       "lead": "Which teams have registered",
       "text": "The \"Team coverage\" switch on the map shows the tambons where a rescue team that an admin has verified is registered to work right now. It counts only teams registered with Jaga, so it is not every team that exists, and it shows no team names, headcounts or positions. A tambon left plain has no team registered yet, which does not mean nobody will help: SOS, 1784 and 1669 work in every tambon. It is off when the map opens."
+    },
+    "marks": {
+      "lead": "Reports an admin has checked",
+      "text": "A flood report from an app user that a Jaga admin has looked at appears on the map as a mark with a slowly spreading ring, for everyone to see. The mark sits at the middle of a hexagon of about 1 km², not at the reporter's exact place, and shows no name, photo or message from the reporter. A report nobody has checked yet is not drawn as a mark, but it still counts in the number for its area. A mark is residents speaking, not an alert from Jaga, and having no mark never means there is no flooding. A report stands for 72 hours at most, or until the reporter or people nearby say the water has gone."
     }
   },
   "tambonRisk": {
