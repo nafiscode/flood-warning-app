@@ -256,6 +256,67 @@ export function gaugesLit<T extends GaugeInRun>(run: readonly T[]): T[] {
 /** Longitudes shrink towards the poles; at this latitude the small-angle form is exact enough. */
 const SCALE = (lat: number) => Math.cos((lat * Math.PI) / 180);
 
+/** How serious a station's reading is, worst first. Used to order the rising rivers. */
+const LOOK_ORDER: Record<GaugeLook, number> = {
+  over: 0,
+  near: 1,
+  high: 2,
+  normal: 3,
+  nolevels: 4,
+  quiet: 5,
+};
+
+/**
+ * The walk a reader is taken on when they ask to see the rising rivers on the map, from the
+ * monitoring card's own sentence (the owner, 5 Dec 2026: "it should show the most critical risen
+ * gauge first, then go next until the last one of the risen river, then go to the nearest one of
+ * the user's location").
+ *
+ * So it is not the ordinary run. The ordinary run is the whole four provinces in the order the
+ * readout walks them; this is the answer to one question the reader has just asked, and it holds
+ * only the rivers that have risen - the ones the sentence beside the link counted - worst first.
+ * Worst means how the river reads against its own bank (its Evacuate level, then Warning, then
+ * Watch), because that is what being critical means for a gauge; and between two reading alike,
+ * the one that has come up fastest in three hours, then the one that has been rising on more
+ * days, then the nearer one.
+ *
+ * Then one more station on the end: **the one nearest to the reader**, where that is not already
+ * one of the rising ones. A reader who has walked four rising rivers in other districts is owed
+ * the answer to "and what about mine?", and without this the walk would hand them back to a list
+ * of forty-odd stations to find it in. A station that has stopped reporting is passed over for
+ * one that is reporting, because a silent gauge answers nothing; with no place saved there is no
+ * "nearest" to go to and the walk is the rising rivers alone.
+ *
+ * The order is total - every tie is broken, down to the id - so Next always lands on the same
+ * station and a second press from the home screen never walks a different way.
+ */
+export function risingWalk<T extends GaugeInRun>(
+  gauges: readonly T[],
+  /** The person's own area and the places they watch. Empty for a visitor who has saved none. */
+  places: readonly { lat: number; lon: number }[] = [],
+): T[] {
+  const km = (g: T) =>
+    places.length === 0
+      ? 0
+      : Math.min(...places.map((p) => Math.hypot(g.lat - p.lat, (g.lon - p.lon) * SCALE(p.lat))));
+  const walk = gauges.filter(isRising3h).sort(
+    (a, b) =>
+      LOOK_ORDER[gaugeLook(a.status)] - LOOK_ORDER[gaugeLook(b.status)] ||
+      (b.rise3h ?? 0) - (a.rise3h ?? 0) ||
+      (b.roseDays ?? -1) - (a.roseDays ?? -1) ||
+      km(a) - km(b) ||
+      (b.observedAt ?? "").localeCompare(a.observedAt ?? "") ||
+      a.id.localeCompare(b.id),
+  );
+  if (places.length === 0 || walk.length === 0) return walk;
+  const walked = new Set(walk.map((g) => g.id));
+  const rest = gauges.filter((g) => !walked.has(g.id));
+  const byDistance = (a: T, b: T) => km(a) - km(b) || a.id.localeCompare(b.id);
+  const reporting = rest.filter((g) => gaugeLook(g.status) !== "quiet");
+  const nearest = [...(reporting.length > 0 ? reporting : rest)].sort(byDistance)[0];
+  return nearest ? [...walk, nearest] : walk;
+}
+
 /**
  * The points a press on the rivers' readout frames: the stations it has lit, **and the reader's
  * own place beside them** (the owner, 19 Nov 2026: a press should zoom in "yet still need to show

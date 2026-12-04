@@ -1036,7 +1036,8 @@
       "previous": "Previous",
       "next": "Next",
       "gauges": "Choose another river gauge",
-      "dams": "Choose another reservoir"
+      "dams": "Choose another reservoir",
+      "rising": "Choose another rising river"
     },
     "join": {
       "title": "Set it up once, and Jaga can do more for you",

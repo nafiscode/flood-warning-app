@@ -75,6 +75,7 @@ import {
   damsLit,
   gaugeRun,
   gaugesLit,
+  risingWalk,
   levelTally,
   litFrame,
   type DamContext,
@@ -1050,6 +1051,12 @@ export function DashboardView(props: DashboardViewProps) {
   ];
   const gaugeOrder = gaugeRun(data?.gauges ?? [], myPoints);
   /*
+   * The stations a reader is walking, in the order they were shown them, when that is not the
+   * ordinary run: so far only the rising rivers (`risingWalk`). Held as ids, because the feed is
+   * refetched while they read and the objects are replaced. Null means the ordinary run.
+   */
+  const [walk, setWalk] = useState<readonly string[] | null>(null);
+  /*
    * Which reservoirs are theirs: the ones whose release path reaches their own area or a place
    * they watch (the same test the quiet dam notice uses). The reservoirs' readout names one only
    * when it is theirs and doing something, and opens theirs first (the owner, 23 Oct 2026); and,
@@ -1158,6 +1165,8 @@ export function DashboardView(props: DashboardViewProps) {
   };
   const openGauges = () => {
     const lit = gaugesLit(gaugeOrder);
+    // A press on the readout is the ordinary run again, whatever walk was open before it.
+    setWalk(null);
     if (lit.length > 0) lightGauges(lit[0]!, lit, "panel", true);
   };
   /*
@@ -1168,7 +1177,16 @@ export function DashboardView(props: DashboardViewProps) {
    */
   const openRising = () => {
     const lit = gaugeOrder.filter(isRising3h);
-    if (lit.length > 0) lightGauges(lit[0]!, lit, "panel", true);
+    if (lit.length === 0) return;
+    /*
+     * ...and the card opens on the most serious of them and walks them worst first, ending at
+     * the station nearest to the reader (the owner, 5 Dec 2026). Only the rising ones light: the
+     * nearest station on the end of the walk has not risen, and lighting it as one of them would
+     * make the marks say something the sentence beside the link does not.
+     */
+    const order = risingWalk(gaugeOrder, myPoints);
+    setWalk(order.map((gauge) => gauge.id));
+    lightGauges(order[0] ?? lit[0]!, lit, "panel", true);
   };
   /*
    * ...and the same thing asked for from the home screen (?lit=rising). Once, and only once the
@@ -1771,6 +1789,12 @@ export function DashboardView(props: DashboardViewProps) {
     );
   } else if (selection?.kind === "gauge") {
     const gauge = data?.gauges.find((g) => g.id === selection.id);
+    const onWalk = !!gauge && !!walk && walk.includes(gauge.id);
+    const gaugeWalk = onWalk
+      ? walk!
+          .map((id) => gaugeOrder.find((g) => g.id === id))
+          .filter((g): g is (typeof gaugeOrder)[number] => !!g)
+      : gaugeOrder;
     selected = gauge ? (
       <section className={card} data-selected="gauge">
         <div className="flex items-center gap-2">
@@ -1781,13 +1805,17 @@ export function DashboardView(props: DashboardViewProps) {
           </div>
         </div>
         {/*
-         * Through the other stations, in the order the readout opened on (the owner, 20 Oct).
+         * Through the other stations, in the order the readout opened on (the owner, 20 Oct) -
+         * or, when the reader came in asking which rivers are rising, through those alone, worst
+         * first and ending at the station nearest them (the owner, 5 Dec 2026). The walk is only
+         * followed while the open card is one of its own: step off it, by the list or the map,
+         * and the ordinary run takes over again.
          */}
         <CardSteps
-          items={gaugeOrder.map((g) => ({ id: g.id, name: localName(g.name, locale) }))}
+          items={gaugeWalk.map((g) => ({ id: g.id, name: localName(g.name, locale) }))}
           currentId={gauge.id}
           onPick={stepGauge}
-          label={t("steps.gauges")}
+          label={t(onWalk ? "steps.rising" : "steps.gauges")}
         />
         <p className="font-medium" data-gauge-state={gauge.status}>
           {t(`gauge.${gauge.status}`)}

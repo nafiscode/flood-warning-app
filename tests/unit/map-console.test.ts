@@ -27,6 +27,7 @@ import {
   LIT_MAX,
   litFrame,
   reportsAlarm,
+  risingWalk,
   ROSE_DAYS_MIN,
   weekRise,
   worthNaming,
@@ -1085,5 +1086,91 @@ describe("the rivers that have risen in the last three hours", () => {
       expect(litFrame([river], [])).toEqual([{ lon: river.lon, lat: river.lat }]);
       expect(litFrame([], [home])).toEqual([]);
     });
+  });
+});
+
+describe("the walk through the rivers that are rising", () => {
+  // Far enough apart that distance can never be a tie-break in the tests that are about rank.
+  const rising = (over: Partial<Gauge>) => gauge({ rise3h: 0.1, ...over });
+  const home = [{ lat: 6.8, lon: 101.2 }];
+
+  it("opens on the most serious one, whatever the rest are doing", () => {
+    const walk = risingWalk([
+      rising({ id: "high", status: "above_watch" }),
+      rising({ id: "over", status: "above_evacuate" }),
+      rising({ id: "near", status: "above_warning" }),
+      rising({ id: "normal", status: "normal" }),
+    ]);
+    expect(walk.map((g) => g.id)).toEqual(["over", "near", "high", "normal"]);
+  });
+
+  it("between two reading alike, the one coming up fastest", () => {
+    const walk = risingWalk([
+      rising({ id: "slow", status: "above_watch", rise3h: 0.08 }),
+      rising({ id: "fast", status: "above_watch", rise3h: 0.4 }),
+    ]);
+    expect(walk.map((g) => g.id)).toEqual(["fast", "slow"]);
+  });
+
+  it("holds only the rivers that have risen", () => {
+    const walk = risingWalk([
+      rising({ id: "up", status: "above_warning" }),
+      gauge({ id: "flat", status: "above_evacuate", rise3h: 0 }),
+      gauge({ id: "down", status: "above_evacuate", rise3h: -0.3 }),
+    ]);
+    expect(walk.map((g) => g.id)).toEqual(["up"]);
+  });
+
+  it("ends at the station nearest the reader when that one is not rising", () => {
+    const walk = risingWalk(
+      [
+        rising({ id: "far", lat: 7.6, lon: 100.1, status: "above_evacuate" }),
+        gauge({ id: "mine", lat: 6.81, lon: 101.21, status: "normal", rise3h: 0 }),
+        gauge({ id: "alsoFar", lat: 7.5, lon: 100.2, status: "normal", rise3h: 0 }),
+      ],
+      home,
+    );
+    expect(walk.map((g) => g.id)).toEqual(["far", "mine"]);
+  });
+
+  it("adds nobody when the nearest station is already one of the rising ones", () => {
+    const walk = risingWalk(
+      [
+        rising({ id: "mine", lat: 6.81, lon: 101.21, status: "above_warning" }),
+        rising({ id: "far", lat: 7.6, lon: 100.1, status: "above_evacuate" }),
+      ],
+      home,
+    );
+    expect(walk.map((g) => g.id)).toEqual(["far", "mine"]);
+  });
+
+  it("passes over a silent station for one that is reporting", () => {
+    const walk = risingWalk(
+      [
+        rising({ id: "far", lat: 7.6, lon: 100.1, status: "above_warning" }),
+        gauge({ id: "silent", lat: 6.81, lon: 101.21, status: "no_recent_data", rise3h: null }),
+        gauge({ id: "speaking", lat: 6.9, lon: 101.3, status: "normal", rise3h: 0 }),
+      ],
+      home,
+    );
+    expect(walk.map((g) => g.id)).toEqual(["far", "speaking"]);
+  });
+
+  it("is the rising rivers alone for a reader who has saved no place", () => {
+    const walk = risingWalk([
+      rising({ id: "up", status: "above_warning" }),
+      gauge({ id: "flat", status: "normal", rise3h: 0 }),
+    ]);
+    expect(walk.map((g) => g.id)).toEqual(["up"]);
+  });
+
+  it("is the same every time, down to the last tie", () => {
+    const pool = [
+      rising({ id: "b", status: "above_watch" }),
+      rising({ id: "a", status: "above_watch" }),
+      rising({ id: "c", status: "above_watch" }),
+    ];
+    expect(risingWalk(pool).map((g) => g.id)).toEqual(["a", "b", "c"]);
+    expect(risingWalk([...pool].reverse()).map((g) => g.id)).toEqual(["a", "b", "c"]);
   });
 });

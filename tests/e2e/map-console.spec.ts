@@ -83,6 +83,58 @@ const GAUGES = [
   },
 ];
 
+/**
+ * Four stations for the walk the home screen's "see these stations on the map" link starts
+ * (the owner, 5 Dec 2026): three rivers that have risen, of different seriousness, and one that
+ * has not risen but is the nearest to the reader's own area.
+ */
+const RISING_GAUGES = [
+  {
+    id: "r-watch",
+    name: { th: "สถานีเฝ้าระวัง" },
+    lat: 7.3,
+    lon: 100.6,
+    value: 6.9,
+    observedAt: minutes(-15),
+    status: "above_watch",
+    rise3h: 0.3,
+    bank: 8.8,
+  },
+  {
+    id: "r-over",
+    name: { th: "สถานีล้นตลิ่ง" },
+    lat: 7.4,
+    lon: 100.5,
+    value: 9.2,
+    observedAt: minutes(-15),
+    status: "above_evacuate",
+    rise3h: 0.2,
+    bank: 8.8,
+  },
+  {
+    id: "r-near",
+    name: { th: "สถานีใกล้ตลิ่ง" },
+    lat: 7.5,
+    lon: 100.4,
+    value: 8.1,
+    observedAt: minutes(-15),
+    status: "above_warning",
+    rise3h: 0.25,
+    bank: 8.8,
+  },
+  {
+    id: "r-mine",
+    name: { th: "สถานีข้างบ้าน" },
+    lat: 6.81,
+    lon: 101.21,
+    value: 2.1,
+    observedAt: minutes(-15),
+    status: "normal",
+    rise3h: 0,
+    bank: 8,
+  },
+];
+
 const ALERT = {
   id: "e2e-console",
   hazard: "flood",
@@ -975,6 +1027,52 @@ test.describe("the live map on a laptop", () => {
       await card.locator("[data-tile-toggle]").click();
       await expect(card).toHaveAttribute("data-tile-pinned", "false");
     }
+  });
+
+  /*
+   * The owner, 5 Dec 2026: coming from the home screen's "see these stations on the map", the
+   * card "should show the most critical risen gauge first, then go next until the last one of
+   * the risen river, then go to the nearest one of the user's location".
+   */
+  test("the rising rivers open worst first and end at the reader's own", async ({ page }) => {
+    await serve(page);
+    // Their own area, so the walk has a "nearest to the reader" to end at.
+    await page.addInitScript(
+      (area) => window.localStorage.setItem("jaga.area", JSON.stringify(area)),
+      {
+        code: BANA.code,
+        nameTh: BANA.nameTh,
+        nameEn: BANA.nameEn,
+        districtTh: "เมืองปัตตานี",
+        districtEn: "Mueang Pattani",
+        provinceTh: "ปัตตานี",
+        provinceEn: "Pattani",
+        lat: 6.87821,
+        lon: 101.27191,
+        from: "list",
+      },
+    );
+    const rising = (route: import("@playwright/test").Route) =>
+      route.fulfill({ json: { places: [], reports: [], gauges: RISING_GAUGES } });
+    await page.route("**/api/public/map", rising);
+    await page.route("**/api/public/gauges", (route) =>
+      route.fulfill({ json: { gauges: RISING_GAUGES } }),
+    );
+    await page.goto("/th/map?focus=gauges&lit=rising");
+    const panel = page.locator("[data-selected-panel]");
+    // Worst first: over its bank, though two others have risen faster or sit nearer.
+    await expect(panel).toContainText("สถานีล้นตลิ่ง", { timeout: 15000 });
+    // Then down through the rising ones in order of how serious each river's reading is.
+    await panel.locator('[data-card-step="next"]').click();
+    await expect(panel).toContainText("สถานีใกล้ตลิ่ง");
+    await panel.locator('[data-card-step="next"]').click();
+    await expect(panel).toContainText("สถานีเฝ้าระวัง");
+    /*
+     * And then the station nearest the reader, which has not risen: the answer to "and what
+     * about mine?" at the end of the walk rather than a list of every station to find it in.
+     */
+    await panel.locator('[data-card-step="next"]').click();
+    await expect(panel).toContainText("สถานีข้างบ้าน");
   });
 
   test("pinning a readout that opens does not open it", async ({ page }) => {
