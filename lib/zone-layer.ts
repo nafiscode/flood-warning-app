@@ -38,6 +38,7 @@
 
 import { alert, brand, darkBrand, type AlertLevel } from "@/lib/brand/tokens";
 import { alertForTambon, type PublicStatus } from "@/lib/public-status";
+import { fallingForZone } from "@/lib/water-falling";
 
 export const ZONE_SOURCE = "jaga-warning-zones";
 /** The resting line: dashed, so it is its own layer - MapLibre cannot dash from a property. */
@@ -206,12 +207,18 @@ export function toMapZones(rows: unknown): MapZone[] {
  * MapLibre cannot drive `line-dasharray` from a feature's properties, so `inForce` is on every
  * feature: the two line layers filter on it, one solid and one dashed. That is why the level is
  * carried both as a word and as a boolean.
+ *
+ * `fallingWord` is the same arrangement for "the water is going down" (5 Dec 2026): when the
+ * zone's own gauge is measurably falling under an alert, the words follow the level on the line.
+ * It never replaces the level and never changes the colour - the line still says Warning in
+ * Warning's colour - so a reader learns two true things at once instead of one.
  */
 export function zoneCollection(
   zones: readonly MapZone[],
   status: PublicStatus | null,
   locale: string,
   levelWord?: (level: AlertLevel) => string,
+  fallingWord?: string,
 ): GeoJSON.FeatureCollection {
   return {
     type: "FeatureCollection",
@@ -219,6 +226,12 @@ export function zoneCollection(
       const level = zoneLevel(z, status);
       const name = zoneName(z, locale);
       const word = level && levelWord ? levelWord(level) : null;
+      // Only beside a level that asks something of people: on the all-clear it would be noise,
+      // and with no alert in force there is nothing for it to qualify.
+      const down =
+        level && level !== "return" && level !== "normal" && fallingWord
+          ? fallingForZone(status?.falling, z.id)
+          : null;
       return {
         type: "Feature",
         id: z.id,
@@ -229,10 +242,14 @@ export function zoneCollection(
           basin: z.basin,
           name,
           // The level in words beside the name, so the thicker line is never the only sign of it.
-          label: word ? `${name} · ${word}` : name,
+          label: [name, word, down ? fallingWord : null].filter(Boolean).join(" · "),
           level: level ?? "",
           inForce: level ? 1 : 0,
           tambonsAt: zoneTambonsAt(z, status),
+          // For the map's own tests and for anything that wants the figures rather than the words.
+          falling: down ? 1 : 0,
+          fallingGauge: down?.gauge ?? "",
+          fallingDrop: down?.drop ?? 0,
         },
       };
     }),

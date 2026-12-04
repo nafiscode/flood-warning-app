@@ -317,6 +317,11 @@
       "tag": "Latihan",
       "note": "Ini latihan oleh pentadbir, bukan kejadian sebenar, dan anda tidak perlu buat apa-apa.",
       "why": "Pentadbir sedang menguji sama ada amaran sampai kepada semua orang."
+    },
+    "falling": {
+      "line": "Paras air di stesen {gauge} turun {drop} m dari paras tertinggi pada {since}",
+      "note": "Ini belum amaran “balik rumah”. Amaran ini masih berkuat kuasa pada parasnya.",
+      "at": "Bacaan terbaharu {level} m MSL, diukur pada {time}. Ini bacaan, bukan ramalan."
     }
   },
   "sos": {
@@ -1038,6 +1043,9 @@
       "choose": "Pilih cara melihat",
       "asMeters": "Tunjukkan sebagai meter",
       "asDetails": "Tunjukkan semua butiran"
+    },
+    "zone": {
+      "falling": "Air turun"
     }
   },
   "tmd": {
@@ -4593,6 +4601,11 @@
       "clear": "Percayai stesen ini semula",
       "cleared": "Dibersihkan",
       "since": "sejak {time}"
+    },
+    "falling": {
+      "title": "Air turun",
+      "line": "{gauge} turun {drop} m dari paras tertinggi pada {since} · bacaan terbaharu {level} m MSL pada {time}",
+      "note": "Tanda di sebelah amaran yang orang ramai nampak. Ia tidak menukar paras dan bukan pembatalan amaran."
     }
   },
   "lineQuota": {

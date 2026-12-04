@@ -8,6 +8,7 @@ import { toDamLevelsList } from "@/lib/dam-levels";
 import { toSeasonNotices, toSeasonReferences, toSeasonStates } from "@/lib/season-state";
 import { toSignals, withGaugeLevels, withRecession, withWettest } from "@/lib/signals";
 import { createClient } from "@/lib/supabase/server";
+import { toZoneFalling } from "@/lib/water-falling";
 import { hint } from "@/lib/ui";
 import {
   dismissAutoAlarm,
@@ -51,8 +52,18 @@ export default async function SignalsPage({
   if (!(await isAdminHere())) return null;
   const t = await getTranslations("signals");
   const supabase = await createClient();
-  const [{ data, error }, levels, wettest, recession, gates, dams, season, seasonRef, notices] =
-    await Promise.all([
+  const [
+    { data, error },
+    levels,
+    wettest,
+    recession,
+    gates,
+    dams,
+    season,
+    seasonRef,
+    notices,
+    falling,
+  ] = await Promise.all([
       supabase.rpc("admin_signals"),
       supabase.rpc("admin_gauge_levels"),
       supabase.rpc("admin_signal_wettest"),
@@ -68,6 +79,10 @@ export default async function SignalsPage({
       supabase.rpc("admin_season_signals"),
       supabase.rpc("admin_season_state"),
       supabase.rpc("admin_season_notices", { p_days: 60 }),
+      // "The water is going down" per zone (5 Dec 2026): the same figures the public map and the
+      // alert card show, so the console and the reader never disagree. Missing until the
+      // migration is applied, and then the mapper simply returns nothing.
+      supabase.rpc("zone_water_falling"),
     ]);
   if (error) return <p className={hint}>{t("noZones")}</p>;
   const saved = typeof query.saved === "string" ? query.saved : null;
@@ -106,6 +121,7 @@ export default async function SignalsPage({
       seasons={toSeasonStates(season.data)}
       seasonReferences={toSeasonReferences(seasonRef.data)}
       seasonNotices={toSeasonNotices(notices.data)}
+      falling={toZoneFalling(falling.data)}
       seasonReviewAction={reviewSeasonNotice.bind(null, locale)}
       locale={locale}
       t={(key, values) => t(key as never, values as never)}

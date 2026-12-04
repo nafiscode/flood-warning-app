@@ -411,6 +411,7 @@ export function HomeView(props: HomeViewProps) {
                 areaName={home ? tambonName(locale, home) : undefined}
                 now={now}
                 onRetry={props.onRetry}
+                falling={status?.falling}
               />
             )
           )}
@@ -631,7 +632,7 @@ export function HomeView(props: HomeViewProps) {
         <div data-home-band="side">
           {!loading && !choosing && !tense && !wide && props.install}
 
-          <WatchedPlaces items={watched} now={now} />
+          <WatchedPlaces items={watched} now={now} falling={status?.falling} />
           {me?.signedIn && (
             <Link
               href="/account/places"

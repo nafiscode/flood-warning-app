@@ -317,6 +317,11 @@
       "tag": "Drill",
       "note": "This is a drill run by the admins, not a real event, and you do not need to do anything.",
       "why": "The admins are testing whether alerts reach everyone."
+    },
+    "falling": {
+      "line": "The water at station {gauge} has fallen {drop} m from its peak at {since}",
+      "note": "This is not an all-clear. This alert still stands, at the same level.",
+      "at": "Newest reading {level} m MSL, taken at {time}. A measurement, not a forecast."
     }
   },
   "sos": {
@@ -1038,6 +1043,9 @@
       "choose": "Choose how to view",
       "asMeters": "Show as meters",
       "asDetails": "Show full details"
+    },
+    "zone": {
+      "falling": "Water falling"
     }
   },
   "tmd": {
@@ -4593,6 +4601,11 @@
       "clear": "Believe this gauge again",
       "cleared": "Cleared",
       "since": "since {time}"
+    },
+    "falling": {
+      "title": "The water is going down",
+      "line": "{gauge} has fallen {drop} m from its peak at {since} · newest reading {level} m MSL at {time}",
+      "note": "A marker readers see beside the alert. It changes no level and is not a cancellation."
     }
   },
   "lineQuota": {

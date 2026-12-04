@@ -2,12 +2,13 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { AlertBadge } from "@/components/alerts/AlertBadge";
 import { DrillMark } from "@/components/alerts/DrillMark";
-import { AlertStatus } from "@/components/alerts/AlertStatus";
+import { AlertBand } from "@/components/alerts/AlertBand";
 import { ClockIcon } from "@/components/icons";
 import type { AlertLevel } from "@/lib/brand/tokens";
 import { alertWords, reasonFor, type AreaStatus, type PublicAlert } from "@/lib/public-status";
 import { BANGKOK_DATE_TIME } from "@/lib/time";
 import { hint } from "@/lib/ui";
+import { fallingForAlert, metres, type ZoneFalling } from "@/lib/water-falling";
 
 /** "unknown": the status couldn't be loaded. Like "notInService", it is not a level. */
 export type HeroStatus = AreaStatus | { kind: "unknown" };
@@ -29,6 +30,11 @@ type Props = {
   now: number;
   /** Shown under an "unknown" status. */
   onRetry?: () => void;
+  /**
+   * Every zone whose river is falling, straight from the status payload. The card picks the one
+   * behind this alert itself, so no caller has to know which basin the reader is in.
+   */
+  falling?: ZoneFalling[];
 };
 
 function Row({ term, children }: { term: string; children: ReactNode }) {
@@ -49,7 +55,15 @@ function Row({ term, children }: { term: string; children: ReactNode }) {
  * The text names the one place it is shown for (`areaName`), not the alert's whole area: a list
  * of hundreds of other tambons tells the reader nothing about their own (the owner, 14 Oct).
  */
-export function AlertDetails({ alert, areaName }: { alert: PublicAlert; areaName?: string }) {
+export function AlertDetails({
+  alert,
+  areaName,
+  falling,
+}: {
+  alert: PublicAlert;
+  areaName?: string;
+  falling?: ZoneFalling[];
+}) {
   const t = useTranslations("home");
   const tAlert = useTranslations("alert");
   const locale = useLocale();
@@ -57,6 +71,9 @@ export function AlertDetails({ alert, areaName }: { alert: PublicAlert; areaName
   const time = (iso: string) => format.dateTime(new Date(iso), BANGKOK_DATE_TIME);
   const range = (r: [string, string]) => t("range", { from: time(r[0]), to: time(r[1]) });
   const text = alertWords(alert.messages, locale, areaName || tAlert("yourArea"));
+  // The river behind this alert, if it is on its way down. Never shown on the all-clear itself:
+  // that one already says the water has gone.
+  const down = alert.level === "return" ? null : fallingForAlert(falling, alert.tambons);
   return (
     <>
       {/*
@@ -70,6 +87,29 @@ export function AlertDetails({ alert, areaName }: { alert: PublicAlert; areaName
         <p className="text-h3 font-bold">{tAlert(`summary.${alert.level}`)}</p>
       )}
       {text !== "" && <p lang={alert.messages[locale] ? locale : "th"}>{text}</p>}
+      {/*
+        The water is going down. It is grey like the stale marker and carries no level colour,
+        because it is not a level and must never read as an all-clear: the line right under it
+        says the alert still stands (safety rule 3).
+      */}
+      {down && (
+        <div
+          className="flex flex-col gap-1 rounded-xl border-2 border-alert-stale bg-jaga-ground p-3"
+          data-falling={down.gauge}
+        >
+          <p className="font-bold">
+            {tAlert("falling.line", {
+              gauge: down.gauge,
+              drop: metres(down.drop),
+              since: time(down.since),
+            })}
+          </p>
+          <p className={hint}>{tAlert("falling.note")}</p>
+          <p className={hint}>
+            {tAlert("falling.at", { level: metres(down.value), time: time(down.observedAt) })}
+          </p>
+        </div>
+      )}
       {(alert.onset || alert.returnWindow) && (
         <div className="flex flex-col gap-2 rounded-xl bg-jaga-ground p-3" data-estimate="true">
           <dl className="flex flex-col gap-2">
@@ -98,7 +138,7 @@ export function AlertDetails({ alert, areaName }: { alert: PublicAlert; areaName
  * keeps its level and gets the grey marker beside it. The two states that are not levels ("not
  * in service yet", "couldn't load") are grey cards without any level badge or color.
  */
-export function AlertHero({ status, area, areaName, now, onRetry }: Props) {
+export function AlertHero({ status, area, areaName, now, onRetry, falling }: Props) {
   const t = useTranslations("home");
   const tAlert = useTranslations("alert");
 
@@ -139,20 +179,29 @@ export function AlertHero({ status, area, areaName, now, onRetry }: Props) {
     );
   }
 
+  /*
+   * An alert in force leads with a solid band of its level's colour, not a badge on a white card
+   * (the owner, 5 Dec 2026: "too plain, people can neglect"). The card body carries a wash of the
+   * same colour, so the whole card belongs to the alert rather than looking like every other card
+   * on the screen. `normal` above keeps its quiet badge on white on purpose: the calm state must
+   * not look like the ones that ask a reader to do something.
+   */
   const { alert } = status;
   return (
     <section
       data-hero="alert"
-      className={`flex flex-col gap-3 rounded-2xl border-4 bg-jaga-surface p-5 ${LEVEL_BORDER[alert.level]}`}
+      data-hero-level={alert.level}
+      className={`flex flex-col overflow-hidden rounded-2xl border-4 bg-jaga-surface ${LEVEL_BORDER[alert.level]}`}
     >
-      {area}
-      <AlertStatus
+      <AlertBand
         level={alert.level}
         nextUpdateAt={new Date(alert.nextUpdateAt)}
         now={new Date(now)}
-        size="hero"
       />
-      <AlertDetails alert={alert} areaName={areaName} />
+      <div className="flex flex-col gap-3 p-5">
+        {area}
+        <AlertDetails alert={alert} areaName={areaName} falling={falling} />
+      </div>
     </section>
   );
 }

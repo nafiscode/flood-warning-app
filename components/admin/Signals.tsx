@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { RefreshEvery } from "@/components/admin/RefreshEvery";
 import { SignalsMap, type MapPoint } from "@/components/admin/SignalsMap";
+import { fallingForZone, metres, type ZoneFalling } from "@/lib/water-falling";
 import { coastalGate, slowReturn, type Gate, type GateReference } from "@/lib/coastal-gate";
 import {
   FORECAST_STALE_H,
@@ -377,6 +378,7 @@ function ZoneCard({
   seasonNotice,
   seasonReferences,
   seasonReviewAction,
+  falling,
   now,
   locale,
   t,
@@ -392,6 +394,7 @@ function ZoneCard({
   seasonNotice: SeasonNotice | null;
   seasonReferences: SeasonReference[];
   seasonReviewAction?: (form: FormData) => void;
+  falling?: ZoneFalling | null;
   now: number;
   locale: string;
   t: T;
@@ -414,6 +417,28 @@ function ZoneCard({
     <article className={card} data-signal-zone={zone.basin} data-suggested={s.level ?? "none"}>
       <header className="flex flex-col gap-2">
         <h2 className="text-h3 font-bold text-jaga-ink">{localName(zone.name, locale)}</h2>
+        {/*
+          The water is going down (5 Dec 2026). Grey, like the public marker: it is a measurement
+          beside a level, not a level, and it never means the alert may be dropped.
+        */}
+        {falling ? (
+          <div
+            className="flex flex-col gap-1 rounded-xl border-2 border-alert-stale p-3"
+            data-signal-falling={falling.gauge}
+          >
+            <p className="font-bold text-jaga-ink">{t("falling.title")}</p>
+            <p>
+              {t("falling.line", {
+                gauge: falling.gauge,
+                drop: metres(falling.drop),
+                since: when(locale, Date.parse(falling.since)),
+                level: metres(falling.value),
+                time: when(locale, Date.parse(falling.observedAt)),
+              })}
+            </p>
+            <p className={hint}>{t("falling.note")}</p>
+          </div>
+        ) : null}
         <div
           className="flex flex-col gap-2 rounded-xl border-2 border-jaga-edge p-3"
           data-signal-suggestion
@@ -1398,6 +1423,7 @@ export function SignalsView({
   levelsAction,
   reservoirs,
   refreshMinutes,
+  falling = [],
 }: {
   data: Signals;
   /** One row per river mouth (`coastal_gate_reference`); empty until the migration is applied. */
@@ -1410,6 +1436,12 @@ export function SignalsView({
   seasonNotices?: SeasonNotice[];
   seasonReferences?: SeasonReference[];
   seasonReviewAction?: (form: FormData) => void;
+  /**
+   * "The water is going down" per zone (5 Dec 2026), the same rows the public map and the alert
+   * card read, so the console cannot disagree with what a reader sees. Empty until the migration
+   * is applied.
+   */
+  falling?: ZoneFalling[];
   locale: string;
   t: T;
   action?: (form: FormData) => void;
@@ -1563,6 +1595,7 @@ export function SignalsView({
           seasonNotice={openNoticeFor(seasonNotices, zone.id)}
           seasonReferences={seasonReferences}
           seasonReviewAction={seasonReviewAction}
+          falling={fallingForZone(falling, zone.id)}
           now={data.now}
           locale={locale}
           t={t}

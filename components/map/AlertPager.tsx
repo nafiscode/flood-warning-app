@@ -6,6 +6,7 @@ import { useState } from "react";
 import { AlertDetails } from "@/components/home/AlertHero";
 import { AlertStatus } from "@/components/alerts/AlertStatus";
 import { severity, type PublicAlert } from "@/lib/public-status";
+import type { ZoneFalling } from "@/lib/water-falling";
 import { buttonQuiet, hint } from "@/lib/ui";
 
 export type PagedAlert = { alert: PublicAlert; tambons: string[] };
@@ -35,10 +36,12 @@ export function AlertPager({
   alerts,
   tambonName,
   now,
+  falling,
 }: {
   alerts: readonly PagedAlert[];
   tambonName: (code: string) => string;
   now: number;
+  falling?: ZoneFalling[];
 }) {
   const t = useTranslations("map.alertsList");
   const [at, setAt] = useState(0);
@@ -82,6 +85,7 @@ export function AlertPager({
       <AlertDetails
         alert={alert}
         areaName={names.length > 1 ? t("more", { name: names[0]!, count: names.length - 1 }) : names[0]}
+        falling={falling}
       />
       <p>
         <span className={`block ${hint}`}>{t("areas")}</span>

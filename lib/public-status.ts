@@ -1,4 +1,5 @@
 import { ALERT_LEVELS, type AlertLevel } from "@/lib/brand/tokens";
+import type { ZoneFalling } from "@/lib/water-falling";
 
 export { alertWords, fillArea } from "@/lib/alert-words";
 
@@ -53,6 +54,13 @@ export type PublicStatus = {
   inService: boolean;
   /** Newest first. */
   alerts: PublicAlert[];
+  /**
+   * Zones under an alert whose river is measurably falling (5 Dec 2026). A marker beside the
+   * level, never a level: see lib/water-falling.ts. Optional, so a payload from a database
+   * without `zone_water_falling()` - or a fixture written before it existed - is still valid and
+   * simply shows no marker.
+   */
+  falling?: ZoneFalling[];
 };
 
 /** What a tambon shows. "notInService" and "unknown" are not levels and never look like one. */

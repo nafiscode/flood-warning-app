@@ -430,6 +430,7 @@ export function DashboardView(props: DashboardViewProps) {
   // The reviewed level words the badges use, so the zone's label can never name a level
   // differently from the alert card beside it.
   const tAlert = useTranslations("alert");
+  const tZone = useTranslations("map.zone");
   const tNear = useTranslations("reportsNear");
   const locale = useLocale();
   /*
@@ -754,8 +755,16 @@ export function DashboardView(props: DashboardViewProps) {
    * never disagree about what is in force (lib/zone-layer.ts).
    */
   const zoneData = useMemo(
-    () => zoneCollection(data?.zones ?? [], status, locale, (l) => tAlert(`level.${l}`)),
-    // `tAlert` is stable for a language, and `locale` is in the list, so it is not a dependency.
+    () =>
+      zoneCollection(
+        data?.zones ?? [],
+        status,
+        locale,
+        (l) => tAlert(`level.${l}`),
+        tZone("falling"),
+      ),
+    // `tAlert` and `tZone` are stable for a language, and `locale` is in the list, so they are
+    // not dependencies.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data?.zones, status, locale],
   );
@@ -1628,6 +1637,7 @@ export function DashboardView(props: DashboardViewProps) {
         area={<p className="font-bold">{pickName(locale, selection.nameTh, selection.nameEn)}</p>}
         areaName={tambonInWords(locale, selection)}
         now={now}
+        falling={status?.falling}
       />
     );
   } else if (selection?.kind === "place") {
@@ -3227,7 +3237,12 @@ export function DashboardView(props: DashboardViewProps) {
                     ) : alerts.length === 0 ? (
                       <p>{status.inService ? t("alertsList.none") : tHome("notInService.body")}</p>
                     ) : (
-                      <AlertPager alerts={alerts} tambonName={tambonName} now={now} />
+                      <AlertPager
+                        alerts={alerts}
+                        tambonName={tambonName}
+                        now={now}
+                        falling={status?.falling}
+                      />
                     )}
                     {/*
                      * Scoped to one province while another is in alarm: say so, and offer the
