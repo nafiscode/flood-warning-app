@@ -2190,9 +2190,14 @@ past 16.50; without it, 16.60 m still graded only Warning.
 gauge is already named in `signal_feed`. Called first, it silently did nothing - which is how the
 Bang Nara seed came to do those two steps in that order.
 
-**Not applied.** Steps 1-3 of seed 65 are in; steps 4-5 (the key gauge and its levels) are written
-and verified 40/40 in a rolled-back run, but applying them changes what the zone can publish, so it
-waits on the owner. **Arming stays a separate tick per gauge** (safety rule 2). Two cautions for
+**Applied to jaga-dev, 4 Dec 2026, on the owner's "load it".** All of seed 65 is now in and
+**verified live 40/40** (`.claude/local/saiburi-zone-check.mjs --applied`): `signal_feed` names
+X.273 (1087618), `gauge_role()` returns `key` for it and null for the other five, and the zone holds
+exactly one threshold - `key_level_m {watch 14.9, warning 15.5, evacuate 16.5}`, X.273's own levels
+and not its bank, still marked provisional so a figure an admin sets would win. Nothing else moved:
+five zones, 208 tambon rows, nine gauges armed, `auto_alarm_events` still 0, alerts still 11. None
+of the six is armed, so none of this can publish yet, and all six rivers are well below their Watch
+(X.273 13.12 m against 14.90; SKN003 22.38 against 22.85, the closest). **Arming stays a separate tick per gauge** (safety rule 2). Two cautions for
 that decision: SKN003 went over its bank 17 times in 4.9 years, so arming it would be noisy; and
 SKN001 has 0 floods in its record and SAY002 only 2 in 14.2 years, so their levels rest on the rise
 method alone, never on a scored flood.
