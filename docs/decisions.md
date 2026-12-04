@@ -2254,3 +2254,26 @@ X.184 24.69 against 27.65).
 
 `auto_alarm_suspect()` reads the **three** newest readings and takes the worst step, which is why
 the last two alone being clean was not enough. Worth remembering for the next fire test.
+
+## 2026-12-04 - Nothing of the map shows before the flight
+
+The owner: "at the start there was the cloud and wave symbol appeared half second before the
+animation start, please make sure nothing shows before the animation."
+
+- What they saw: a map built in space still drew its own layers - the sea's wave marks, the rain
+  clouds, the outlines - for the half-second between the map being ready and the camera leaving,
+  because the flight only switched them off once it was running. That half-second is a glimpse of
+  the very thing the flight exists to arrive at.
+- A map built in space now switches its layers off as soon as the style is in, before the first
+  frame, and again after each style swap until the flight takes over (the basemap settles in just
+  after the map loads, which brings them back). What is switched off is kept per map and handed
+  to the flight, so the flight's own reveal at the end puts back everything, whoever hid it.
+- `introLand` now reveals them too. That matters when the flight never runs after all: the map
+  was built in space and then something said no, and nothing else would ever turn it back on.
+- First try used `styledata` and left the handler unguarded: the map never finished loading at
+  all. `styledata` also fires while a style is half in. It is `style.load` now, everything inside
+  it caught, and the hide itself cannot throw - the flight is decoration and must never be what
+  stops a map from appearing.
+- Checked on a production build at 390x780: in the window before the camera leaves, no marker is
+  showing and the frame is empty; after the flight the map is the same extent, orientation and
+  pins as a map that never flew. Map e2e 28/28.

@@ -559,6 +559,53 @@ export type GestureText = { twoFingers: string; zoomCtrl: string; zoomCmd: strin
  * screen because Web Mercator imagery stops near 85 degrees and some machines draw the last sliver
  * to the pole as a stretched point ("a lemon", the owner, 25 Oct 2026).
  */
+/**
+ * The style layers the opening has switched off, kept per map so that whatever is hidden before
+ * the flight starts is put back by the flight when it ends. A map built in space hides them as
+ * soon as the style is in; the flight then goes on hiding them after each style swap.
+ */
+const introHidden = new WeakMap<MapLibreMap, Set<string>>();
+
+/**
+ * Maps whose flight is running. Before this is set, the map was built in space and is waiting for
+ * the flight to be asked for, and the opening keeps the style switched off on its own; once the
+ * flight is running it does that itself, and knows when to turn the map back on.
+ */
+const introRunning = new WeakSet<MapLibreMap>();
+
+/**
+ * Switch off everything the map would otherwise draw, so the only things on screen are the
+ * Earth, the cloud deck and the map's own controls. Wrapped round a sphere the ordinary layers
+ * look like a candy wrapper, and before the camera leaves they are a glimpse of the map the
+ * flight exists to arrive at (the owner, 4 Dec 2026: "make sure nothing shows before the
+ * animation"). A layer already switched off for its own reasons is left alone, so turning them
+ * back on cannot show something that was never meant to be seen.
+ */
+function introHideLayers(map: MapLibreMap): Set<string> {
+  let hidden = introHidden.get(map);
+  if (!hidden) {
+    hidden = new Set<string>();
+    introHidden.set(map, hidden);
+  }
+  try {
+    for (const layer of map.getStyle()?.layers ?? []) {
+      if (
+        layer.id === INTRO_FLAT_LAYER ||
+        layer.id === INTRO_LAYER ||
+        layer.id === INTRO_REGION_LAYER ||
+        map.getLayoutProperty(layer.id, "visibility") === "none"
+      )
+        continue;
+      map.setLayoutProperty(layer.id, "visibility", "none");
+      hidden.add(layer.id);
+    }
+  } catch (error) {
+    // A style half in. Whatever is showing now is switched off at the next chance.
+    console.error("map intro", error);
+  }
+  return hidden;
+}
+
 function introCamera(
   map: MapLibreMap,
 ): { center: { lng: number; lat: number }; goal: number; zoom: number } | null {
@@ -623,9 +670,30 @@ function introStart(map: MapLibreMap, container: HTMLElement): void {
         // Nothing to turn off.
       }
       map.setProjection(introProjection(camera.goal));
+      /*
+       * And nothing of the map itself, from the very first frame. Without this the style paints
+       * its own layers on the globe for the half-second between the map being ready and the
+       * camera leaving - the owner saw a cloud and a wave go by before the flight began.
+       */
+      introHideLayers(map);
     } catch (error) {
       console.error("map intro", error);
       introLand(map, container);
+    }
+  });
+  /*
+   * Each time the style is replaced before the flight has taken over - the basemap settles in
+   * just after the map loads - its layers come back visible, so they are switched off again.
+   * This stands down the moment the flight is running its own, and it can never be what stops a
+   * map from loading: style.load (not styledata, which also fires while a style is half in) and
+   * everything inside it caught.
+   */
+  map.on("style.load", () => {
+    try {
+      if (introRunning.has(map)) return;
+      if (container.getAttribute("data-map-intro") === "fly") introHideLayers(map);
+    } catch (error) {
+      console.error("map intro", error);
     }
   });
 }
@@ -637,6 +705,14 @@ function introStart(map: MapLibreMap, container: HTMLElement): void {
 function introLand(map: MapLibreMap, container: HTMLElement): void {
   try {
     container.removeAttribute("data-map-intro");
+    /*
+     * Anything the opening switched off goes back on. This matters most when the flight never
+     * runs at all - the map was built in space and then something said no - because then nothing
+     * else would ever turn the map back on and the reader would be left with an empty frame.
+     */
+    for (const id of introHidden.get(map) ?? [])
+      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "visible");
+    introHidden.delete(map);
     try {
       map.setProjection({ type: "mercator" });
     } catch {
@@ -942,23 +1018,15 @@ function flyIn(map: MapLibreMap, onDone?: () => void): void {
    * they look like a candy wrapper. They come back under the Earth picture, which is still solid,
    * a little before it fades into the flat map.
    */
-  const hidden = new Set<string>();
+  // The same set the map may already have filled before the flight began, so nothing is left off.
+  const hidden = introHidden.get(map) ?? new Set<string>();
+  introHidden.set(map, hidden);
   let revealed = false;
   /** True from the moment the camera leaves for space; before that the map is left alone. */
   let started = false;
   const hideBasemap = () => {
     if (revealed || !started) return;
-    for (const layer of map.getStyle()?.layers ?? []) {
-      if (
-        layer.id === INTRO_FLAT_LAYER ||
-        layer.id === INTRO_LAYER ||
-        layer.id === INTRO_REGION_LAYER ||
-        map.getLayoutProperty(layer.id, "visibility") === "none"
-      )
-        continue;
-      map.setLayoutProperty(layer.id, "visibility", "none");
-      hidden.add(layer.id);
-    }
+    introHideLayers(map);
   };
   const reveal = () => {
     if (revealed) return;
@@ -1138,6 +1206,7 @@ function flyIn(map: MapLibreMap, onDone?: () => void): void {
     map.off("style.load", safeDress);
     map.off("styledata", safeLift);
     map.off("zoom", revealAt);
+    introRunning.delete(map);
     reveal();
     clouds?.stop();
     map.getContainer().removeAttribute("data-map-intro");
@@ -1208,6 +1277,7 @@ function flyIn(map: MapLibreMap, onDone?: () => void): void {
   const start = safely(() => {
     if (started || done) return;
     started = true;
+    introRunning.add(map);
     container.setAttribute("data-map-intro", "fly");
     toSpace();
     try {
