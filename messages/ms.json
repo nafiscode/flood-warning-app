@@ -337,7 +337,8 @@
       "line": "Paras air di stesen {gauge} turun {drop} m dari paras tertinggi pada {since}",
       "note": "Ini belum amaran “balik rumah”. Amaran ini masih berkuat kuasa pada parasnya.",
       "at": "Bacaan terbaharu {level} m MSL, diukur pada {time}. Ini bacaan, bukan ramalan."
-    }
+    },
+    "inForce": "Berkuat kuasa sekarang"
   },
   "sos": {
     "phoneAsk": {

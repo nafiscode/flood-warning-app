@@ -337,7 +337,8 @@
       "line": "The water at station {gauge} has fallen {drop} m from its peak at {since}",
       "note": "This is not an all-clear. This alert still stands, at the same level.",
       "at": "Newest reading {level} m MSL, taken at {time}. A measurement, not a forecast."
-    }
+    },
+    "inForce": "In force now"
   },
   "sos": {
     "phoneAsk": {
