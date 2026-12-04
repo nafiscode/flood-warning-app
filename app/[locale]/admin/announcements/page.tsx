@@ -4,6 +4,7 @@ import { AnnouncementDraft } from "@/components/admin/AnnouncementDraft";
 import { AreaTree } from "@/components/admin/AreaTree";
 import { DualTime } from "@/components/admin/DualTime";
 import { readAreas } from "@/lib/admin-alerts";
+import { siteUrl } from "@/lib/site";
 import { isAdminHere } from "@/lib/admin-guard";
 import { ANNOUNCE_HOURS, readAnnouncements } from "@/lib/admin-tools";
 import {
@@ -77,6 +78,15 @@ export default async function Announcements({
             th: t("announce.draft.noTeam.th"),
             ms: t("announce.draft.noTeam.ms"),
             en: t("announce.draft.noTeam.en"),
+          }}
+        />
+        <AnnouncementDraft
+          kind="install"
+          label={t("announce.draft.install.button")}
+          text={{
+            th: t("announce.draft.install.th", { url: `${siteUrl()}/install` }),
+            ms: t("announce.draft.install.ms", { url: `${siteUrl()}/ms/install` }),
+            en: t("announce.draft.install.en", { url: `${siteUrl()}/en/install` }),
           }}
         />
         {(["th", "ms", "en"] as const).map((lang) => (

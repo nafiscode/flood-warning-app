@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
+import { useSyncExternalStore } from "react";
 import { AlertBadge } from "@/components/alerts/AlertBadge";
 import { DrillMark } from "@/components/alerts/DrillMark";
 import { ClockIcon, InstallIcon, LifebuoyIcon, MegaphoneIcon } from "@/components/icons";
@@ -8,12 +9,13 @@ import { BankSceneButton } from "@/components/map/BankScene";
 import { ShareJagaButton } from "@/components/ShareJagaButton";
 import { Link } from "@/i18n/navigation";
 import { alertWords } from "@/lib/alert-words";
+import { splitOwnLinks } from "@/lib/announce-link";
 import { localName } from "@/lib/places";
 import { ADMIN_QUEUE_HREF, type NoticeItem } from "@/lib/notices";
 
 /**
- * One item of the bell's list. An alert keeps its level badge — icon, word and colour together,
- * never colour alone — and an announcement never borrows an alert's look, so nothing in this
+ * One item of the bell's list. An alert keeps its level badge â€” icon, word and colour together,
+ * never colour alone â€” and an announcement never borrows an alert's look, so nothing in this
  * list can be mistaken for a warning (safety rules 3 and 10).
  */
 function Item({ item, unread, locale }: { item: NoticeItem; unread: boolean; locale: string }) {
@@ -34,6 +36,14 @@ function Item({ item, unread, locale }: { item: NoticeItem; unread: boolean; loc
         ? item.places.map((place) => place.label).join(", ")
         : t("yourArea");
   const text = (messages: Record<string, string>) => messages[locale] ?? messages.th;
+  // An announcement may point at one of Jaga's own pages (the install guide): those addresses,
+  // and only those, are drawn as links. The origin is empty on the server and for the first paint, so the
+  // server's words and the browser's first words are the same.
+  const origin = useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => "",
+  );
 
   return (
     <li
@@ -95,7 +105,17 @@ function Item({ item, unread, locale }: { item: NoticeItem; unread: boolean; loc
       {item.kind === "alertEnded" && <p>{t("ended")}</p>}
       {item.kind === "announcement" && (
         <>
-          <p>{text(item.messages)}</p>
+          <p>
+            {splitOwnLinks(text(item.messages) ?? "", origin).map((part, i) =>
+              part.path ? (
+                <a key={i} href={part.path} className="break-all font-bold underline">
+                  {part.text}
+                </a>
+              ) : (
+                <span key={i}>{part.text}</span>
+              ),
+            )}
+          </p>
           <p className="text-small text-jaga-text-2">{t("announcementNote")}</p>
           {/* An announcement may ask the reader to pass the app on (A10): the button opens the
               phone's own share sheet and nothing about it reads as an alert (safety rule 10). */}
@@ -164,9 +184,9 @@ function Item({ item, unread, locale }: { item: NoticeItem; unread: boolean; loc
               {
                 level: tLevel(item.level),
                 zone: item.names ? localName(item.names, locale) : item.zone,
-                gauge: item.gauge ?? "–",
-                percent: item.percent ?? "–",
-                value: item.value ?? "–",
+                gauge: item.gauge ?? "â€“",
+                percent: item.percent ?? "â€“",
+                value: item.value ?? "â€“",
                 time: format.dateTime(new Date(item.deadline), {
                   timeZone: "Asia/Bangkok",
                   hour: "2-digit",

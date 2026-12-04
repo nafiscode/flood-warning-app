@@ -164,6 +164,7 @@ export async function pushAnnouncement(
           { id, messages },
           t.locale,
           ANNOUNCE_TITLE[t.locale] ?? ANNOUNCE_TITLE.th!,
+          siteUrl(),
         );
         if (!payload) continue;
         try {

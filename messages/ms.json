@@ -262,6 +262,21 @@
       "text": "Jaga memberi amaran banjir, menghantar permintaan bantuan dan menunjukkan tempat selamat berhampiran, untuk Pattani, Yala, Narathiwat dan Songkhla. Percuma, buka terus tanpa memasang apa-apa.",
       "copied": "Pautan disalin. Tampal dalam sembang.",
       "manual": "Salin pautan ini dan tampal dalam sembang"
+    },
+    "page": {
+      "title": "Pasang Jaga pada peranti anda",
+      "intro": "Sekali sahaja, kurang seminit. Pilih peranti anda, kemudian ikuti panduan bergerak langkah demi langkah.",
+      "pick": "Peranti dan pelayar anda",
+      "installed": "Jaga sudah dibuka dari ikon pada peranti ini. Tiada apa lagi yang perlu dibuat.",
+      "note": "Jaga boleh digunakan tanpa dipasang. SOS, talian kecemasan dan status kawasan boleh dibuka bila-bila masa. Memasang membantu Jaga terbuka lebih cepat dan menerima pemberitahuan dengan lebih baik."
+    },
+    "pick": {
+      "iosSafari": "iPhone / iPad (Safari)",
+      "iosOther": "iPhone / iPad (Chrome, Edge, Firefox)",
+      "android": "Android",
+      "desktop": "Windows / Chromebook (Chrome, Edge)",
+      "macSafari": "Mac (Safari)",
+      "inApp": "Dibuka dalam LINE atau Messenger"
     }
   },
   "alert": {
@@ -3703,6 +3718,12 @@
           "th": "พื้นที่ของคุณยังไม่มีทีมกู้ภัยลงทะเบียน โปรดแชร์แอป Jaga ให้ทีมหรือหน่วยงานที่คุณรู้จัก เพื่อให้พวกเขาใช้แอปช่วยเหลือคุณเมื่อคุณต้องการ การกดปุ่ม SOS โดยไม่มีทีมลงทะเบียนในพื้นที่ แอปจะช่วยประสานความช่วยเหลือให้ไม่ได้ แชร์แอปเลยตอนนี้",
           "ms": "Kawasan anda belum ada pasukan penyelamat yang berdaftar. Sila kongsi aplikasi Jaga kepada pasukan atau organisasi yang anda kenal, supaya mereka boleh guna aplikasi ini untuk membantu anda apabila anda perlukan. Jika anda tekan butang SOS tanpa pasukan berdaftar di kawasan anda, aplikasi tidak dapat menyalurkan bantuan kepada anda. Kongsi aplikasi sekarang.",
           "en": "Your area has no rescue team registered yet. Please share the Jaga app with teams or organisations you know, so they can use the app to help you when you need it. If you press SOS with no team registered in your area, the app cannot facilitate help for you. Share the app now."
+        },
+        "install": {
+          "button": "Guna teks “Pasang Jaga pada peranti”",
+          "th": "ถ้ายังไม่ได้เพิ่ม Jaga ไว้ที่หน้าจอหลัก ตอนนี้เป็นเวลาที่ดี ทำครั้งเดียว ไม่ถึงหนึ่งนาที เปิดจากไอคอนได้ทันที แม้ไม่มีสัญญาณก็ยังเปิดดูสายด่วนและที่ปลอดภัยที่บันทึกไว้ได้ และ iPhone จะรับการแจ้งเตือนได้เมื่อเพิ่ม Jaga ไว้ที่หน้าจอหลักแล้วเท่านั้น SOS ใช้ได้เสมอแม้ไม่ติดตั้ง ดูวิธีทำแบบเคลื่อนไหวสำหรับเครื่องของคุณ: {url}",
+          "ms": "Jika anda belum menambah Jaga ke skrin utama, sekarang masa yang baik. Cuma sekali, kurang seminit. Jaga terbuka terus dari ikon. Tanpa isyarat pun, talian kecemasan dan tempat selamat yang disimpan masih boleh dibuka. iPhone hanya boleh menerima pemberitahuan selepas Jaga ditambah ke skrin utama. SOS sentiasa boleh digunakan walaupun tidak dipasang. Lihat panduan bergerak untuk peranti anda: {url}",
+          "en": "If you have not added Jaga to your home screen yet, now is a good time. It takes under a minute, once. Jaga opens straight from its icon. With no signal you can still open the hotlines and your saved safe places. An iPhone can only receive notifications once Jaga is on the home screen. SOS always works without installing. See the moving guide for your device: {url}"
         }
       },
       "send": "Hantar pengumuman",

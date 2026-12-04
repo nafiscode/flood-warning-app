@@ -8,6 +8,7 @@
  * sound a notification makes.
  */
 import { alertWords } from "@/lib/alert-words";
+import { announcementLink } from "@/lib/announce-link";
 export const ALERT_LEVELS_PUSHED = ["watch", "warning", "evacuate", "return"] as const;
 export type PushLevel = (typeof ALERT_LEVELS_PUSHED)[number];
 
@@ -109,6 +110,8 @@ export function announcementPayload(
   announcement: { id: string; messages: Record<string, string> },
   locale: string,
   title: string,
+  /** Jaga's own address: when the words point at one of its pages, a tap opens that page. */
+  origin = "",
 ): CasePayload | null {
   const body = announcement.messages[locale] ?? announcement.messages.th ?? "";
   if (!body) return null;
@@ -116,7 +119,7 @@ export function announcementPayload(
     kind: "announcement",
     title,
     body: clip(body),
-    url: locale === "th" ? "/" : `/${locale}`,
+    url: announcementLink(body, origin) ?? (locale === "th" ? "/" : `/${locale}`),
     tag: `announcement-${announcement.id}`,
     sticky: false,
   };

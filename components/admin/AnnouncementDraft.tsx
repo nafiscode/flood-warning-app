@@ -12,9 +12,12 @@ import { buttonSecondary } from "@/lib/ui";
 export function AnnouncementDraft({
   label,
   text,
+  kind = "noTeam",
 }: {
   label: string;
   text: { th: string; ms: string; en: string };
+  /** "noTeam" picks its recipients and the Share button; "install" is for everyone, three days. */
+  kind?: "noTeam" | "install";
 }) {
   function fill() {
     const form = document.querySelector<HTMLFormElement>("form[data-announce-form]");
@@ -23,10 +26,15 @@ export function AnnouncementDraft({
       const field = form.elements.namedItem(name);
       if (field instanceof HTMLTextAreaElement) field.value = value;
     }
-    const noTeam = form.querySelector<HTMLInputElement>('input[name="scope"][value="noTeam"]');
-    if (noTeam) noTeam.checked = true;
+    const scope = form.querySelector<HTMLInputElement>(
+      `input[name="scope"][value="${kind === "install" ? "all" : "noTeam"}"]`,
+    );
+    if (scope) scope.checked = true;
     const cta = form.querySelector<HTMLInputElement>('input[name="cta"][value="share_app"]');
-    if (cta) cta.checked = true;
+    if (cta) cta.checked = kind === "noTeam";
+    // The install guide is worth keeping in the bell for three days.
+    const hours = form.elements.namedItem("hours");
+    if (kind === "install" && hours instanceof HTMLSelectElement) hours.value = "72";
   }
 
   return (
@@ -34,7 +42,7 @@ export function AnnouncementDraft({
       type="button"
       onClick={fill}
       className={`${buttonSecondary} self-start`}
-      data-draft="noTeam"
+      data-draft={kind}
     >
       {label}
     </button>
