@@ -2515,3 +2515,55 @@ Two habits follow from it, and they are not new: **a new file goes into git the 
 imports it**, not at the end of the work; and in a shared tree **commit by path, never `-a`**.
 `.claude/local/commit-mine.sh` exists for exactly this and was what committed the rest of this
 work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
+
+## 2026-12-05 — A rising river is one alert: a step up supersedes what it covers
+
+- **Why now:** at 05:14 Bangkok the owner published a Watch for the Bang Nara by hand, 16 tambons.
+  At 10:05 X.73 crossed its Warning line and the alarm published a real Warning to the same 16
+  tambons — as a **separate** alert, the Watch left standing. For two and a half hours those
+  tambons carried two alerts at two levels and the map's pager read "1 of 2". At 12:34 somebody
+  cancelled the Watch by hand. That tidying up is now done by the code.
+- **Decision:** when the automatic alarm publishes a level for a zone (or a dam), every alert
+  already in force whose **own area lies inside** that alert's area and whose **level is lower**
+  is superseded by it (`auto_alarm_chain()`, `auto_alarm_chain_head()`, migration
+  `..a8_alert_chain`). The old `auto_alarm_events_supersedes_is_return` check — a link only on an
+  all-clear — is dropped. Three things follow from "inside" and "lower", and they are the whole
+  safety argument:
+  - **Nobody is dropped.** The new alert reaches the zone's whole tambon list, which contains the
+    area of everything it replaces, so every person who was warned is warned again, at the higher
+    level. An alert reaching **beyond** the zone is never touched, so a basin Warning can neither
+    retire a province-wide alert nor swell to cover one.
+  - **No level is hidden or lowered** (safety rule 3). The chain only runs upwards: Watch →
+    Warning → Evacuate. The all-clear remains the one step down, and it already worked this way.
+  - **A drill supersedes a drill and a real alert a real one**, never across — the rule the
+    all-clear has carried since October.
+- **It supersedes an alert a person issued**, when that alert is lower and inside the zone,
+  because that is what the owner asked for and what they did by hand this morning. This does not
+  publish anything (safety rule 2 stands): a person's Watch is retired only by a higher alert that
+  the owner's own ticked gauge has already caused to be published, and the Watch is marked
+  superseded, never cancelled, so the record of what was said stands.
+  `system_settings.auto_alarm.chain_human` (default **true**, as asked) takes a person's alerts
+  out of it in one statement. **Flagged for the owner's word**, as it is code retiring a person's
+  alert.
+- **Decided at publishing time, not when the draft is written:** a held draft can sit out its
+  twenty-minute grace period while an admin cancels, replaces or raises something. The draft
+  records its link so the console can show it, the link is checked again before use, and an
+  upgrade is **never refused** for want of its predecessor — if that alert has gone the link is
+  dropped, the reason written to the event's note, and the alert goes out alone.
+- **The alarm still never publishes a Watch.** `auto_alarm_reading()` grades at Warning and above
+  and `auto_alarm_events_level_check` allows only warning, evacuate and return, so a Watch in a
+  chain is always one a person issued. X.174 (5.94 m, Watch 5.90) and X.240 (21.40 m, Watch 21.20)
+  stood above their Watch lines today and correctly published nothing; both now show in the
+  admins' new Watch bell line instead. Whether the alarm should ever publish a Watch itself is a
+  separate decision and is left to the owner.
+- **Verified on jaga-dev:** applied after diffing the live `pg_get_functiondef()` of
+  `auto_alarm_check()` and `auto_alarm_publish()` and splicing the change into those exact bodies
+  (so the rain guard of `..a8_all_clear_rain` and `auto_alarm_decide` are carried, not reverted).
+  `chain-check.mjs` 28/28, and the whole alarm family re-run green afterwards: all-clear 18/18,
+  rain 32/32, falling 17/17, silent bell 16/16, Watch line 13/13. `tests/rls/alert-chain.test.ts`
+  (11 cases) is written but **unrun on the laptop** — CI is its first run.
+- **Two of the five checks failed first for reasons that were not the code:** X.73's real Warning
+  in force blocks a new Warning over a zone sharing its tambons (the alarm's own quiet-window
+  guard, working), and the rain fixtures were sitting on top of the **real** rain the Bang Nara
+  and Sai Buri now receive — the feed fix of this morning is live and reporting 1.4 mm. Both
+  scripts now start from a quiet world.
