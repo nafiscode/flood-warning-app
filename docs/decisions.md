@@ -2567,3 +2567,48 @@ work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
   guard, working), and the rain fixtures were sitting on top of the **real** rain the Bang Nara
   and Sai Buri now receive — the feed fix of this morning is live and reporting 1.4 mm. Both
   scripts now start from a quiet world.
+
+## 2026-12-05 — The alarm publishes a Watch itself
+
+- **Decision (owner):** the automated alarm now publishes at the **Watch** level too, and the
+  gauges already standing above their Watch lines were to fire at once. This widens the one
+  exception to safety rule 2 — the only path by which code publishes an alert — so the terms are
+  written out in `..a8_alarm_watch` and here.
+- **What is unchanged, which is nearly everything:** two fresh readings, both at or above the
+  line, inside `max_age_h` (3 h); the 2 m/h sanity guard still holds a jump as a broken sensor and
+  marks the gauge suspect; the gauge must still be ticked by an admin and the alert carries that
+  admin as its issuer, marked not reviewed, written to `audit_log`; the 12 h quiet window and the
+  "this level or worse is already in force" guard still hold, so a river hovering on its line
+  publishes once, not repeatedly; and a Watch never stands in the way of the Warning that follows,
+  which supersedes it (the chain of `..a8_alert_chain`).
+- **What is new:** `auto_alarm_reading()` gains a Watch rung below the Warning one — the zone's
+  own Watch level for a key gauge (`key_level_m`, present for all five zones), else the gauge's
+  own `gauge_levels.watch_m` (present for all 28 armed gauges). `auto_alarm_events_level_check`
+  now allows `watch`. The automatic all-clear answers a Watch as well, by the same test as any
+  other level (clearly below the line that fired it, two fresh readings, after six hours, with the
+  rain asked) — without which a Watch the alarm published could never close itself.
+- **A Watch goes out by push alone**, unless `auto_alarm.watch_line` is turned on (default
+  **false**). This is a delivery judgement, not a change to the alert: LINE allows 500 messages a
+  month on the free plan, 13 were spent in December, and one send reaches up to 134 followers. A
+  Watch is the most frequent level, and a quota spent on Watches is a quota missing when an
+  Evacuate needs it; push is the primary channel and is unmetered. One statement turns it on.
+  Related: an all-clear now travels exactly the roads of the alert it answers (`old.channels`), so
+  the all-clear of a push-only Watch spends no LINE message either.
+- **How often it will speak**, measured over the 60 days to 5 Dec across the 28 armed gauges: 21
+  never crossed their Watch line. The rest: X.73 67 readings of 1,103, SKN003 63 of 4,799,
+  X.174 27 of 1,119, X.240 5 of 1,120, SKN001 5 of 4,776, SKN002 3 of 1,193. With the quiet window
+  that is a handful of episodes a season.
+- **It fired within the minute, for real:** the cron tick at 16:05 Bangkok published a **Watch for
+  คลองอู่ตะเภา**, 30 tambons, from X.174 at 5.91 m against its 5.90 m line — push only, not a
+  drill, not reviewed, issuer the admin who armed the gauge, reason from the reviewed Thai
+  template, next update in 3 h. X.240 (21.38 m against 21.20) raised nothing further: same zone,
+  same level, held by the quiet window, which is the design.
+- **Verified:** `watch-alarm-check.mjs` 28/28, in a rolled-back transaction and again against the
+  applied state. `tests/rls/auto-alarm-watch.test.ts` (11 cases) is written but **unrun on the
+  laptop** — CI is its first run.
+- **Two things left for the owner, neither changed here:** X.77 is armed but is not in
+  `season_baseflow`, the test for "this reading is the river, not the sea or a turbine" (it sits at
+  35.1 m against a 37.4 m Watch, and its position is already disputed by 24 km); and an automatic
+  alert's `next_update_at` is three hours away with nothing to refresh it, so the Bang Nara
+  Warning of 10:05 already carries the grey "not updated since" marker. Whether the alarm should
+  re-issue, extend, or leave that to an admin is a decision, not a bug.
