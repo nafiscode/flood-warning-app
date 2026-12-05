@@ -197,13 +197,20 @@ describe("back to the map", () => {
 });
 
 /** Where the phone band's block starts: the last mention of its query is the block itself. */
+/*
+ * The stylesheet, with its line endings normalised: git checks it out with CRLF on Windows
+ * (`.gitattributes` has `text=auto`), and these tests ask what the CSS says, not how its lines
+ * end. Without this they fail on the owner's laptop and pass in CI.
+ */
+const readStylesheet = () => readFileSync("app/globals.css", "utf8").replace(/\r\n/g, "\n");
+
 function phoneBlockAt(css: string): number {
   const at = css.lastIndexOf(`@media ${PHONE_QUERY.slice(0, PHONE_QUERY.indexOf(","))}`);
   return at;
 }
 
 describe("the home screen's arrangement on a phone, in app/globals.css", () => {
-  const css = readFileSync("app/globals.css", "utf8");
+  const css = readStylesheet();
   const block = () => {
     const at = css.indexOf("@media (max-width: 1023.98px) {");
     return css.slice(at, css.indexOf("\n}", at));
@@ -241,7 +248,7 @@ describe("the home screen's arrangement on a phone, in app/globals.css", () => {
  * here is the grid they are placed on, and that a band is nothing at all off the console.
  */
 describe("the home screen's bands on a laptop, in app/globals.css", () => {
-  const css = readFileSync("app/globals.css", "utf8");
+  const css = readStylesheet();
   const rule = (selector: string) => {
     const at = css.indexOf(`${selector} {`);
     expect(at, selector).toBeGreaterThan(-1);
@@ -332,7 +339,7 @@ describe("the home screen's bands on a laptop, in app/globals.css", () => {
 });
 
 describe("the phone's arrangement in app/globals.css", () => {
-  const css = readFileSync("app/globals.css", "utf8");
+  const css = readStylesheet();
 
   it("asks the exact complement of the console's own question, and only once", () => {
     /*

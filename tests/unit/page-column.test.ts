@@ -4,7 +4,13 @@ import { describe, expect, it } from "vitest";
 import { formColumn } from "@/lib/ui";
 
 const root = process.cwd();
-const read = (path: string) => readFileSync(join(root, path), "utf8");
+/*
+ * Read with the line endings normalised. Git checks these files out with CRLF on Windows
+ * (`.gitattributes` has `text=auto`), and every assertion below is about what the stylesheet
+ * says, never about how its lines end. Without this the whole block fails on the owner's
+ * laptop and passes in CI, which is the worst way round.
+ */
+const read = (path: string) => readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n");
 const css = read("app/globals.css");
 
 /**
