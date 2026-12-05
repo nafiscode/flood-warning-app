@@ -47,10 +47,15 @@ export function AlertBand({ level, nextUpdateAt, now = new Date() }: Props) {
         />
         <span className="opacity-90">{t("inForce")}</span>
       </p>
-      <p data-level={level} className="flex items-center gap-3 text-hero font-bold">
+      {/*
+        The level is this card's heading. Every other card on the home screen has one, and
+        without it the most important card on the screen is the one a reader moving by heading
+        cannot find.
+      */}
+      <h2 data-level={level} className="flex items-center gap-3 text-hero font-bold">
         <Icon size={44} />
         <span>{t(`level.${level}`)}</span>
-      </p>
+      </h2>
       {stale && <StaleMarker since={nextUpdateAt} />}
     </div>
   );

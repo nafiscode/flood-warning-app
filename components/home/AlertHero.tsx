@@ -1,8 +1,8 @@
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { AlertBadge } from "@/components/alerts/AlertBadge";
-import { DrillMark } from "@/components/alerts/DrillMark";
 import { AlertBand } from "@/components/alerts/AlertBand";
+import { DrillMark } from "@/components/alerts/DrillMark";
 import { ClockIcon } from "@/components/icons";
 import type { AlertLevel } from "@/lib/brand/tokens";
 import { alertWords, reasonFor, type AreaStatus, type PublicAlert } from "@/lib/public-status";
