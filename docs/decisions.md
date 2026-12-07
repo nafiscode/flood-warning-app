@@ -2612,3 +2612,34 @@ work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
   alert's `next_update_at` is three hours away with nothing to refresh it, so the Bang Nara
   Warning of 10:05 already carries the grey "not updated since" marker. Whether the alarm should
   re-issue, extend, or leave that to an admin is a decision, not a bug.
+
+## 2026-12-07 — An all-clear closes itself an hour after it is published
+
+- **Why:** on 7 December at 22:35 Bangkok the alarm published a real all-clear over 76 tambons,
+  and somebody cancelled it by hand at 23:58 — 1.39 h later. The October all-clear went the same
+  way, cancelled by hand 0.85 h on. Left alone it would have stood as the alert in force for a day
+  (a return's own next-update time is 24 h) and then carried the grey "not updated since" marker,
+  which is nonsense on a message saying the water has gone.
+- **Decision (owner):** an all-clear is an announcement, not a state. A `return` alert in force
+  closes itself `auto_alarm.clear.close_after_h` hours after it was issued — **one hour** — exactly
+  as an admin cancelling it would, and the place then reads normal. Migration
+  `..a8_all_clear_closes`: `alert_auto_close()` plus the cron `jaga-alert-close`, every five
+  minutes, the same pace as the alarm's own tick (so an all-clear may stand up to five minutes
+  past its hour, which is of no consequence). Written to `audit_log` as `alert_auto_closed` with
+  **no actor**, so it is never read as a person's doing. `close_after_h` set to 0 or null switches
+  it off.
+- **The safety line:** it can close **nothing but an all-clear**. The level is tested in the
+  statement itself, so no Watch, Warning or Evacuate can ever be ended by it, at any age (safety
+  rule 3). It sends nothing, publishes nothing, cannot bring an alert back, and does not touch one
+  a person has already cancelled or one that has been superseded.
+- **It closes a human all-clear as well as the alarm's own**, and a drill as well as a real one.
+  Unlike the chain of 5 December, which retires a person's Watch and needed the owner's word,
+  removing an all-clear takes nothing from anybody: what is left is "normal", which is what an
+  all-clear says. A drill left standing is worse than a real one.
+- **Verified on jaga-dev:** `close-check.mjs` 25/25, in a rolled-back transaction and again
+  against the applied state, including end to end — the alarm's Warning, its all-clear, untouched
+  in its first hour, closed an hour later, nothing in force afterwards and the Warning still
+  superseded rather than resurrected. `tests/rls/all-clear-closes.test.ts` (7 cases) is written but
+  **unrun on the laptop** — CI is its first run. Two of the three first failures were my own
+  fixtures, not the code: an id rolled back with its savepoint, and a ramp placed nine hours back
+  when `max_age_h` is three.
