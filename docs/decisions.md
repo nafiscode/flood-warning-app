@@ -2643,3 +2643,28 @@ work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
   **unrun on the laptop** — CI is its first run. Two of the three first failures were my own
   fixtures, not the code: an id rolled back with its savepoint, and a ramp placed nine hours back
   when `max_age_h` is three.
+
+## 2026-12-07 — Watches go out by LINE too
+
+- **Decision (owner):** "watches on LINE too". `auto_alarm.watch_line` is turned on
+  (migration `..a8_watch_on_line`), so an automatic Watch travels push **and** LINE, like every
+  other level. This supersedes the push-only default I chose on 5 December.
+- **Why my caution was wrong:** I had sized the cost from the follower count (138 follows, 135
+  following). The figure that matters is `line_reach()`, the same one the console shows an admin
+  before they publish, because a follower is only sent an alert if a place of theirs is in its
+  area — or they have no place at all, in which case the wording names the area. Measured today:
+  bang_nara 16 tambons → 3 recipients; kolok 26 → 0; pattani_river 76 → 17; sai_buri 60 → 11;
+  u_taphao 30 → 2. So a Watch costs between nothing and seventeen messages, not 134. Thirteen of
+  the month's 500 are spent, and `line_quota_usage` still warns at 70% and 90%.
+- **One consequence, named rather than hidden:** since 5 December an all-clear travels the roads of
+  the alert it answers, so a Watch sent by LINE now has its all-clear sent by LINE as well —
+  roughly double the figures above per episode, so still small. If that is ever unwanted, the
+  all-clear's channels are the line to change, not this setting.
+- **Nothing else moves:** a Watch is still graded on two fresh readings, still held when a reading
+  jumps faster than a river can, still only from a gauge an admin ticked, and `auto_alarm.line`
+  still switches LINE off for every level at once.
+- **Verified:** `watch-alarm-check.mjs` 29/29 against the applied state. Two of its cases had
+  asserted the old default; both now pin `watch_line` themselves, so the file tests the mechanism
+  both ways instead of the live setting, and one new case asserts the live value is on.
+  `tests/rls/auto-alarm-watch.test.ts` already pinned the setting in its fixture, so it is
+  unaffected; its header now says which way the live setting points.
