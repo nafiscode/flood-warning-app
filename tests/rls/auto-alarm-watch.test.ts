@@ -8,8 +8,10 @@
  *  - a Watch needs the same evidence as any other level: two fresh readings, both at or above
  *    the line, and a jump a river could not make is still held as a broken sensor;
  *  - a key gauge grades on its zone's Watch line, any other gauge on its own;
- *  - a Watch goes out by push alone unless `auto_alarm.watch_line` says otherwise, so LINE's 500
- *    messages a month stay for the levels that ask people to move;
+ *  - `auto_alarm.watch_line` decides whether a Watch also goes out by LINE. These tests pin it
+ *    themselves, both ways, so they do not depend on the live setting - which the owner turned
+ *    ON on 7 Dec 2026, once the measured reach turned out to be 0-17 recipients a zone rather
+ *    than the follower count;
  *  - it never crowds out what follows: a Warning still goes, and supersedes it;
  *  - a Watch the alarm published can close itself, by the same test as any other level, and its
  *    all-clear travels the roads the Watch travelled;
