@@ -28,7 +28,7 @@ import {
   MonitoringMeaning,
   MonitoringMark,
 } from "@/components/monitoring/MonitoringStatus";
-import { monitoringStatus, type Monitoring } from "@/lib/monitoring";
+import { monitoringStatus, withReservoirs, type Monitoring } from "@/lib/monitoring";
 import type { PublicAlert, PublicStatus } from "@/lib/public-status";
 import styles from "./FeatureIcon.module.css";
 
@@ -569,7 +569,7 @@ export function ConsoleTiles(props: ConsoleTilesProps) {
        */}
       {props.monitoring &&
         (() => {
-          const live = monitoringStatus(props.monitoring!);
+          const live = withReservoirs(monitoringStatus(props.monitoring!), damsNow.watch);
           return (
             <Tile
               id="monitoring"

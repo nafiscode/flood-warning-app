@@ -32,6 +32,9 @@ import { useTranslations } from "next-intl";
 export type HomeMonitoringProps = {
   /** The person's own tambon codes: their area and their watched places. */
   myCodes: string[];
+  /** Every reservoir, for the card's own dam line, and those on the person's river. */
+  dams: Dam[];
+  damsOnPath: string[];
   /** Their own area as a point, for the rivers' distance filter. */
   myPoint: Point | null;
   /** The dam the home screen already picked, and whether it is on the person's own river. */
@@ -84,6 +87,11 @@ export function HomeMonitoring(props: HomeMonitoringProps) {
       open={open}
       onToggle={() => setOpen((was) => !was)}
       place="home"
+      dams={props.dams}
+      damContext={{
+        onPath: new Set(props.damsOnPath),
+        places: props.myPoint ? [props.myPoint] : [],
+      }}
       detail={
         <MonitoringDetail
           summary={summary}

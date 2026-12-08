@@ -2668,3 +2668,9 @@ work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
   both ways instead of the live setting, and one new case asserts the live value is on.
   `tests/rls/auto-alarm-watch.test.ts` already pinned the setting in its fixture, so it is
   unaffected; its header now says which way the live setting points.
+
+## 2026-12-08: the monitoring card shows the reservoirs too
+- **Decision:** the home and map monitoring cards carry their own dam line whenever any reservoir is
+  worth a look, from the same count and words as the laptop's dam readout. Where the headline would
+  have said the readings are within their normal range, it says there is something worth watching.
+- **Reason:** the owner saw only river gauges on a phone, where the dam readout is not drawn.

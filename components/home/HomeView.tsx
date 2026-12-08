@@ -109,6 +109,9 @@ export type HomeViewProps = {
    */
   monitoringNow?: (args: {
     myCodes: string[];
+    /** Every reservoir, and the codes of those on the person's own river. */
+    dams: Dam[];
+    damsOnPath: string[];
     myPoint: { lat: number; lon: number } | null;
     dam: Dam | null;
     onMyRiver: boolean;
@@ -292,6 +295,8 @@ export function HomeView(props: HomeViewProps) {
     !loading && !choosing && home && props.monitoringNow
       ? props.monitoringNow({
           myCodes,
+          dams: props.dams ?? [],
+          damsOnPath: (props.dams ?? []).filter((d) => onPath(d, myCodes)).map((d) => d.code),
           myPoint: home ? { lat: home.lat, lon: home.lon } : null,
           dam: monitoringDam?.dam ?? null,
           onMyRiver: damsOnMyPath.length > 0,

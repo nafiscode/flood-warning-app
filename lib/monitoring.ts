@@ -450,3 +450,13 @@ export function monitoringStatus(summary: Monitoring): MonitoringStatus {
   if (summary.anyUnknown) return { kind: "incomplete", lead: null, ...base };
   return { kind: "inRange", lead: null, ...base };
 }
+
+/**
+ * The summary speaks about one reservoir; the screens also count all of them. Where another one
+ * is worth a look, the headline must not say the readings are within their normal range above a
+ * line saying otherwise. `lead` stays null: the headline then says only that there is something
+ * worth watching.
+ */
+export function withReservoirs(status: MonitoringStatus, watch: number): MonitoringStatus {
+  return status.kind === "inRange" && watch > 0 ? { ...status, kind: "watching" } : status;
+}

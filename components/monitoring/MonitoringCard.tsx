@@ -1,12 +1,15 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { MonitoringDams } from "@/components/monitoring/MonitoringDams";
 import {
   MonitoringFigures,
   MonitoringHeadline,
   MonitoringMark,
   MonitoringMeaning,
 } from "@/components/monitoring/MonitoringStatus";
-import { monitoringStatus, type Monitoring } from "@/lib/monitoring";
+import type { Dam } from "@/lib/dam";
+import { damsTally, type DamContext } from "@/lib/map-console";
+import { monitoringStatus, withReservoirs, type Monitoring } from "@/lib/monitoring";
 import { reveal } from "@/lib/reveal";
 import { card, hint } from "@/lib/ui";
 
@@ -31,11 +34,16 @@ export type MonitoringCardProps = {
   /** The opened detail. Rendered inside the card, under the status line. */
   detail: ReactNode;
   place: "home" | "map";
+  /** Every reservoir, not only the one the detail speaks about. */
+  dams?: readonly Dam[];
+  /** Which of them are on the person's own river. */
+  damContext?: DamContext;
 };
 
 export function MonitoringCard(props: MonitoringCardProps) {
   const t = useTranslations("monitoring");
-  const status = monitoringStatus(props.summary);
+  const dams = damsTally(props.dams ?? [], props.damContext);
+  const status = withReservoirs(monitoringStatus(props.summary), dams.watch);
   if (props.summary.notes.length === 0) return null;
   const id = `monitoring-detail-${props.place}`;
 
@@ -51,6 +59,7 @@ export function MonitoringCard(props: MonitoringCardProps) {
       <p className={hint}>
         <MonitoringFigures status={status} time={props.time} />
       </p>
+      <MonitoringDams dams={dams} time={props.time} />
       {/* What it means for them, before the way in: most readers never open the detail. */}
       <p className="text-body text-jaga-ink">
         <MonitoringMeaning status={status} />

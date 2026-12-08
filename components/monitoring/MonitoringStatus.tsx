@@ -61,7 +61,8 @@ export function MonitoringMark({ status }: { status: MonitoringStatus }) {
 /** What the lead note is, in a handful of words: never the sentence, which the detail carries. */
 function leadWord(status: MonitoringStatus, t: ReturnType<typeof useTranslations>): string {
   const note = status.lead;
-  if (!note) return "";
+  // Watching with no lead note: a reservoir the summary does not speak about (`withReservoirs`).
+  if (!note) return t("watching");
   if (note.kind === "gauges") {
     /*
      * A bank reached outranks a bank approached, and both outrank a river on its way up - but a

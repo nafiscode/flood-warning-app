@@ -3216,6 +3216,8 @@ export function DashboardView(props: DashboardViewProps) {
                     onToggle={() => setMonitoringOpen((was) => !was)}
                     detail={monitoringDetail}
                     place="map"
+                    dams={dams}
+                    damContext={damContext}
                   />
                 </div>
 

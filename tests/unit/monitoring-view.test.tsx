@@ -4,6 +4,7 @@ import { MonitoringNow } from "@/components/monitoring/MonitoringNow";
 import { MonitoringCard } from "@/components/monitoring/MonitoringCard";
 import { MonitoringDetail } from "@/components/monitoring/MonitoringDetail";
 import type { AlertLevel } from "@/lib/brand/tokens";
+import type { Dam } from "@/lib/dam";
 import type { LevelTally } from "@/lib/map-console";
 import type { Monitoring, Note } from "@/lib/monitoring";
 import { exampleAlert, BANA } from "@/lib/dev-examples";
@@ -611,5 +612,47 @@ describe("which rivers are rising", () => {
     expect(c.querySelector('[data-monitoring-note="gauges"]')!.textContent).toContain("2");
     // The way to the map is still offered: the marks are there to be lit even unnamed here.
     expect(c.querySelector("[data-rising-link]")).not.toBeNull();
+  });
+});
+
+describe("the reservoirs on the card", () => {
+  const dam = (spilledCms: number | null) =>
+    ({
+      code: "other",
+      name: { en: "Other dam" },
+      storageMaxMcm: 100,
+      storageNormalMcm: 90,
+      signal: { observedAt: AT, percentFull: 50, spilledCms, awaiting: [], stale: false },
+    }) as unknown as Dam;
+
+  const card = (dams: Dam[]) =>
+    renderWithIntl(
+      <MonitoringCard
+        summary={summary([note({ kind: "gauges" })])}
+        time={() => "13:00"}
+        open={false}
+        onToggle={() => {}}
+        detail={null}
+        place="map"
+        dams={dams}
+      />,
+      "en",
+    ).container;
+
+  it("says a reservoir worth watching without opening the detail, and not that all is in range", () => {
+    const container = card([dam(5)]);
+    const line = container.querySelector("[data-monitoring-dams]")!;
+    expect(line.textContent).toContain("1 over the spillway");
+    expect(line.textContent).toContain("13:00");
+    expect(container.querySelector('[data-monitoring-status="inRange"]')).toBeNull();
+    expect(container.querySelector('[data-monitoring-status="watching"]')!.textContent).toBe(
+      en.monitoring.status.watching,
+    );
+  });
+
+  it("says nothing about reservoirs when none is worth a look", () => {
+    const container = card([dam(null)]);
+    expect(container.querySelector("[data-monitoring-dams]")).toBeNull();
+    expect(container.querySelector('[data-monitoring-status="inRange"]')).not.toBeNull();
   });
 });
