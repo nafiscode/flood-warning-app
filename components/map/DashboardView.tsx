@@ -2031,6 +2031,19 @@ export function DashboardView(props: DashboardViewProps) {
           </button>
         ) : null
       }
+      dams={dams}
+      damContext={damContext}
+      damLinkFor={(dam) => (
+        <button
+          type="button"
+          data-monitoring-dam-link={dam.code}
+          onClick={() => openDam(dam, "damButtons")}
+          className={`${buttonQuiet} w-full justify-between text-start`}
+        >
+          {tDam("legend.open", { dam: localName(dam.name, locale) })}
+          <WaveIcon size={20} aria-hidden="true" />
+        </button>
+      )}
     />
   );
 

@@ -656,3 +656,78 @@ describe("the reservoirs on the card", () => {
     expect(container.querySelector('[data-monitoring-status="inRange"]')).not.toBeNull();
   });
 });
+
+describe("the reservoirs in the opened detail", () => {
+  const dam = (code: string, signal: Record<string, unknown> | null) =>
+    ({
+      code,
+      name: { en: `Dam ${code}`, th: `เขื่อน ${code}` },
+      storageMaxMcm: 100,
+      // Normal level at full capacity, as on the irrigation reservoirs: only the rules grade it.
+      storageNormalMcm: 100,
+      signal: signal && {
+        observedAt: AT,
+        percentFull: 50,
+        spilledCms: null,
+        outflowCms: 12,
+        awaiting: [],
+        reasons: [],
+        stale: false,
+        ...signal,
+      },
+    }) as unknown as Dam;
+
+  const detail = (dams: Dam[], locale: "th" | "en" = "en") =>
+    renderWithIntl(
+      <MonitoringDetail
+        summary={summary([note({ kind: "gauges" })])}
+        scopeWords={{ myPlace: null }}
+        damName={null}
+        damTambon={null}
+        rainPlace={null}
+        time={() => "13:00"}
+        place="home"
+        now={Date.parse("2026-11-20T07:00:00.000Z")}
+        gaugeScope="near you"
+        dams={dams}
+        damLinkFor={(d) => <a data-test-dam-link={d.code}>open</a>}
+      />,
+      locale,
+    ).container;
+
+  it("names every reservoir the card's line counted, what it is doing and why, and when it was read", () => {
+    const c = detail([
+      dam("a", { grade: "watchful", reasons: ["near_full"], percentFull: 96 }),
+      dam("b", { spilledCms: 30 }),
+      dam("quiet", { grade: "quiet" }),
+    ]);
+    const items = [...c.querySelectorAll("[data-monitoring-dam-item]")].map((x) =>
+      x.getAttribute("data-monitoring-dam-item"),
+    );
+    // The spilling one first, the quiet one not at all.
+    expect(items).toEqual(["b", "a"]);
+    const a = c.querySelector('[data-monitoring-dam-item="a"]')!.textContent!;
+    expect(a).toContain("Dam a");
+    expect(a).toContain(en.dam.grade.watchful);
+    expect(a).toContain(en.dam.reason.near_full);
+    expect(a).toContain("Reservoir 96%");
+    expect(a).toContain("Out 12 m³/s");
+    expect(a).toContain("13:00");
+    expect(c.querySelector('[data-test-dam-link="a"]')).not.toBeNull();
+    expect(c.querySelector('[data-monitoring-dam-item="b"]')!.textContent).toContain(
+      en.map.console.dam.spillingOne,
+    );
+  });
+
+  it("says 'not updated' beside an old reading", () => {
+    const c = detail([dam("a", { grade: "releasing", stale: true })]);
+    expect(c.querySelector('[data-monitoring-dam-item="a"]')!.textContent).toContain(
+      en.map.console.dam.stale,
+    );
+  });
+
+  it("draws nothing for reservoirs when none is worth a look", () => {
+    const c = detail([dam("quiet", { grade: "quiet" }), dam("none", null)]);
+    expect(c.querySelector('[data-monitoring-part="dams"]')).toBeNull();
+  });
+});

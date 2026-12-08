@@ -6132,7 +6132,8 @@
       "notInService": "Jaga is not in service yet, so no level is published for any subdistrict.",
       "noArea": "You have not told Jaga where you are, so this shows the whole area Jaga covers. Choose your subdistrict on the home screen to see your own level first.",
       "charts": "Charts",
-      "chartsNote": "Every chart is measured or modelled, with the window it covers and the time it was taken. None of them is a forecast of where water will go."
+      "chartsNote": "Every chart is measured or modelled, with the window it covers and the time it was taken. None of them is a forecast of where water will go.",
+      "reservoirs": "Reservoirs worth watching"
     },
     "charts": {
       "gauges": {

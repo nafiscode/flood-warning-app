@@ -52,6 +52,7 @@ export function HomeMonitoring(props: HomeMonitoringProps) {
   const locale = useLocale();
   const format = useFormatter();
   const tMonitoring = useTranslations("monitoring");
+  const tDam = useTranslations("dam");
   const [open, setOpen] = useState(false);
   const gauges = useFetched<GaugeSummary>(GAUGES_SUMMARY_URL, { afterIdle: true });
   const rain = useKeptRain(props.now);
@@ -79,6 +80,10 @@ export function HomeMonitoring(props: HomeMonitoringProps) {
     });
   };
   const damName = props.dam ? localName(props.dam.name, locale) : null;
+  const damContext = {
+    onPath: new Set(props.damsOnPath),
+    places: props.myPoint ? [props.myPoint] : [],
+  };
 
   return (
     <MonitoringCard
@@ -88,10 +93,7 @@ export function HomeMonitoring(props: HomeMonitoringProps) {
       onToggle={() => setOpen((was) => !was)}
       place="home"
       dams={props.dams}
-      damContext={{
-        onPath: new Set(props.damsOnPath),
-        places: props.myPoint ? [props.myPoint] : [],
-      }}
+      damContext={damContext}
       detail={
         <MonitoringDetail
           summary={summary}
@@ -109,6 +111,19 @@ export function HomeMonitoring(props: HomeMonitoringProps) {
           }
           weather={rain.weather}
           dam={props.dam}
+          dams={props.dams}
+          damContext={damContext}
+          /* The dam's code travels in the address, so the map opens with its card showing. */
+          damLinkFor={(dam) => (
+            <Link
+              href={{ pathname: "/map", query: { dam: dam.code } }}
+              prefetch={false}
+              data-monitoring-dam-link={dam.code}
+              className="inline-flex min-h-tap items-center self-start underline"
+            >
+              {tDam("legend.open", { dam: localName(dam.name, locale) })}
+            </Link>
+          )}
           /*
            * The home screen has no map of its own, so "which rivers?" is answered by the map:
            * it opens with the gauges drawn, the rising ones lit and the frame holding both them
