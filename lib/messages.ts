@@ -54,8 +54,12 @@ export function homeMessages(messages: AbstractIntlMessages): AbstractIntlMessag
       notAnAlert: (all.weather as Messages).notAnAlert!,
       old: (all.weather as Messages).old!,
     },
-    // The area chooser's province list.
-    map: { province: all.map!.province! },
+    // The area chooser's province list, and the laptop dam readout's words, which the monitoring
+    // card's reservoir line reuses on a phone (8 Dec) so the two screens say it the same way.
+    map: {
+      province: all.map!.province!,
+      console: { dam: ((all.map as Messages).console as Messages).dam! },
+    },
     // "New to Jaga?": the way into What Jaga can do for a first-time visitor (A17, 16 Oct).
     capabilities: {
       link: (all.capabilities as Messages).link!,
