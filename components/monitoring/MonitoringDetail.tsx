@@ -4,9 +4,10 @@ import { LevelCounts } from "@/components/alerts/LevelCounts";
 import { AlertHero, type HeroStatus } from "@/components/home/AlertHero";
 import { DamHistory } from "@/components/map/DamHistory";
 import { GaugeSpread, RainAhead } from "@/components/monitoring/MonitoringCharts";
+import { MonitoringDamList } from "@/components/monitoring/MonitoringDamList";
 import { MonitoringNow, type ScopeWords } from "@/components/monitoring/MonitoringNow";
 import type { Dam } from "@/lib/dam";
-import type { LevelTally } from "@/lib/map-console";
+import type { DamContext, LevelTally } from "@/lib/map-console";
 import type { GaugeReading } from "@/lib/map-data";
 import type { Monitoring } from "@/lib/monitoring";
 import type { Weather } from "@/lib/weather";
@@ -59,6 +60,13 @@ export type MonitoringDetailProps = {
   dam?: Dam | null;
   /** A way back to the map's own card for this dam, where there is one. */
   damLink?: ReactNode;
+  /**
+   * Every reservoir, and which are on the person's river: the detail names each one the card's
+   * reservoir line counted (the owner, 8 Dec 2026), with a way to its full card.
+   */
+  dams?: readonly Dam[];
+  damContext?: DamContext;
+  damLinkFor?: (dam: Dam) => ReactNode;
 
   /** And the way to the rivers that are rising, under their names (see `MonitoringNow`). */
   risingLink?: ReactNode;
@@ -142,6 +150,15 @@ export function MonitoringDetail(props: MonitoringDetailProps) {
         place={props.place}
         risingLink={props.risingLink}
       />
+
+      {props.dams && (
+        <MonitoringDamList
+          dams={props.dams}
+          context={props.damContext}
+          time={props.time}
+          linkFor={props.damLinkFor}
+        />
+      )}
 
       {charts}
 

@@ -6132,7 +6132,8 @@
       "notInService": "Jaga belum beroperasi, jadi tiada tahap diterbitkan untuk mana-mana mukim.",
       "noArea": "Anda belum memberitahu Jaga di mana anda berada, jadi ini menunjukkan seluruh kawasan liputan Jaga. Pilih mukim anda di laman utama untuk melihat tahap anda sendiri dahulu.",
       "charts": "Graf",
-      "chartsNote": "Setiap graf ialah ukuran atau keluaran model, dengan tempoh yang dilitupinya dan waktu ia diambil. Tiada satu pun ramalan ke mana air akan pergi."
+      "chartsNote": "Setiap graf ialah ukuran atau keluaran model, dengan tempoh yang dilitupinya dan waktu ia diambil. Tiada satu pun ramalan ke mana air akan pergi.",
+      "reservoirs": "Empangan yang perlu dipantau"
     },
     "charts": {
       "gauges": {

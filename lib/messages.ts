@@ -92,6 +92,11 @@ export function homeMessages(messages: AbstractIntlMessages): AbstractIntlMessag
       legend: dam.legend!,
       // The notice says whose figures these are, in full (the owner, 14 Oct).
       operators: dam.operators!,
+      // What each reservoir worth a look is doing and why, in the monitoring detail (8 Dec).
+      grade: dam.grade!,
+      reason: dam.reason!,
+      // The fortnight chart the detail draws for the dam on their river.
+      history: dam.history!,
     },
   };
 }

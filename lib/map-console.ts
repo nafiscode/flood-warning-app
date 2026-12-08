@@ -299,15 +299,17 @@ export function risingWalk<T extends GaugeInRun>(
     places.length === 0
       ? 0
       : Math.min(...places.map((p) => Math.hypot(g.lat - p.lat, (g.lon - p.lon) * SCALE(p.lat))));
-  const walk = gauges.filter(isRising3h).sort(
-    (a, b) =>
-      LOOK_ORDER[gaugeLook(a.status)] - LOOK_ORDER[gaugeLook(b.status)] ||
-      (b.rise3h ?? 0) - (a.rise3h ?? 0) ||
-      (b.roseDays ?? -1) - (a.roseDays ?? -1) ||
-      km(a) - km(b) ||
-      (b.observedAt ?? "").localeCompare(a.observedAt ?? "") ||
-      a.id.localeCompare(b.id),
-  );
+  const walk = gauges
+    .filter(isRising3h)
+    .sort(
+      (a, b) =>
+        LOOK_ORDER[gaugeLook(a.status)] - LOOK_ORDER[gaugeLook(b.status)] ||
+        (b.rise3h ?? 0) - (a.rise3h ?? 0) ||
+        (b.roseDays ?? -1) - (a.roseDays ?? -1) ||
+        km(a) - km(b) ||
+        (b.observedAt ?? "").localeCompare(a.observedAt ?? "") ||
+        a.id.localeCompare(b.id),
+    );
   if (places.length === 0 || walk.length === 0) return walk;
   const walked = new Set(walk.map((g) => g.id));
   const rest = gauges.filter((g) => !walked.has(g.id));
@@ -520,6 +522,16 @@ export function damRun(dams: readonly Dam[], context: DamContext = NO_DAM_CONTEX
       a.code.localeCompare(b.code)
     );
   });
+}
+
+/**
+ * The reservoirs the monitoring card counts as worth a look (spilling, past their normal level,
+ * or met one of Jaga's own rules), in the readout's order, so the opened detail names exactly the
+ * ones the card's line counted (the owner, 8 Dec 2026: the card said a reservoir was worth
+ * watching and the detail said nothing about it).
+ */
+export function damConcerns(dams: readonly Dam[], context: DamContext = NO_DAM_CONTEXT): Dam[] {
+  return damRun(dams, context).filter((d) => damRank(d) < DAM_CONCERN_RANKS);
 }
 
 /** The reservoirs a press lights: the ones doing something, at most three, else the first. */
