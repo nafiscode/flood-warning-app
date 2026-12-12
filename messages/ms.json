@@ -2045,7 +2045,8 @@
       "back": "Kembali ke utama pentadbir",
       "members": "Pasukan pentadbir",
       "feedback": "Nilai dan pendapat",
-      "plans": "Pelan percuma"
+      "plans": "Pelan percuma",
+      "social": "Posting sosial"
     },
     "role": {
       "admin": "Pentadbir",
@@ -7384,5 +7385,76 @@
     "pushNote": "Pentadbir utama menerima pemberitahuan apabila sesuatu perkhidmatan sampai ke \"Naik taraf sekarang\", dan sekali lagi setiap dua hari sehingga ditandakan sudah naik taraf.",
     "yes": "ya",
     "no": "tidak"
+  },
+  "socialFeed": {
+    "title": "Apa yang orang posting",
+    "notChecked": "Posting awam yang dipilih pentadbir Jaga. Ini bukan amaran dan Jaga belum memeriksanya. Kalau perlu bantuan, tekan SOS atau telefon 1784.",
+    "open": "Buka di {platform}",
+    "more": "Lihat {count} lagi",
+    "platform": {
+      "youtube": "YouTube",
+      "facebook": "Facebook",
+      "tiktok": "TikTok",
+      "x": "X",
+      "instagram": "Instagram"
+    },
+    "province": {
+      "90": "Songkhla",
+      "94": "Patani",
+      "95": "Jala",
+      "96": "Menara"
+    }
+  },
+  "adminSocial": {
+    "title": "Posting media sosial tentang banjir",
+    "intro": "Pautan posting awam tentang banjir di empat wilayah, dengan ringkasan satu baris yang anda tulis sendiri. Hanya yang diluluskan muncul di laman utama.",
+    "notAnAlert": "Ini bukan amaran: tiada tahap dan tiada warna amaran. Amaran hanya keluar dari konsol amaran.",
+    "onlyPublic": "Hanya posting awam. Jaga tidak menyalin atau membenamkan video; ia memaut ke yang asal.",
+    "new": "Tambah pautan",
+    "url": "Pautan posting",
+    "urlHint": "YouTube, Facebook, TikTok, X atau Instagram sahaja",
+    "author": "Halaman atau saluran yang memposting (pilihan)",
+    "provinces": "Wilayah",
+    "summary": {
+      "th": "Ringkasan (Thai, wajib)",
+      "ms": "Ringkasan (Melayu)",
+      "en": "Ringkasan (Inggeris)"
+    },
+    "add": "Tambah dan luluskan",
+    "queue": "Menunggu semakan",
+    "queueIntro": "Apa yang carian YouTube jumpa. Tajuk ialah kata-kata pemposting sendiri dan belum disemak. Tulis ringkasan anda sebelum meluluskan.",
+    "queueEmpty": "Tiada apa-apa menunggu semakan.",
+    "approve": "Luluskan",
+    "reject": "Tolak",
+    "hide": "Sembunyikan dari laman utama",
+    "live": "Sedang dipaparkan",
+    "liveEmpty": "Tiada posting dipaparkan sekarang.",
+    "found": "Dijumpai",
+    "noKey": "Kunci YouTube belum ditetapkan, jadi carian automatik tidak berjalan. Pautan yang ditambah sendiri masih berfungsi.",
+    "error": {
+      "url": "Pautan tidak boleh digunakan. Hanya posting awam dari lima platform itu.",
+      "thai": "Ringkasan Thai diperlukan.",
+      "province": "Pilih sekurang-kurangnya satu wilayah.",
+      "save": "Tidak dapat disimpan. Cuba lagi."
+    },
+    "done": {
+      "added": "Ditambah",
+      "approved": "Diluluskan",
+      "rejected": "Ditolak",
+      "hidden": "Disembunyikan"
+    },
+    "platform": {
+      "youtube": "YouTube",
+      "facebook": "Facebook",
+      "tiktok": "TikTok",
+      "x": "X",
+      "instagram": "Instagram"
+    },
+    "province": {
+      "90": "Songkhla",
+      "94": "Patani",
+      "95": "Jala",
+      "96": "Menara"
+    }
   }
 }

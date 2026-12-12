@@ -97,6 +97,14 @@ export type HomeViewProps = {
   /** "Share Jaga". Drawn last, after the dam's card, and not at Warning or Evacuate either. */
   share?: ReactNode;
   /**
+   * "What people are posting" (A20, the owner 12 Dec 2026): public social media posts about
+   * flooding, each one approved by an admin. Background, not news, so it sits with the dam's
+   * card near the foot of the page; it draws nothing at all when there is nothing approved, and
+   * it is kept off the screen entirely at Warning and Evacuate, where the screen belongs to what
+   * to do.
+   */
+  social?: ReactNode;
+  /**
    * The long-term flood risk of the person's own tambon (the owner, 15 Oct): under the hero on an
    * ordinary day, after the checklist when somewhere of theirs is at Warning or Evacuate.
    */
@@ -703,6 +711,8 @@ export function HomeView(props: HomeViewProps) {
          * something to say to someone on its river.
          */}
         <div data-home-band="foot">
+          {!loading && !choosing && !tense && props.social}
+
           {damCards}
 
           {!loading && !choosing && !tense && props.share}

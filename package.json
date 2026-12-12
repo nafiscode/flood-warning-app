@@ -35,6 +35,7 @@
     "admin:super": "node scripts/admin.mjs super-admin",
     "admin:invite": "node scripts/admin.mjs invite",
     "push:gate": "node scripts/push-gate.mjs",
+    "social:key": "node scripts/social-key.mjs",
     "line:menu": "node scripts/line-richmenu.mjs",
     "postinstall": "node scripts/vendor-maplibre.mjs"
   },

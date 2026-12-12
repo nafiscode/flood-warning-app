@@ -58,6 +58,9 @@ export const ADMIN_ITEMS: readonly AdminItem[] = [
   { key: "feedback", href: "/admin/feedback", group: "review", count: "feedback" },
   { key: "duplicates", href: "/admin/duplicates", group: "review" },
   { key: "safePlaces", href: "/admin/safe-places", group: "review" },
+  // A20 (12 Dec 2026): public social posts about flooding, each approved by hand before the home
+  // screen shows it.
+  { key: "social", href: "/admin/social", group: "review" },
   { key: "households", href: "/admin/households", group: "records" },
   { key: "points", href: "/admin/points", group: "records" },
   { key: "handover", href: "/admin/handover", group: "records" },

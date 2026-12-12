@@ -20,6 +20,7 @@ import { MyReports } from "@/components/reports/MyReports";
 import { REPORTS_NEAR_URL, type ReportsNear } from "@/lib/flood-reports";
 import { JoinJaga } from "@/components/home/JoinJaga";
 import { NewToJaga } from "@/components/home/NewToJaga";
+import { SocialFeed } from "@/components/home/SocialFeed";
 import { HomeMonitoring } from "./HomeMonitoring";
 import { TambonRiskCard } from "./TambonRisk";
 import { HomeView } from "./HomeView";
@@ -95,6 +96,8 @@ export function HomeScreen({ projectLine }: { projectLine: string | null }) {
       welcome={<NewToJaga />}
       install={<InstallCard place="home" />}
       installBanner={<InstallBanner />}
+      /* The province of the place this screen is about, so their own province reads first. */
+      social={<SocialFeed province={home ? home.code.slice(0, 2) : null} />}
       share={<ShareApp />}
     />
   );
