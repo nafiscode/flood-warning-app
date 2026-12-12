@@ -4386,6 +4386,8 @@
       "save": "Save",
       "pending": "Held for an admin",
       "pendingLine": "{level} for {zone}: gauge {gauge} {value} m (threshold {threshold} m). The reading looked wrong, so it is waiting. Sent by itself at {time} unless someone acts.",
+      "pendingLineDry": "{level} for {zone}: gauge {gauge} {value} m (threshold {threshold} m). Little rain and the river has stopped rising, so it is held. Sent by itself at {time} if the gauge is still at the level, or at once if rain comes or the water rises again.",
+      "heldWhy": "The reason the system recorded: {why}",
       "openDraft": "Open the draft",
       "dismiss": "Dismiss",
       "dismissNote": "Why (for the log)",
@@ -4627,6 +4629,7 @@
       "body": "The water has stayed down. Jaga has already sent the all-clear by itself. Open it to check or cancel it."
     },
     "pushHeld": "The reading looks implausible, so Jaga is waiting for a person.",
+    "pushHeldDry": "Held because there is little rain and the river has stopped rising; it goes out at once if rain comes or the water rises again.",
     "suspect": {
       "badge": "Reading looks wrong",
       "clear": "Believe this gauge again",

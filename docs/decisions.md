@@ -2674,3 +2674,26 @@ work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
   worth a look, from the same count and words as the laptop's dam readout. Where the headline would
   have said the readings are within their normal range, it says there is something worth watching.
 - **Reason:** the owner saw only river gauges on a phone, where the dam readout is not drawn.
+
+## 2026-12-12 — a dry river holds a Watch or Warning back for a while
+
+- **Decision (owner):** "if the water level has risen at a gauge and passed the watch or warning,
+  it should look on the rain model or other factors that could make more water rising later, but
+  if it seems dry ... hold the alert". So the alarm now asks whether the zone is dry before it
+  publishes a Watch or a Warning. **Evacuate always publishes at once.**
+- **A delay, never a stop:** a held draft waits at most `auto_alarm.dry.hold_minutes` (120) and
+  then publishes if the gauge still reads at that level, exactly as a sensor-suspect draft does at
+  the end of its grace time. Safety rule 2 is unchanged; this is one more reason to delay.
+- **"Dry" needs all three, read fresh:** little rain fallen (default model, `dry.rain_recent_mm`)
+  and little forecast (wettest model, `dry.rain_next_mm`); the gauge no more than `dry.max_rise_m`
+  up over `dry.rise_window_h`; and every reservoir whose release path reaches the zone current and
+  not releasing or spilling. Anything that cannot be read counts as **not dry**, so a feed that has
+  stopped can never hold an alarm (safety rule 8).
+- **It ends early when the weather turns:** `auto_alarm_dry_recheck` runs every five minutes, two
+  minutes off the tick; the moment the zone is no longer dry the hold is released and the draft
+  publishes. The hold is recorded on the event as `hold_kind = 'dry'`, with its figures in
+  `held_reason`, and the admin console and the admins' notification say the dry wording rather than
+  the suspect-sensor wording. A dry hold never marks a gauge suspect.
+- **Untested against a database.** Written in a cloud session with the repository only, so the
+  migration is **unapplied** and `tests/rls/dry-hold.test.ts` (20 cases) has **never run**: CI on a
+  throwaway Supabase is its first run. Lint, typecheck and the unit suite pass.

@@ -158,6 +158,7 @@ export const EXAMPLE_SIGNALS: Signals = {
       deadline: EXAMPLE_SIGNALS_NOW + 0.13 * HOUR,
       status: "pending",
       alertId: null,
+      heldReason: null,
     },
   ],
   allGauges: [

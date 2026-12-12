@@ -8,6 +8,7 @@ import {
   FORECAST_STALE_H,
   gaugeNow,
   gaugeState,
+  heldDry,
   keyLevelsFor,
   mapLevels,
   LEVELS,
@@ -1310,7 +1311,7 @@ function AutoPanel({
               className="flex flex-col gap-2 rounded-xl border-2 border-jaga-edge p-3"
             >
               <p>
-                {t("auto.pendingLine", {
+                {t(heldDry(e.heldReason) ? "auto.pendingLineDry" : "auto.pendingLine", {
                   level: t(`level.${e.level}`),
                   zone: zoneName(e.zoneId),
                   gauge: e.gauge ?? "",
@@ -1319,6 +1320,12 @@ function AutoPanel({
                   time: e.deadline ? when(locale, e.deadline) : "",
                 })}
               </p>
+              {/* The figures behind the hold, as the database wrote them (rain, forecast, trend). */}
+              {e.heldReason ? (
+                <p className={hint} data-signals-held={heldDry(e.heldReason) ? "dry" : "suspect"}>
+                  {t("auto.heldWhy", { why: e.heldReason })}
+                </p>
+              ) : null}
               <div className="flex flex-wrap gap-2">
                 <Link href={draftHref(e)} className={`${buttonPrimary} w-auto px-4`}>
                   {t("auto.openDraft")}
