@@ -451,7 +451,8 @@ export function DashboardView(props: DashboardViewProps) {
   const spotLon = props.openReports?.near ? props.openReports.lon : null;
   const spotWord = t("reports.yourSpot");
   const reportSpot = useMemo(
-    () => (spotLat !== null && spotLon !== null ? { lat: spotLat, lon: spotLon, word: spotWord } : null),
+    () =>
+      spotLat !== null && spotLon !== null ? { lat: spotLat, lon: spotLon, word: spotWord } : null,
     [spotLat, spotLon, spotWord],
   );
   const format = useFormatter();

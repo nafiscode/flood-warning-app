@@ -47,9 +47,7 @@ export function MonitoringDams({ dams, time }: { dams: DamsTally; time: (iso: st
       <DropIcon size={22} aria-hidden="true" className="mt-1 shrink-0" />
       <div className="flex min-w-0 flex-col gap-0.5">
         <p className="text-body text-jaga-ink">
-          <span className="font-bold">
-            {mine ? localName(mine.dam.name, locale) : t("label")}
-          </span>
+          <span className="font-bold">{mine ? localName(mine.dam.name, locale) : t("label")}</span>
           {" · "}
           {said.filter(Boolean).join(" · ")}
         </p>
