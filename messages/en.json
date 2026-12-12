@@ -2045,7 +2045,8 @@
       "back": "Back to the admin home",
       "members": "Admin team",
       "feedback": "Feedback",
-      "plans": "Free plans"
+      "plans": "Free plans",
+      "social": "Social posts"
     },
     "role": {
       "admin": "Admin",
@@ -7384,5 +7385,76 @@
     "pushNote": "The super admin gets a push when a service reaches \"Upgrade now\", then again every two days until it is marked as upgraded.",
     "yes": "yes",
     "no": "no"
+  },
+  "socialFeed": {
+    "title": "What people are posting",
+    "notChecked": "Public posts chosen by Jaga's admins. This is not a warning and Jaga has not checked them. If you need help, use SOS or call 1784.",
+    "open": "Open on {platform}",
+    "more": "See {count} more",
+    "platform": {
+      "youtube": "YouTube",
+      "facebook": "Facebook",
+      "tiktok": "TikTok",
+      "x": "X",
+      "instagram": "Instagram"
+    },
+    "province": {
+      "90": "Songkhla",
+      "94": "Pattani",
+      "95": "Yala",
+      "96": "Narathiwat"
+    }
+  },
+  "adminSocial": {
+    "title": "Social media posts about flooding",
+    "intro": "Links to public posts about flooding in the four provinces, with a one-line summary you write yourself. Only approved posts appear on the home screen.",
+    "notAnAlert": "This is not an alert: no level and no alert colour. Alerts go out from the alert console only.",
+    "onlyPublic": "Public posts only. Jaga never copies or embeds the footage; it links to the original.",
+    "new": "Add a link",
+    "url": "Link to the post",
+    "urlHint": "YouTube, Facebook, TikTok, X or Instagram only",
+    "author": "The page or channel that posted it (optional)",
+    "provinces": "Provinces",
+    "summary": {
+      "th": "Summary (Thai, required)",
+      "ms": "Summary (Malay)",
+      "en": "Summary (English)"
+    },
+    "add": "Add and approve",
+    "queue": "Waiting for review",
+    "queueIntro": "What the YouTube search found. The title is the poster's own words and nobody has checked it. Write your own summary before approving.",
+    "queueEmpty": "Nothing is waiting for review.",
+    "approve": "Approve",
+    "reject": "Reject",
+    "hide": "Hide from the home screen",
+    "live": "Showing now",
+    "liveEmpty": "No posts are showing now.",
+    "found": "Found",
+    "noKey": "No YouTube key is set, so the hourly search is not running. Links added by hand still work.",
+    "error": {
+      "url": "That link can't be used. Public posts from those five platforms only.",
+      "thai": "A Thai summary is required.",
+      "province": "Choose at least one province.",
+      "save": "Couldn't save. Try again."
+    },
+    "done": {
+      "added": "Added",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "hidden": "Hidden"
+    },
+    "platform": {
+      "youtube": "YouTube",
+      "facebook": "Facebook",
+      "tiktok": "TikTok",
+      "x": "X",
+      "instagram": "Instagram"
+    },
+    "province": {
+      "90": "Songkhla",
+      "94": "Pattani",
+      "95": "Yala",
+      "96": "Narathiwat"
+    }
   }
 }

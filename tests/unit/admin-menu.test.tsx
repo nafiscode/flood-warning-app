@@ -83,6 +83,9 @@ describe("the admin pages, in groups", () => {
       "feedback",
       "duplicates",
       "safePlaces",
+      // Public social posts about flooding, each approved by hand before the home screen shows
+      // one (A20).
+      "social",
     ]);
     expect(itemsOf("warn", true).map((i) => i.key)).toEqual([
       "alerts",

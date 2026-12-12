@@ -45,6 +45,8 @@ export function homeMessages(messages: AbstractIntlMessages): AbstractIntlMessag
       "brief",
       // The Thai Meteorological Department's own warning, quoted under the weather card (18 Nov).
       "tmd",
+      // "What people are posting": the admin-approved social posts near the foot (12 Dec).
+      "socialFeed",
     ]),
     // The weather widget's words for what is falling, so the monitoring section says it the same
     // way the header's chip does. Four lines, not the whole weather page. "notAnAlert" and "old"

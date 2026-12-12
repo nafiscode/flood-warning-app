@@ -2674,3 +2674,38 @@ work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
   worth a look, from the same count and words as the laptop's dam readout. Where the headline would
   have said the readings are within their normal range, it says there is something worth watching.
 - **Reason:** the owner saw only river gauges on a phone, where the dam readout is not drawn.
+
+## 2026-12-12 — A20: public social posts about flooding, on the home screen, approved by hand
+- **Decision:** a "What people are posting" section near the foot of the home screen, carrying
+  public social media posts about flooding in the four provinces. Two ways in, one rule. An admin
+  pastes the link of a public post (YouTube, Facebook, TikTok, X or Instagram) with a one-line
+  summary they write themselves; and once an hour the database searches YouTube's Data API for new
+  videos about flooding in the four provinces. **Nothing reaches the home screen until an admin has
+  approved it**, and the public card is the admin's summary plus a link out — never the platform's
+  own title, never a copy, a thumbnail or an embed. The section draws nothing at all when there is
+  nothing approved, nothing at Warning or Evacuate, and no alert colour at any time.
+- **Reason:** the owner asked for it ("grep the social media that talks about flood in these 4
+  provinces ... summary to feeds with link to the footage, of course if they are public"), and
+  chose the free version after being shown the costs: no paid API, nothing against a platform's
+  terms. Review is what keeps a rumour, a misleading title or an old clip re-posted as new off a
+  life-safety screen (safety rule 6), and an empty feed drawn as "no posts" would read as "no
+  flooding" (safety rule 10).
+- **What was ruled out, and why:** X's API bills per post read ($0.005 each, no free read tier);
+  Meta's Content Library and TikTok's Research API are for approved research projects at
+  not-for-profit institutions, not for running an app, and neither says a public product may
+  display what it returns; scraping Facebook or TikTok breaks their terms; LINE OpenChat has no API
+  at all. **YouTube is the only large platform with a free, allowed search** (Data API v3, 10,000
+  quota units a day; two searches an hour cost 4,800). So most footage from the four provinces,
+  which is posted on Facebook and TikTok, can only arrive as a pasted link.
+- **No machine-written summaries:** an LLM summary would cost money per post and would be
+  machine-written safety text, which CLAUDE.md forbids. The admin writes the line.
+- **Kept lean:** approved posts leave the feed after 7 days and the table after 30; pending and
+  rejected rows go after 14 days (rejected ones are kept that long only so the hourly search does
+  not offer them again). One row per post, no media stored anywhere.
+- **The key:** the YouTube key lives in `social_feed_key`, which no browser role can read, set from
+  the laptop with `npm run social:key`. Without a key the hourly search does nothing and pasted
+  links still work; the admin page says so.
+- **Unapplied on `jaga-dev`, but tested:** written in a cloud session, so migration
+  `20261212200000_a20_social_feed.sql` has not been applied to the live database - the owner does
+  that. It was applied and tested on a throwaway local Supabase in the session (the same setup CI
+  uses): `tests/rls/social-feed.test.ts` 12/12, and the unit suite 2,311/2,311.
