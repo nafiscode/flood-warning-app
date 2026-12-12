@@ -115,8 +115,8 @@ const alertNow = () =>
 /** A Warning the alarm published itself, with the river down afterwards. Returns the alert id. */
 const warningThenFalling = async () => {
   await arm();
-  await reading(5.5, levels.warning + 0.1);
-  await reading(5.0, levels.warning + 0.2);
+  await reading(2.5, levels.warning + 0.1);
+  await reading(2.0, levels.warning + 0.2);
   await check();
   const e = await rows<{ alert_id: string }>(
     db,
@@ -151,8 +151,8 @@ describe("a zone whose water is falling", () => {
 
   it("says nothing of a sag smaller than the minimum drop", async () => {
     await arm();
-    await reading(5.5, levels.warning + 0.1);
-    await reading(5.0, levels.warning + 0.2);
+    await reading(2.5, levels.warning + 0.1);
+    await reading(2.0, levels.warning + 0.2);
     await check();
     await reading(0.3, levels.warning + 0.17);
     expect(await falling()).toHaveLength(0);
@@ -207,14 +207,20 @@ describe("rain and the automatic all-clear", () => {
   /** The river clearly down, for long enough that only the rain can be in the way. */
   const readyToClear = async () => {
     await arm();
-    await reading(9, levels.warning + 0.2);
-    await reading(8.5, levels.warning + 0.3);
+    // Raised on fresh readings, because the alarm reads nothing older than max_age_h; the whole
+    // episode is then pushed nine hours back, so only the readings below are fresh.
+    await reading(2.5, levels.warning + 0.2);
+    await reading(2.0, levels.warning + 0.3);
     await check();
     await db.query(
       `update public.alerts set issued_at = now() - interval '9 hours' where cancelled_at is null`,
     );
     await db.query(
       "update public.auto_alarm_events set created_at = created_at - interval '9 hours'",
+    );
+    await db.query(
+      `update public.observations set ts = ts - interval '9 hours' where station_id = $1`,
+      [gauge],
     );
     await reading(1, levels.warning - 1.0);
     await reading(0.3, levels.warning - 1.0);
@@ -300,8 +306,8 @@ describe("the two new lines in the admins' bell", () => {
 
   it("rings when a ticked gauge goes silent under its own alert, and leaves the alert alone", async () => {
     await arm();
-    await reading(5.5, levels.warning + 0.1);
-    await reading(5.0, levels.warning + 0.2);
+    await reading(2.5, levels.warning + 0.1);
+    await reading(2.0, levels.warning + 0.2);
     await check();
     await as(db, { uid: w.admin });
     expect((await bell("silentGauge")).waiting).toBe(0);

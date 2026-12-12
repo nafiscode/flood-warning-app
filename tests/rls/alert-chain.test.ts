@@ -238,7 +238,13 @@ describe("a step up carries on from the alert in force", () => {
   });
 
   it("is not raised at all while something equal or higher is in force", async () => {
-    await byHand("evacuate", zoneCodes, true);
+    // Asked of real alerts, because the guard in `auto_alarm_check` reads real ones only
+    // (`not al.is_drill`): a drill is not evidence that people have been told anything.
+    await db.query(
+      `update public.system_settings set value = value || '{"mode":"real"}'::jsonb
+        where key = 'auto_alarm'`,
+    );
+    await byHand("evacuate", zoneCodes, false);
     await rampTo(levels.warning + 0.05);
     await check();
     const f = await inForce();

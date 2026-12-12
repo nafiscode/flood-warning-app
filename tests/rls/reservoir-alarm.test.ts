@@ -111,7 +111,7 @@ describe("the drafts the alarm raises", () => {
     );
   });
 
-  it("allows the all-clear as a level, and only an all-clear answers an alert", async () => {
+  it("allows the all-clear as a level, and lets a step up answer an alert too", async () => {
     await asOwner(db);
     await db.query(
       `insert into public.auto_alarm_events (dam_code, level, value, threshold, observed_at,
@@ -121,7 +121,10 @@ describe("the drafts the alarm raises", () => {
     expect(
       await rows(db, "select 1 from public.auto_alarm_events where level = 'return'"),
     ).toHaveLength(1);
-    // A warning cannot carry the alert it would replace: only the all-clear answers one.
+    // A Warning may carry the alert it steps up from as well, since a rising river became one
+    // alert rather than a pile of them (the owner, 5 Dec 2026, `..a8_alert_chain`): that
+    // migration dropped auto_alarm_events_supersedes_is_return, and which alerts may be
+    // superseded is decided by auto_alarm_chain() instead of by the table.
     const alert = await rows<{ id: string }>(
       db,
       // issued_by has been NOT NULL since 20260929120500_alerts_monitoring_admin - every alert
@@ -133,12 +136,17 @@ describe("the drafts the alarm raises", () => {
        returning id`,
       [w.admin],
     );
-    await expectDenied(
-      db,
+    await db.query(
       `insert into public.auto_alarm_events (dam_code, level, value, threshold, observed_at,
                                              deadline, supersedes)
-         values ('ban_baik', 'warning', 1, 1, now(), now(), '${alert[0]!.id}')`,
+         values ('ban_baik', 'warning', 1, 1, now(), now(), $1)`,
+      [alert[0]!.id],
     );
+    expect(
+      await rows(db, "select 1 from public.auto_alarm_events where supersedes = $1", [
+        alert[0]!.id,
+      ]),
+    ).toHaveLength(1);
   });
 
   it("is read by an admin only, and written by no client", async () => {
