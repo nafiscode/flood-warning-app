@@ -261,9 +261,10 @@ describe("the alarm's own Watch", () => {
     await check();
     const watch = (await inForce())[0]!;
     expect(watch.channels).toEqual(["push"]);
-    await db.query("update public.alerts set issued_at = now() - interval '9 hours' where id = $1", [
-      watch.id,
-    ]);
+    await db.query(
+      "update public.alerts set issued_at = now() - interval '9 hours' where id = $1",
+      [watch.id],
+    );
     await db.query(
       "update public.auto_alarm_events set created_at = created_at - interval '9 hours'",
     );
@@ -284,9 +285,10 @@ describe("the alarm's own Watch", () => {
     await at(plain, Number(plain.watch_m) + 0.04);
     await check();
     const watch = (await inForce())[0]!;
-    await db.query("update public.alerts set issued_at = now() - interval '9 hours' where id = $1", [
-      watch.id,
-    ]);
+    await db.query(
+      "update public.alerts set issued_at = now() - interval '9 hours' where id = $1",
+      [watch.id],
+    );
     await db.query(
       "update public.auto_alarm_events set created_at = created_at - interval '9 hours'",
     );

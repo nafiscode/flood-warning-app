@@ -2105,7 +2105,8 @@ export function MapView({
     tick();
     return () => {
       window.clearTimeout(frame);
-      if (m.getLayer(ZONE_IN_FORCE_LAYER)) m.setPaintProperty(ZONE_IN_FORCE_LAYER, "line-opacity", 1);
+      if (m.getLayer(ZONE_IN_FORCE_LAYER))
+        m.setPaintProperty(ZONE_IN_FORCE_LAYER, "line-opacity", 1);
     };
   }, [blinking, state]);
 

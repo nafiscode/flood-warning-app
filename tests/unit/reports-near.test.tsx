@@ -258,7 +258,9 @@ describe("the way from one's own report to the map", () => {
   });
 
   it("a hidden report, or one with no spot, has nowhere to go", () => {
-    expect(link({ state: "hidden", moderation: "hidden" }).querySelector("a[data-my-report-map]")).toBeNull();
+    expect(
+      link({ state: "hidden", moderation: "hidden" }).querySelector("a[data-my-report-map]"),
+    ).toBeNull();
     expect(link({ mark: null }).querySelector("a[data-my-report-map]")).toBeNull();
   });
 });

@@ -88,9 +88,13 @@ const publish = async (level: string, hoursAgo: number, drill = false) => {
 const close = async () =>
   (await rows<{ n: number }>(db, "select public.alert_auto_close() as n"))[0]!.n;
 const inForce = async (id: string) =>
-  (await rows<{ at: Date | null }>(db, "select cancelled_at as at from public.alerts where id = $1", [
-    id,
-  ]))[0]!.at === null;
+  (
+    await rows<{ at: Date | null }>(
+      db,
+      "select cancelled_at as at from public.alerts where id = $1",
+      [id],
+    )
+  )[0]!.at === null;
 
 describe("an all-clear that closes itself", () => {
   it("closes one that has stood its hour, and says so in the audit log with no actor", async () => {
@@ -124,8 +128,7 @@ describe("an all-clear that closes itself", () => {
 
   it("can close no other level, however old it is", async () => {
     const kept: Record<string, string> = {};
-    for (const level of ["watch", "warning", "evacuate"])
-      kept[level] = await publish(level, 72);
+    for (const level of ["watch", "warning", "evacuate"]) kept[level] = await publish(level, 72);
     expect(await close()).toBe(0);
     for (const level of ["watch", "warning", "evacuate"])
       expect(await inForce(kept[level]!)).toBe(true);

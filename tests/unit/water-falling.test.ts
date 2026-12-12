@@ -59,16 +59,21 @@ describe("toZoneFalling", () => {
   });
 
   it("keeps the good rows of a mixed batch", () => {
-    expect(toZoneFalling([row(), row({ drop_m: null }), row({ gauge: "X.174" })])
-      .map((f) => f.gauge)).toEqual(["X.73", "X.174"]);
+    expect(
+      toZoneFalling([row(), row({ drop_m: null }), row({ gauge: "X.174" })]).map((f) => f.gauge),
+    ).toEqual(["X.73", "X.174"]);
   });
 });
 
 describe("fallingForAlert", () => {
   const list = toZoneFalling([
     row(),
-    row({ zone_id: "22222222-2222-2222-2222-222222222222", gauge: "X.174",
-          drop_m: 1.4, tambons: ["901001"] }),
+    row({
+      zone_id: "22222222-2222-2222-2222-222222222222",
+      gauge: "X.174",
+      drop_m: 1.4,
+      tambons: ["901001"],
+    }),
   ]);
 
   it("matches on the alert's own area, not the reader's", () => {
@@ -86,8 +91,12 @@ describe("fallingForAlert", () => {
   it("a tambon in two basins shows the river that has moved most", () => {
     const both = toZoneFalling([
       row({ tambons: ["960101"] }),
-      row({ zone_id: "33333333-3333-3333-3333-333333333333", gauge: "X.273",
-            drop_m: 1.1, tambons: ["960101"] }),
+      row({
+        zone_id: "33333333-3333-3333-3333-333333333333",
+        gauge: "X.273",
+        drop_m: 1.1,
+        tambons: ["960101"],
+      }),
     ]);
     expect(fallingForAlert(both, ["960101"])?.gauge).toBe("X.273");
   });
