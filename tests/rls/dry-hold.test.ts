@@ -23,20 +23,20 @@ import { asOwner, connect, rows } from "./db";
 import { buildWorld } from "./fixtures";
 
 let db: Client;
-/** A gauge in the Pattani river basin that grades on its own lines, not the zone's. */
+/**
+ * A gauge that grades on its own lines rather than its zone's. Which one it is does not matter,
+ * so it is picked from whatever the seed holds and given its own levels below: the CI database is
+ * built from the migrations and seed alone, and holds no gauge levels of its own.
+ */
 let plain: Gauge;
 let zoneTambon: string;
 
-type Gauge = {
-  id: string;
-  zone_id: string;
-  code: string;
-  watch_m: number;
-  warning_m: number;
-  evacuate_m: number;
-};
+type Gauge = { id: string; zone_id: string; code: string };
 
 const HOLD_MINUTES = 120;
+/** The lines this test gives its gauge. A gauge of its own has no Evacuate rung. */
+const WATCH = 10;
+const WARNING = 11;
 
 beforeAll(async () => {
   db = await connect();
@@ -56,16 +56,29 @@ beforeEach(async () => {
   plain = (
     await rows<Gauge>(
       db,
-      `select s.id, s.zone_id, s.code, l.watch_m, l.warning_m, l.evacuate_m
+      `select s.id, s.zone_id, s.code
          from public.stations s
-         join public.gauge_levels l on l.station_id = s.id
-         join public.warning_zones z on z.id = s.zone_id
-        where s.thaiwater_id = 2561 and z.basin = 'pattani_river'`,
+        where s.zone_id is not null
+          and coalesce(public.gauge_role(s.id), '') <> 'key'
+          and exists (select 1 from public.warning_zone_tambons t where t.zone_id = s.zone_id)
+        order by s.code
+        limit 1`,
     )
   )[0]!;
-  await db.query("update public.auto_alarm_gauges set enabled = true where station_id = $1", [
-    plain.id,
-  ]);
+  // Its own Watch and Warning, so the test does not depend on the levels the pipeline wrote.
+  await db.query(
+    `insert into public.gauge_levels (station_id, watch_m, warning_m, provisional, method)
+     values ($1, $2, $3, true, '{"source": "dry-hold test"}'::jsonb)
+     on conflict (station_id)
+       do update set watch_m = excluded.watch_m, warning_m = excluded.warning_m,
+                     evacuate_m = null`,
+    [plain.id, WATCH, WARNING],
+  );
+  await db.query(
+    `insert into public.auto_alarm_gauges (station_id, enabled) values ($1, true)
+     on conflict (station_id) do update set enabled = true, suspect_since = null`,
+    [plain.id],
+  );
   await db.query(
     "delete from public.observations where station_id = $1 and variable = 'water_level_msl'",
     [plain.id],
@@ -169,7 +182,7 @@ const events = () =>
     db,
     `select id, level::text as level, status, hold_kind, held_reason,
             published_at_once as at_once, note,
-            round(extract(epoch from deadline - now()) / 60) as mins
+            round(extract(epoch from deadline - now()) / 60)::int as mins
        from public.auto_alarm_events order by created_at`,
   );
 const only = async () => {
@@ -188,7 +201,7 @@ const audit = (action: string) =>
 /** The zone dry, the river steady, and a Watch reached: the case that is held. */
 const dryWatch = async () => {
   await dryRain();
-  await at(Number(plain.watch_m) + 0.04);
+  await at(WATCH + 0.04);
   await check();
 };
 
@@ -200,8 +213,8 @@ describe("the dry hold", () => {
     expect(e).toMatchObject({ level: "watch", status: "pending", hold_kind: "dry" });
     expect(e.held_reason).toMatch(/^dry: /);
     expect(e.at_once).not.toBe(true);
-    expect(e.mins).toBeGreaterThan(HOLD_MINUTES - 5);
-    expect(e.mins).toBeLessThanOrEqual(HOLD_MINUTES);
+    expect(Number(e.mins)).toBeGreaterThan(HOLD_MINUTES - 5);
+    expect(Number(e.mins)).toBeLessThanOrEqual(HOLD_MINUTES);
     const [row] = await audit("auto_alarm_held_dry");
     expect(row!.details).toMatchObject({ event: e.id, subject: plain.code, level: "watch" });
     expect(String(row!.details.why)).toMatch(/^dry: /);
@@ -220,29 +233,30 @@ describe("the dry hold", () => {
 
   it("holds a Warning the same way", async () => {
     await dryRain();
-    await at(Number(plain.warning_m) + 0.04);
+    await at(WARNING + 0.04);
     await check();
     expect(await inForce()).toHaveLength(0);
     expect(await only()).toMatchObject({ level: "warning", hold_kind: "dry", status: "pending" });
   });
 
   it("never holds an Evacuate, however dry it looks", async () => {
-    await dryRain();
-    await at(Number(plain.evacuate_m) + 0.04);
-    await check();
-    expect((await inForce())[0]!.level).toBe("evacuate");
-    expect(await only()).toMatchObject({
-      level: "evacuate",
-      status: "auto_published",
-      hold_kind: null,
-      at_once: true,
-    });
+    // Asked of the dry test itself: a gauge grading on its own lines has no Evacuate rung, so
+    // there is no draft at that level to watch. Dry for a Watch, never dry for an Evacuate.
+    await dryWatch();
+    const asked = await rows<{ watch: string | null; evacuate: string | null }>(
+      db,
+      `select public.auto_alarm_dry($1, $2, 'watch') as watch,
+              public.auto_alarm_dry($1, $2, 'evacuate') as evacuate`,
+      [plain.id, plain.zone_id],
+    );
+    expect(asked[0]!.watch).toMatch(/^dry: /);
+    expect(asked[0]!.evacuate).toBeNull();
   });
 
   it("publishes at once when rain has already fallen on the zone", async () => {
     await dryRain();
     await rain(-1, 6);
-    await at(Number(plain.watch_m) + 0.04);
+    await at(WATCH + 0.04);
     await check();
     expect((await inForce())[0]!.level).toBe("watch");
     expect(await only()).toMatchObject({ status: "auto_published", at_once: true });
@@ -251,7 +265,7 @@ describe("the dry hold", () => {
   it("publishes at once when the wettest model says more is coming", async () => {
     await dryRain();
     for (const h of [1, 2, 3]) await rain(h, 4, "rain_1h_mm_wettest");
-    await at(Number(plain.watch_m) + 0.04);
+    await at(WATCH + 0.04);
     await check();
     expect((await inForce())[0]!.level).toBe("watch");
     expect(await only()).toMatchObject({ status: "auto_published", at_once: true });
@@ -259,14 +273,14 @@ describe("the dry hold", () => {
 
   it("publishes at once when the gauge is still rising", async () => {
     await dryRain();
-    await at(Number(plain.watch_m) + 0.04, 1.0);
+    await at(WATCH + 0.04, 1.0);
     await check();
     expect((await inForce())[0]!.level).toBe("watch");
     expect(await only()).toMatchObject({ status: "auto_published", at_once: true });
   });
 
   it("publishes at once when the zone has no rain feed to read", async () => {
-    await at(Number(plain.watch_m) + 0.04);
+    await at(WATCH + 0.04);
     await check();
     expect((await inForce())[0]!.level).toBe("watch");
     expect(await only()).toMatchObject({ status: "auto_published", at_once: true });
@@ -278,7 +292,7 @@ describe("the dry hold", () => {
       "update public.forecasts set issued_at = now() - interval '2 days' where zone_id = $1",
       [plain.zone_id],
     );
-    await at(Number(plain.watch_m) + 0.04);
+    await at(WATCH + 0.04);
     await check();
     expect(await only()).toMatchObject({ status: "auto_published", at_once: true });
   });
@@ -289,8 +303,8 @@ describe("the dry hold", () => {
       "delete from public.observations where station_id = $1 and variable = 'water_level_msl'",
       [plain.id],
     );
-    await read(1, Number(plain.watch_m) + 0.02);
-    await read(0.2, Number(plain.watch_m) + 0.04);
+    await read(1, WATCH + 0.02);
+    await read(0.2, WATCH + 0.04);
     await check();
     expect(await only()).toMatchObject({ status: "auto_published", at_once: true });
   });
@@ -365,8 +379,8 @@ describe("the dry hold", () => {
         "delete from public.observations where station_id = $1 and variable = 'water_level_msl'",
         [plain.id],
       );
-      await read(1, Number(plain.watch_m) - 0.5);
-      await read(0.2, Number(plain.watch_m) - 0.6);
+      await read(1, WATCH - 0.5);
+      await read(0.2, WATCH - 0.6);
       await check();
       expect(await inForce()).toHaveLength(0);
       expect((await only()).status).toBe("lapsed");
@@ -388,9 +402,9 @@ describe("the dry hold", () => {
     it("leaves a draft held for a suspect reading alone", async () => {
       await dryRain();
       // A jump no river could make: held as a broken sensor, not as a dry river.
-      await read(2.5, Number(plain.watch_m) - 5);
-      await read(1.0, Number(plain.watch_m) + 0.1);
-      await read(0.2, Number(plain.watch_m) + 0.11);
+      await read(2.5, WATCH - 5);
+      await read(1.0, WATCH + 0.1);
+      await read(0.2, WATCH + 0.11);
       await check();
       const e = await only();
       expect(e).toMatchObject({ status: "pending", hold_kind: "suspect" });

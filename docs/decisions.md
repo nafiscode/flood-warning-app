@@ -2694,6 +2694,12 @@ work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
   publishes. The hold is recorded on the event as `hold_kind = 'dry'`, with its figures in
   `held_reason`, and the admin console and the admins' notification say the dry wording rather than
   the suspect-sensor wording. A dry hold never marks a gauge suspect.
-- **Untested against a database.** Written in a cloud session with the repository only, so the
-  migration is **unapplied** and `tests/rls/dry-hold.test.ts` (20 cases) has **never run**: CI on a
-  throwaway Supabase is its first run. Lint, typecheck and the unit suite pass.
+- **Verified on a throwaway database, not on jaga-dev.** Written in a cloud session, which has no
+  `.env.local`; the migrations and seed were loaded into a local Supabase in the container instead,
+  where `tests/rls/dry-hold.test.ts` passes 20/20 and the migration applies cleanly. It is still
+  **unapplied to jaga-dev**. Lint, typecheck and the unit suite pass.
+- **A seed gap found on the way, not fixed here:** 24 RLS cases in `auto-alarm-watch`,
+  `water-falling`, `alert-chain`, `gauge-levels` and `reservoir-alarm` fail on `main` too, on any
+  database built from the migrations and seed alone. They lean on gauges the seed does not hold -
+  `thaiwater_id` 2561 has no station at all, so the fixture reads `undefined`. The dry-hold tests
+  therefore give their gauge its own levels inside the transaction rather than read seeded ones.
