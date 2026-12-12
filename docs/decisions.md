@@ -2705,6 +2705,7 @@ work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
 - **The key:** the YouTube key lives in `social_feed_key`, which no browser role can read, set from
   the laptop with `npm run social:key`. Without a key the hourly search does nothing and pasted
   links still work; the admin page says so.
-- **Unapplied and untested against a database:** written in a cloud session, so migration
-  `20261212200000_a20_social_feed.sql` has not been applied and `tests/rls/social-feed.test.ts` has
-  not been run. The unit suite passes (2,311 tests).
+- **Unapplied on `jaga-dev`, but tested:** written in a cloud session, so migration
+  `20261212200000_a20_social_feed.sql` has not been applied to the live database - the owner does
+  that. It was applied and tested on a throwaway local Supabase in the session (the same setup CI
+  uses): `tests/rls/social-feed.test.ts` 12/12, and the unit suite 2,311/2,311.
