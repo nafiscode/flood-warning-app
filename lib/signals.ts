@@ -218,16 +218,24 @@ export type AutoSettings = {
   /** Whether an alert this alarm publishes also travels LINE (the owner, 22 Nov 2026). */
   line: boolean;
 };
+/** Whether a held draft waits because the zone looked dry, rather than for a reading that looked wrong. */
+export const heldDry = (held: unknown) => typeof held === "string" && held.startsWith("dry:");
+
 export type AutoEvent = {
   id: string;
   zoneId: string;
   gauge: string | null;
-  level: "warning" | "evacuate";
+  level: "watch" | "warning" | "evacuate";
   value: number;
   threshold: number;
   observedAt: number | null;
   createdAt: number | null;
   deadline: number | null;
+  /**
+   * Why a draft waits: a reading that looked wrong (9 Nov 2026), or, starting "dry:", a dry zone
+   * and a steady river (12 Dec 2026). Null when it was published at once.
+   */
+  heldReason: string | null;
   status: "pending" | "sent" | "dismissed" | "auto_published" | "lapsed" | "replaced";
   alertId: string | null;
 };
@@ -334,7 +342,7 @@ export function toSignals(raw: unknown): Signals {
     id: String(e.id ?? ""),
     zoneId: String(e.zoneId ?? ""),
     gauge: typeof e.gauge === "string" ? e.gauge : null,
-    level: e.level === "evacuate" ? "evacuate" : "warning",
+    level: e.level === "evacuate" ? "evacuate" : e.level === "watch" ? "watch" : "warning",
     value: Number(e.value ?? 0),
     threshold: Number(e.threshold ?? 0),
     observedAt: time(e.observedAt),
@@ -345,6 +353,7 @@ export function toSignals(raw: unknown): Signals {
         (x) => x === e.status,
       ) ?? "lapsed",
     alertId: typeof e.alertId === "string" ? e.alertId : null,
+    heldReason: typeof e.heldReason === "string" ? e.heldReason : null,
   }));
   const allGauges = (Array.isArray(data.allGauges) ? data.allGauges : [])
     .map((g: Row): MapGauge | null => {

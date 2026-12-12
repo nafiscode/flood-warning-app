@@ -4386,6 +4386,8 @@
       "save": "Simpan",
       "pending": "Ditahan untuk pentadbir",
       "pendingLine": "{level} untuk {zone}: stesen {gauge} {value} m (paras {threshold} m). Bacaan nampak salah, jadi ia menunggu. Dihantar sendiri pada {time} melainkan ada yang bertindak.",
+      "pendingLineDry": "{level} untuk {zone}: stesen {gauge} {value} m (paras {threshold} m). Hujan sedikit dan paras air tidak naik lagi, jadi ia ditahan. Dihantar sendiri pada {time} jika paras masih sampai, atau serta-merta jika hujan turun atau air naik lagi.",
+      "heldWhy": "Sebab yang dicatat oleh sistem: {why}",
       "openDraft": "Buka draf",
       "dismiss": "Tolak",
       "dismissNote": "Sebab (untuk log)",
@@ -4627,6 +4629,7 @@
       "body": "Air kekal turun. Jaga telah menghantar notis boleh balik sendiri. Buka untuk semak atau batalkan."
     },
     "pushHeld": "Bacaan nampak tidak munasabah, jadi Jaga menunggu orang.",
+    "pushHeldDry": "Ditahan kerana hujan sedikit dan paras air tidak naik lagi; ia dihantar serta-merta jika hujan turun atau air naik lagi.",
     "suspect": {
       "badge": "Bacaan nampak salah",
       "clear": "Percayai stesen ini semula",

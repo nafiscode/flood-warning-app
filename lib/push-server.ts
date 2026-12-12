@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { heldDry } from "@/lib/signals";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import webpush from "web-push";
 import {
@@ -337,6 +338,17 @@ const AUTO_HELD: Record<string, string> = {
 };
 
 /**
+ * Why a draft is waiting when the river looked dry and steady (12 Dec 2026): the database writes
+ * its reason starting "dry:", and the admin is told it goes out by itself at the deadline, or at
+ * once if rain comes or the water rises again.
+ */
+const AUTO_HELD_DRY: Record<string, string> = {
+  th: th.signals.pushHeldDry,
+  ms: ms.signals.pushHeldDry,
+  en: en.signals.pushHeldDry,
+};
+
+/**
  * The automated alarm's pushes (the owner's decision of 14 Oct 2026): to every admin, a gauge set
  * to automatic has crossed its threshold and a draft is waiting, with the time it will be sent by
  * itself; and, once a draft has been published because nobody acted, the alert to the phones that
@@ -606,7 +618,11 @@ async function autoAlarmTick(
         // A draft only waits when its reading looked wrong, so the admin is told that much here
         // rather than having to open the console to find out (9 Nov 2026).
         body: d.held
-          ? `${fill(words.body)} ${AUTO_HELD[row.locale] ?? AUTO_HELD.th!}`
+          ? `${fill(words.body)} ${
+              heldDry(d.held)
+                ? fill(AUTO_HELD_DRY[row.locale] ?? AUTO_HELD_DRY.th!)
+                : (AUTO_HELD[row.locale] ?? AUTO_HELD.th!)
+            }`
           : fill(words.body),
         url: row.locale === "th" ? "/admin/signals" : `/${row.locale}/admin/signals`,
         tag: `auto-${String(d.event)}`,
