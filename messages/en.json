@@ -186,7 +186,7 @@
       },
       "why": {
         "first": {
-          "phone": "Open it from the icon like any app, and the alert status, safe places and SOS keep working with no signal. Under a minute.",
+          "phone": "Open it from the icon like any app. Without internet you can still view what it saved on your phone, and an SOS stays on your phone until you reconnect. Under a minute.",
           "computer": "Open it from the icon instead of typing the address, and it keeps working when the internet does not."
         },
         "again": {
@@ -1090,7 +1090,7 @@
   },
   "offline": {
     "title": "No internet connection",
-    "body": "The hotlines below still work. The app reloads when you're back online.",
+    "body": "Without internet, you can still view information saved on your phone, but you won’t receive new alerts. SOS requests stay on your phone and are sent only when you reconnect. The hotlines below still work.",
     "retry": "Try again"
   },
   "pageError": {
@@ -5455,7 +5455,7 @@
       "title": "Free, non-profit, for everyone",
       "free": "No fees, no ads",
       "languages": "Thai, Malay and English",
-      "offline": "Alerts, safe places, hotlines and SOS work with no signal",
+      "offline": "Without internet you can still view saved information; an SOS stays on your phone and is sent when you reconnect",
       "privacy": "Your phone number and exact location are never public",
       "home": "Open Jaga",
       "map": "Open the Risk & Live Map"
@@ -5768,7 +5768,7 @@
           "title": "What still works when things break",
           "text": "Floods take out power, mobile data and roads. The app is designed to lose parts of itself and keep the parts that save a life.",
           "points": {
-            "1": "Once it is installed on the phone these keep working with no connection at all: the app itself, your area's current alert, the nearest safe places, the hotline numbers, and the queue holding your request for help until there is signal again.",
+            "1": "Without internet, you can still view information saved on your phone, but you won’t receive new alerts. SOS requests stay on your phone and are sent only when you reconnect. Once it is installed on the phone, what is saved is the app itself, your area's last alert, the nearest safe places and the hotline numbers.",
             "2": "The home screen is usable before the map loads and is built for a low-end phone on a slow connection. The map is an extra, never the way in.",
             "3": "Every live figure carries the time it was read. When a feed goes quiet the app says the figure is old instead of showing a confident number.",
             "4": "Hazards Jaga does not cover yet, and provinces it does not cover yet, are shown as plainly unavailable with the right hotline, never with a colour that could read as all clear."
