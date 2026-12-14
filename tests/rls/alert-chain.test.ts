@@ -246,51 +246,51 @@ describe("a step up carries on from the alert in force", () => {
     expect(f[0]!.level).toBe("evacuate");
   });
 
-  it("publishes the upgrade even when the alert it would have carried on from has gone",
-    async () => {
-      const doomed = await byHand("watch", zoneCodes, true);
-      // A jump the sanity guard holds, so the draft waits out its grace period.
+  it("publishes the upgrade even when the alert it would have carried on from has gone", async () => {
+    const doomed = await byHand("watch", zoneCodes, true);
+    // A jump the sanity guard holds, so the draft waits out its grace period.
+    await db.query(
+      `delete from public.observations where station_id = $1 and variable = 'water_level_msl'`,
+      [gauge],
+    );
+    for (const [mins, v] of [
+      [150, levels.warning - 4],
+      [60, levels.warning + 0.05],
+      [12, levels.warning + 0.06],
+    ] as const)
       await db.query(
-        `delete from public.observations where station_id = $1 and variable = 'water_level_msl'`,
-        [gauge],
-      );
-      for (const [mins, v] of [
-        [150, levels.warning - 4],
-        [60, levels.warning + 0.05],
-        [12, levels.warning + 0.06],
-      ] as const)
-        await db.query(
-          `insert into public.observations (station_id, ts, variable, value)
+        `insert into public.observations (station_id, ts, variable, value)
            values ($1, now() - make_interval(mins => $2::integer), 'water_level_msl', $3)`,
-          [gauge, mins, v],
-        );
-      await check();
-      const held = await rows<{ id: string; status: string; supersedes: string | null }>(
-        db,
-        "select id, status, supersedes from public.auto_alarm_events order by created_at desc limit 1",
+        [gauge, mins, v],
       );
-      expect(held[0]).toMatchObject({ status: "pending", supersedes: doomed });
-      await db.query("update public.alerts set cancelled_at = now() where id = $1", [doomed]);
-      await db.query(
-        "update public.auto_alarm_events set deadline = now() - interval '1 minute' where id = $1",
-        [held[0]!.id],
-      );
-      await db.query("update public.auto_alarm_gauges set suspect_since = null where station_id = $1", [
-        gauge,
-      ]);
-      await check();
-      const f = await inForce();
-      expect(f).toHaveLength(1);
-      expect(f[0]!.level).toBe("warning");
-      const ev = await rows<{ status: string; supersedes: string | null; note: string | null }>(
-        db,
-        "select status, supersedes, note from public.auto_alarm_events where id = $1",
-        [held[0]!.id],
-      );
-      expect(ev[0]!.status).toBe("auto_published");
-      expect(ev[0]!.supersedes).toBeNull();
-      expect(ev[0]!.note).toMatch(/no longer in force/);
-    });
+    await check();
+    const held = await rows<{ id: string; status: string; supersedes: string | null }>(
+      db,
+      "select id, status, supersedes from public.auto_alarm_events order by created_at desc limit 1",
+    );
+    expect(held[0]).toMatchObject({ status: "pending", supersedes: doomed });
+    await db.query("update public.alerts set cancelled_at = now() where id = $1", [doomed]);
+    await db.query(
+      "update public.auto_alarm_events set deadline = now() - interval '1 minute' where id = $1",
+      [held[0]!.id],
+    );
+    await db.query(
+      "update public.auto_alarm_gauges set suspect_since = null where station_id = $1",
+      [gauge],
+    );
+    await check();
+    const f = await inForce();
+    expect(f).toHaveLength(1);
+    expect(f[0]!.level).toBe("warning");
+    const ev = await rows<{ status: string; supersedes: string | null; note: string | null }>(
+      db,
+      "select status, supersedes, note from public.auto_alarm_events where id = $1",
+      [held[0]!.id],
+    );
+    expect(ev[0]!.status).toBe("auto_published");
+    expect(ev[0]!.supersedes).toBeNull();
+    expect(ev[0]!.note).toMatch(/no longer in force/);
+  });
 
   it("can be kept off a person's alerts with one setting", async () => {
     await db.query(
@@ -306,16 +306,12 @@ describe("a step up carries on from the alert in force", () => {
   it("is the database's own: no role may ask it", async () => {
     for (const who of ["anon", { uid: w.requester }, { uid: w.admin }] as const) {
       await as(db, who);
-      await expectDenied(
-        db,
-        "select * from public.auto_alarm_chain($1, null, 'warning', false)",
-        [zone],
-      );
-      await expectDenied(
-        db,
-        "select public.auto_alarm_chain_head($1, null, 'warning', false)",
-        [zone],
-      );
+      await expectDenied(db, "select * from public.auto_alarm_chain($1, null, 'warning', false)", [
+        zone,
+      ]);
+      await expectDenied(db, "select public.auto_alarm_chain_head($1, null, 'warning', false)", [
+        zone,
+      ]);
       await asOwner(db);
     }
   });

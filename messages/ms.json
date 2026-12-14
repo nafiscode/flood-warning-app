@@ -186,7 +186,7 @@
       },
       "why": {
         "first": {
-          "phone": "Buka dari ikon macam aplikasi biasa, dan status, tempat selamat serta minta tolong masih jalan walaupun tiada talian. Kurang seminit sahaja.",
+          "phone": "Buka dari ikon macam aplikasi biasa. Tanpa internet, maklumat yang disimpan pada telefon masih boleh dilihat, dan permintaan SOS disimpan pada telefon sehingga sambungan kembali. Kurang seminit sahaja.",
           "computer": "Buka dari ikon pada komputer, tak perlu taip alamat laman setiap kali, dan masih jalan walaupun internet terputus."
         },
         "again": {
@@ -1090,7 +1090,7 @@
   },
   "offline": {
     "title": "Tiada sambungan internet",
-    "body": "Talian kecemasan di bawah masih boleh dihubungi. Aplikasi akan dimuat semula apabila kembali online.",
+    "body": "Tanpa internet, anda masih boleh melihat maklumat yang telah disimpan pada telefon, tetapi tidak akan menerima amaran baharu. Permintaan SOS disimpan pada telefon dan hanya dihantar apabila sambungan internet kembali. Talian kecemasan di bawah masih boleh dihubungi.",
     "retry": "Cuba lagi"
   },
   "pageError": {
@@ -5455,7 +5455,7 @@
       "title": "Percuma, bukan untung, untuk semua",
       "free": "Tiada bayaran, tiada iklan",
       "languages": "Bahasa Thai, Melayu dan Inggeris",
-      "offline": "Amaran, tempat selamat, talian kecemasan dan SOS berfungsi tanpa isyarat",
+      "offline": "Tanpa internet, maklumat yang disimpan masih boleh dilihat; SOS disimpan pada telefon dan dihantar apabila sambungan kembali",
       "privacy": "Nombor telefon dan lokasi tepat anda tidak pernah didedahkan kepada umum",
       "home": "Buka Jaga",
       "map": "Buka Peta Risiko & Semasa"
@@ -5768,7 +5768,7 @@
           "title": "Apa yang masih berfungsi apabila sesuatu rosak",
           "text": "Banjir memutuskan bekalan elektrik, data mudah alih dan jalan raya. Aplikasi ini direka untuk kehilangan sebahagian dirinya dan mengekalkan bahagian yang menyelamatkan nyawa.",
           "points": {
-            "1": "Setelah dipasang pada telefon, ini terus berfungsi tanpa sambungan sama sekali: aplikasi itu sendiri, amaran terkini kawasan anda, tempat selamat yang terdekat, nombor talian hayat, dan baris gilir yang menyimpan permintaan bantuan anda sampai ada liputan.",
+            "1": "Tanpa internet, anda masih boleh melihat maklumat yang telah disimpan pada telefon, tetapi tidak akan menerima amaran baharu. Permintaan SOS disimpan pada telefon dan hanya dihantar apabila sambungan internet kembali. Setelah dipasang pada telefon, yang disimpan ialah aplikasi itu sendiri, amaran terakhir kawasan anda, tempat selamat yang terdekat dan nombor talian hayat.",
             "2": "Halaman utama boleh digunakan sebelum peta siap dimuatkan dan dibina untuk telefon kelas bawah pada sambungan perlahan. Peta ialah tambahan, bukan jalan masuk.",
             "3": "Setiap angka terkini membawa masa ia dibaca. Apabila satu suapan terhenti, aplikasi berkata angka itu sudah lama dan tidak menunjukkan angka itu dengan yakin.",
             "4": "Bahaya yang Jaga belum liputi, dan wilayah yang belum diliputinya, ditunjukkan dengan jelas sebagai belum ada data dengan nombor talian hayat yang betul, dan tidak pernah dengan warna yang boleh terbaca sebagai sudah selamat."

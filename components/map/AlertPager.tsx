@@ -84,7 +84,9 @@ export function AlertPager({
       />
       <AlertDetails
         alert={alert}
-        areaName={names.length > 1 ? t("more", { name: names[0]!, count: names.length - 1 }) : names[0]}
+        areaName={
+          names.length > 1 ? t("more", { name: names[0]!, count: names.length - 1 }) : names[0]
+        }
         falling={falling}
       />
       <p>

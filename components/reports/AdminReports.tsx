@@ -36,7 +36,11 @@ export function AdminReportsView({
         {t("title")}
       </h2>
       <p className="font-medium" data-admin-reports-pending={pending ?? "unknown"}>
-        {pending === null ? t("unknown") : pending === 0 ? t("none") : t("waiting", { count: pending })}
+        {pending === null
+          ? t("unknown")
+          : pending === 0
+            ? t("none")
+            : t("waiting", { count: pending })}
       </p>
       <Link
         href="/admin/moderation"
@@ -58,7 +62,8 @@ export function AdminReportsView({
                 data-admin-reports-tambon={r.tambon}
               >
                 <p className="font-bold">
-                  {pickName(locale, r.nameTh, r.nameEn)} · {pickName(locale, r.districtTh, r.districtEn)}
+                  {pickName(locale, r.nameTh, r.nameEn)} ·{" "}
+                  {pickName(locale, r.districtTh, r.districtEn)}
                 </p>
                 <p className={hint}>
                   {t("line", {

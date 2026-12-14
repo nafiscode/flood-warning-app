@@ -113,7 +113,10 @@ describe("what a mark gives away", () => {
     );
     // The centre of a hexagon with 600 m sides is within 600 m of any point of it, and is only
     // the reporter's own point by a one-in-a-million chance.
-    const [{ metres, same } = { metres: NaN, same: true }] = await rows<{ metres: number; same: boolean }>(
+    const [{ metres, same } = { metres: NaN, same: true }] = await rows<{
+      metres: number;
+      same: boolean;
+    }>(
       db,
       `select extensions.st_distance(
                 extensions.st_transform(extensions.st_geomfromtext($1, 4326), 32647),
@@ -165,10 +168,7 @@ describe("the reporter's own list", () => {
     expect(byId.get(pending)!.moderation).toBe("pending");
     expect(byId.get(approved)!.moderation).toBe("approved");
     // Same hexagon, same centre, as the mark everybody sees.
-    expect(byId.get(approved)!.mark_lat).toBeCloseTo(
-      (await marks())[0]!.lat,
-      6,
-    );
+    expect(byId.get(approved)!.mark_lat).toBeCloseTo((await marks())[0]!.lat, 6);
     expect(Object.keys(list[0]!)).not.toContain("point");
     expect(JSON.stringify(list)).not.toContain("house 12");
   });
