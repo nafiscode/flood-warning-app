@@ -2674,3 +2674,7 @@ work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
   worth a look, from the same count and words as the laptop's dam readout. Where the headline would
   have said the readings are within their normal range, it says there is something worth watching.
 - **Reason:** the owner saw only river gauges on a phone, where the dam readout is not drawn.
+
+## 2026-12-14: a new portrait on the About page
+- **Decision:** the portrait and the /about link preview card use the owner's new photograph, cut out as before. Both stay out of this repository.
+- **Reason:** the owner asked for the old photo to be replaced.
