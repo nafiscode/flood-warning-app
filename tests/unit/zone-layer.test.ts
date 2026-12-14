@@ -187,7 +187,9 @@ describe("the line in force blinks", () => {
   });
 
   it("never goes faster than one blink a second, far under three flashes a second", () => {
-    expect(Math.min(BLINK_PERIOD_MS.watch, BLINK_PERIOD_MS.warning, BLINK_PERIOD_MS.evacuate)).toBeGreaterThanOrEqual(1000);
+    expect(
+      Math.min(BLINK_PERIOD_MS.watch, BLINK_PERIOD_MS.warning, BLINK_PERIOD_MS.evacuate),
+    ).toBeGreaterThanOrEqual(1000);
   });
 
   it("never goes out: the zone is still on the map at the faintest", () => {

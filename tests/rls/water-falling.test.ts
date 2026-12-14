@@ -234,41 +234,39 @@ describe("rain and the automatic all-clear", () => {
     expect(await cleared()).toBe(true);
   });
 
-  it("is delayed by rain that has just fallen on the zone, and says why in the audit log",
-    async () => {
-      await readyToClear();
-      for (let h = -2; h <= 0; h++) await rain(h, 30);
-      await check();
-      expect(await cleared()).toBe(false);
-      const a = await alertNow();
-      expect(a[0]).toMatchObject({ level: "warning", superseded_by: null });
-      const log = await rows<{ n: number }>(
-        db,
-        `select count(*)::int as n from public.audit_log
+  it("is delayed by rain that has just fallen on the zone, and says why in the audit log", async () => {
+    await readyToClear();
+    for (let h = -2; h <= 0; h++) await rain(h, 30);
+    await check();
+    expect(await cleared()).toBe(false);
+    const a = await alertNow();
+    expect(a[0]).toMatchObject({ level: "warning", superseded_by: null });
+    const log = await rows<{ n: number }>(
+      db,
+      `select count(*)::int as n from public.audit_log
           where action = 'auto_all_clear_held' and ts > now() - interval '5 minutes'`,
-      );
-      expect(log[0]!.n).toBe(1);
-      // The same wet spell, tick after tick, is one line in the log and not three.
-      await check();
-      await check();
-      const again = await rows<{ n: number }>(
-        db,
-        `select count(*)::int as n from public.audit_log
+    );
+    expect(log[0]!.n).toBe(1);
+    // The same wet spell, tick after tick, is one line in the log and not three.
+    await check();
+    await check();
+    const again = await rows<{ n: number }>(
+      db,
+      `select count(*)::int as n from public.audit_log
           where action = 'auto_all_clear_held' and ts > now() - interval '5 minutes'`,
-      );
-      expect(again[0]!.n).toBe(1);
-    });
+    );
+    expect(again[0]!.n).toBe(1);
+  });
 
-  it("is delayed by a downpour the wettest model forecasts, and goes once the rain eases",
-    async () => {
-      await readyToClear();
-      for (let h = 1; h <= 4; h++) await rain(h, 10, "rain_1h_mm_wettest");
-      await check();
-      expect(await cleared()).toBe(false);
-      await db.query("delete from public.forecasts where zone_id = $1", [zone]);
-      await check();
-      expect(await cleared()).toBe(true);
-    });
+  it("is delayed by a downpour the wettest model forecasts, and goes once the rain eases", async () => {
+    await readyToClear();
+    for (let h = 1; h <= 4; h++) await rain(h, 10, "rain_1h_mm_wettest");
+    await check();
+    expect(await cleared()).toBe(false);
+    await db.query("delete from public.forecasts where zone_id = $1", [zone]);
+    await check();
+    expect(await cleared()).toBe(true);
+  });
 
   it("only delays: rain can never raise a level or publish anything of its own", async () => {
     await readyToClear();
@@ -300,28 +298,27 @@ describe("the two new lines in the admins' bell", () => {
     return r[0]!;
   };
 
-  it("rings when a ticked gauge goes silent under its own alert, and leaves the alert alone",
-    async () => {
-      await arm();
-      await reading(5.5, levels.warning + 0.1);
-      await reading(5.0, levels.warning + 0.2);
-      await check();
-      await as(db, { uid: w.admin });
-      expect((await bell("silentGauge")).waiting).toBe(0);
-      await asOwner(db);
-      await db.query(
-        `update public.observations set ts = ts - interval '72 hours' where station_id = $1`,
-        [gauge],
-      );
-      await as(db, { uid: w.admin });
-      const b = await bell("silentGauge");
-      expect(b.waiting).toBe(1);
-      await asOwner(db);
-      expect((await alertNow())[0]).toMatchObject({ level: "warning", superseded_by: null });
-      // The all-clear needs fresh readings, so it must not close the alert on silence either.
-      await check();
-      expect((await alertNow())[0]!.level).toBe("warning");
-    });
+  it("rings when a ticked gauge goes silent under its own alert, and leaves the alert alone", async () => {
+    await arm();
+    await reading(5.5, levels.warning + 0.1);
+    await reading(5.0, levels.warning + 0.2);
+    await check();
+    await as(db, { uid: w.admin });
+    expect((await bell("silentGauge")).waiting).toBe(0);
+    await asOwner(db);
+    await db.query(
+      `update public.observations set ts = ts - interval '72 hours' where station_id = $1`,
+      [gauge],
+    );
+    await as(db, { uid: w.admin });
+    const b = await bell("silentGauge");
+    expect(b.waiting).toBe(1);
+    await asOwner(db);
+    expect((await alertNow())[0]).toMatchObject({ level: "warning", superseded_by: null });
+    // The all-clear needs fresh readings, so it must not close the alert on silence either.
+    await check();
+    expect((await alertNow())[0]!.level).toBe("warning");
+  });
 
   it("does not ring for a gauge nobody ticked, nor for one with no alert of its own", async () => {
     await reading(2, levels.warning + 0.2);

@@ -23,7 +23,11 @@ describe("the alerts under the map, one at a time", () => {
 
   it("one alert: no pager buttons, but everything rule 3 asks for", () => {
     const { container, getByText } = renderWithIntl(
-      <AlertPager alerts={paged(exampleAlert("watch", [BANA.code]))} tambonName={names} now={EXAMPLE_NOW} />,
+      <AlertPager
+        alerts={paged(exampleAlert("watch", [BANA.code]))}
+        tambonName={names}
+        now={EXAMPLE_NOW}
+      />,
     );
     expect(container.querySelector("[data-alert-next]")).toBeNull();
     expect(container.querySelector('[data-level="watch"]')).not.toBeNull();

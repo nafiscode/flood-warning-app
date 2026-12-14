@@ -64,26 +64,26 @@ export default async function SignalsPage({
     notices,
     falling,
   ] = await Promise.all([
-      supabase.rpc("admin_signals"),
-      supabase.rpc("admin_gauge_levels"),
-      supabase.rpc("admin_signal_wettest"),
-      // Missing until the migration is applied: then `data` is null and the block is simply not
-      // drawn.
-      supabase.rpc("admin_gauge_recession"),
-      supabase.rpc("admin_coastal_gate"),
-      // The reservoirs, with their two shares and the alarm's tick (27 Oct 2026).
-      supabase.rpc("admin_dam_levels"),
-      // Season state (Module 11, 10 Nov 2026): the live grade per zone, the monthly reference
-      // behind it, and the episodes raised for an admin. All three missing until the migrations
-      // are applied, and each mapper then returns nothing rather than throwing.
-      supabase.rpc("admin_season_signals"),
-      supabase.rpc("admin_season_state"),
-      supabase.rpc("admin_season_notices", { p_days: 60 }),
-      // "The water is going down" per zone (5 Dec 2026): the same figures the public map and the
-      // alert card show, so the console and the reader never disagree. Missing until the
-      // migration is applied, and then the mapper simply returns nothing.
-      supabase.rpc("zone_water_falling"),
-    ]);
+    supabase.rpc("admin_signals"),
+    supabase.rpc("admin_gauge_levels"),
+    supabase.rpc("admin_signal_wettest"),
+    // Missing until the migration is applied: then `data` is null and the block is simply not
+    // drawn.
+    supabase.rpc("admin_gauge_recession"),
+    supabase.rpc("admin_coastal_gate"),
+    // The reservoirs, with their two shares and the alarm's tick (27 Oct 2026).
+    supabase.rpc("admin_dam_levels"),
+    // Season state (Module 11, 10 Nov 2026): the live grade per zone, the monthly reference
+    // behind it, and the episodes raised for an admin. All three missing until the migrations
+    // are applied, and each mapper then returns nothing rather than throwing.
+    supabase.rpc("admin_season_signals"),
+    supabase.rpc("admin_season_state"),
+    supabase.rpc("admin_season_notices", { p_days: 60 }),
+    // "The water is going down" per zone (5 Dec 2026): the same figures the public map and the
+    // alert card show, so the console and the reader never disagree. Missing until the
+    // migration is applied, and then the mapper simply returns nothing.
+    supabase.rpc("zone_water_falling"),
+  ]);
   if (error) return <p className={hint}>{t("noZones")}</p>;
   const saved = typeof query.saved === "string" ? query.saved : null;
   const autoNotice =
