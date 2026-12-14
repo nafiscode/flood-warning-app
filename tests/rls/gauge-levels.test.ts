@@ -159,7 +159,10 @@ describe("gauge levels", () => {
     expect(await reading(38.2)).toMatchObject({ level: "warning", threshold: 38 });
     // Over its Evacuate, a gauge that is not its zone's key gauge still says no more than Warning.
     expect(await reading(39.2)).toMatchObject({ level: "warning", threshold: 38 });
-    // Below its Warning, it says nothing at all.
-    expect(await reading(37.5)).toBeUndefined();
+    // Below its Warning but over its Watch, it says Watch at its own Watch line (the alarm
+    // publishes a Watch itself since 5 Dec 2026, 20261205160000_a8_alarm_watch).
+    expect(await reading(37.5)).toMatchObject({ level: "watch", threshold: 37 });
+    // Below its Watch, it says nothing at all.
+    expect(await reading(36.5)).toBeUndefined();
   });
 });
