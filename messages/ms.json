@@ -138,12 +138,12 @@
       "title": "Tempat yang anda jaga",
       "call": "Telefon {name}",
       "sosFor": "SOS untuk {label}",
+      "suppliesFor": "Minta makanan dan air untuk {label}",
       "outside": "Di luar kawasan liputan Jaga",
       "unknown": "Status belum diketahui",
       "manage": "Urus tempat yang saya jaga",
       "addFirst": "Tambah tempat yang anda jaga, contohnya rumah mak",
-      "details": "Lihat butiran amaran",
-      "suppliesFor": "Minta makanan dan air untuk {label}"
+      "details": "Lihat butiran amaran"
     },
     "mapLink": "Buka Peta Risiko & Semasa",
     "projectLine": "Talian bantuan Jaga",
@@ -287,6 +287,7 @@
       "evacuate": "Pindah",
       "return": "Boleh balik rumah"
     },
+    "inForce": "Berkuat kuasa sekarang",
     "stale": "Tidak dikemas kini sejak {time}",
     "summary": {
       "normal": "Tiada apa perlu dibuat sekarang. Kenali tempat selamat berhampiran rumah.",
@@ -337,10 +338,22 @@
       "line": "Paras air di stesen {gauge} turun {drop} m dari paras tertinggi pada {since}",
       "note": "Ini belum amaran “balik rumah”. Amaran ini masih berkuat kuasa pada parasnya.",
       "at": "Bacaan terbaharu {level} m MSL, diukur pada {time}. Ini bacaan, bukan ramalan."
-    },
-    "inForce": "Berkuat kuasa sekarang"
+    }
   },
   "sos": {
+    "outside": {
+      "body": "Jaga hanya melayani Pattani, Yala, Narathiwat dan Songkhla. Dalam kecemasan, hubungi 1784 atau 1669 sekarang. Jika tempat ini salah dan anda berada di salah satu empat wilayah ini, pilih sendiri tempat anda.",
+      "choose": "Saya di salah satu empat wilayah ini: pilih tempat saya",
+      "sos": {
+        "title": "Jaga tidak dapat menghantar permintaan bantuan dari tempat ini"
+      },
+      "supplies": {
+        "title": "Jaga tidak dapat menerima permintaan makanan dan air dari tempat ini"
+      },
+      "report": {
+        "title": "Jaga tidak dapat menerima laporan banjir dari tempat ini"
+      }
+    },
     "phoneAsk": {
       "title": "Beri nombor telefon supaya pasukan penyelamat boleh menelefon anda",
       "save": "Simpan nombor",
@@ -513,6 +526,9 @@
       "other": "Lain-lain"
     },
     "supplies": {
+      "forPlace": {
+        "title": "Minta makanan dan air untuk seseorang di {place}"
+      },
       "label": "Minta makanan dan air",
       "homeHint": "Selamat, tetapi tidak boleh keluar dan barang hampir habis",
       "title": "Minta makanan, air dan barang keperluan",
@@ -577,23 +593,7 @@
         "accepted": "Ada pasukan sudah setuju membawa bekalan kepada anda",
         "urgent": "Jika keadaan bertambah buruk, jangan tunggu: tekan butang menyelamat di bawah, atau telefon."
       },
-      "soonBody": "Permintaan makanan dan air melalui Jaga akan dibuka pada 25 Oktober 2026. Sebelum itu tiada sesiapa menerima permintaan daripada aplikasi ini. Jika dalam bahaya, telefon segera.",
-      "forPlace": {
-        "title": "Minta makanan dan air untuk seseorang di {place}"
-      }
-    },
-    "outside": {
-      "body": "Jaga hanya melayani Pattani, Yala, Narathiwat dan Songkhla. Dalam kecemasan, hubungi 1784 atau 1669 sekarang. Jika tempat ini salah dan anda berada di salah satu empat wilayah ini, pilih sendiri tempat anda.",
-      "choose": "Saya di salah satu empat wilayah ini: pilih tempat saya",
-      "sos": {
-        "title": "Jaga tidak dapat menghantar permintaan bantuan dari tempat ini"
-      },
-      "supplies": {
-        "title": "Jaga tidak dapat menerima permintaan makanan dan air dari tempat ini"
-      },
-      "report": {
-        "title": "Jaga tidak dapat menerima laporan banjir dari tempat ini"
-      }
+      "soonBody": "Permintaan makanan dan air melalui Jaga akan dibuka pada 25 Oktober 2026. Sebelum itu tiada sesiapa menerima permintaan daripada aplikasi ini. Jika dalam bahaya, telefon segera."
     }
   },
   "hotlines": {
@@ -1036,8 +1036,8 @@
       "previous": "Sebelumnya",
       "next": "Seterusnya",
       "gauges": "Pilih stesen paras air lain",
-      "dams": "Pilih empangan lain",
-      "rising": "Pilih sungai lain yang airnya naik"
+      "rising": "Pilih sungai lain yang airnya naik",
+      "dams": "Pilih empangan lain"
     },
     "join": {
       "title": "Tetapkan sekali, Jaga boleh bantu anda lebih",
