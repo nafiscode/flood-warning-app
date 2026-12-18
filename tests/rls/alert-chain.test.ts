@@ -246,6 +246,28 @@ describe("a step up carries on from the alert in force", () => {
     expect(f[0]!.level).toBe("evacuate");
   });
 
+  it("is not raised as a drill beside a real alert of that level or worse", async () => {
+    await byHand("evacuate", zoneCodes, false);
+    await rampTo(levels.warning + 0.05);
+    await check();
+    const f = await inForce();
+    expect(f).toHaveLength(1);
+    expect(f[0]).toMatchObject({ level: "evacuate", is_drill: false });
+  });
+
+  it("is never stopped by a drill once the alarm is real (14 Dec 2026)", async () => {
+    await db.query(
+      `update public.system_settings set value = value || '{"mode":"real"}'::jsonb
+        where key = 'auto_alarm'`,
+    );
+    await byHand("evacuate", zoneCodes, true);
+    await rampTo(levels.warning + 0.05);
+    await check();
+    const real = (await inForce()).filter((x) => !x.is_drill);
+    expect(real).toHaveLength(1);
+    expect(real[0]).toMatchObject({ level: "warning", kind: "auto_alarm" });
+  });
+
   it("publishes the upgrade even when the alert it would have carried on from has gone", async () => {
     const doomed = await byHand("watch", zoneCodes, true);
     // A jump the sanity guard holds, so the draft waits out its grace period.

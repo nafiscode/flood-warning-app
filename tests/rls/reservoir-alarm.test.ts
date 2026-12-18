@@ -111,7 +111,7 @@ describe("the drafts the alarm raises", () => {
     );
   });
 
-  it("allows the all-clear as a level, and only an all-clear answers an alert", async () => {
+  it("allows the all-clear as a level, and a step up may carry the alert it replaces", async () => {
     await asOwner(db);
     await db.query(
       `insert into public.auto_alarm_events (dam_code, level, value, threshold, observed_at,
@@ -121,7 +121,10 @@ describe("the drafts the alarm raises", () => {
     expect(
       await rows(db, "select 1 from public.auto_alarm_events where level = 'return'"),
     ).toHaveLength(1);
-    // A warning cannot carry the alert it would replace: only the all-clear answers one.
+    // A step up carries on from the alert in force (the owner, 5 Dec 2026): since
+    // 20261205143000_a8_alert_chain dropped auto_alarm_events_supersedes_is_return, a Warning
+    // may name the alert it replaces, not only the all-clear. Which alert it may name is decided
+    // in auto_alarm_chain() and checked again when it publishes; alert-chain.test.ts covers that.
     const alert = await rows<{ id: string }>(
       db,
       // issued_by has been NOT NULL since 20260929120500_alerts_monitoring_admin - every alert
@@ -133,12 +136,15 @@ describe("the drafts the alarm raises", () => {
        returning id`,
       [w.admin],
     );
-    await expectDenied(
+    const stepUp = await rows<{ supersedes: string }>(
       db,
       `insert into public.auto_alarm_events (dam_code, level, value, threshold, observed_at,
                                              deadline, supersedes)
-         values ('ban_baik', 'warning', 1, 1, now(), now(), '${alert[0]!.id}')`,
+         values ('ban_baik', 'warning', 1, 1, now(), now(), $1)
+       returning supersedes`,
+      [alert[0]!.id],
     );
+    expect(stepUp[0]!.supersedes).toBe(alert[0]!.id);
   });
 
   it("is read by an admin only, and written by no client", async () => {

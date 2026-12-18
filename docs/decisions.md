@@ -2679,6 +2679,10 @@ work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
 - **Decision:** the portrait and the /about link preview card use the owner's new photograph, cut out as before. Both stay out of this repository.
 - **Reason:** the owner asked for the old photo to be replaced.
 
+## 2026-12-14: a drill in force stops the alarm's own drill
+- **Decision:** `auto_alarm_check()` skips a zone or dam while an alert of the level it would raise, or worse, is in force over it: a real alert in either mode (as before), and now a drill too while the alarm is in drill mode. A drill never stops a real alarm. Migration `20261214220000_a8_drill_blocks_drill` patches the two checks in the definition in place and refuses to run if it cannot find them.
+- **Reason:** in drill mode the alarm published its own Warning drill beside a person's Evacuate drill (`alert-chain.test.ts`). The owner chose to have drills block drills, and a strict like-for-like rule was not used because it would let the alarm's drill go out beside a real alert.
+
 ## 2026-12-18: the SOS screens name three states, each from its own signal
 - **Decision:** the SOS form no longer says the location goes immediately. After pressing send the person sees "Not sent yet" while the request waits in the phone's queue, "Sent to Jaga" only once the server has returned the case, and "Accepted by a rescue team" only once the case says a team holds it. The hotlines stay on all three screens. Copy only, in Thai, Patani Malay and English; no code path changed.
 - **Reason:** the owner asked for the copy to stop implying a request is sent, or seen, before the server has it.
