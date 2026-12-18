@@ -364,7 +364,7 @@
     "label": "SOS",
     "action": "Minta bantuan",
     "title": "Minta bantuan",
-    "intro": "Tekan butang merah untuk menghantar permintaan. Lokasi anda akan dihantar serta-merta. Tidak perlu log masuk.",
+    "intro": "Tekan butang merah untuk menghantar permintaan. Tidak perlu log masuk. Tanpa internet, permintaan disimpan pada telefon dan hanya dihantar apabila sambungan internet kembali; sementara itu, telefon nombor di bawah.",
     "send": "Hantar SOS",
     "sending": "Menghantar…",
     "phoneLabel": "Nombor telefon anda",
@@ -395,10 +395,10 @@
     },
     "sent": {
       "title": "Permintaan dihantar",
-      "body": "Permintaan anda sudah sampai kepada Jaga. Kami sedang mencari pasukan penyelamat bagi kawasan anda, dan pentadbir Jaga juga boleh melihatnya. Ikuti status di halaman ini.",
+      "body": "Dihantar kepada Jaga: permintaan anda sudah sampai ke pelayan Jaga. Lihat di bawah sama ada pasukan penyelamat sudah menerimanya.",
       "merged": "Permintaan ini digabungkan dengan permintaan anda yang masih terbuka. Maklumat terbaru anda telah ditambah.",
-      "queuedTitle": "Belum dapat dihantar, sedang cuba lagi",
-      "queuedBody": "Tiada isyarat internet. Permintaan anda disimpan dalam peranti dan akan dihantar sebaik sahaja ada isyarat. Jangan tutup aplikasi. Jika kecemasan, telefon atau hantar SMS guna butang di bawah.",
+      "queuedTitle": "Belum dihantar",
+      "queuedBody": "Tiada internet. Permintaan anda disimpan pada telefon ini dan hanya dihantar apabila sambungan internet kembali, jadi belum ada sesiapa yang melihatnya. Jangan tutup aplikasi. Jika kecemasan, telefon atau hantar SMS guna butang di bawah.",
       "failedTitle": "Permintaan tidak dapat dihantar",
       "failedBody": "Telefon minta bantuan guna nombor di bawah dengan segera.",
       "retry": "Cuba hantar lagi",
@@ -407,14 +407,14 @@
     },
     "status": {
       "title": "Permintaan anda",
-      "sentAt": "Dihantar {time}",
-      "received": "Permintaan diterima",
-      "assigned": "Ditugaskan kepada {unit}",
+      "sentAt": "Dihantar kepada Jaga {time}",
+      "received": "Dihantar kepada Jaga",
+      "assigned": "Diterima oleh pasukan penyelamat: {unit}",
       "en_route": "Sedang dalam perjalanan ke tempat anda",
       "rescued": "Sudah diselamatkan",
       "safe_cancelled": "Anda kata anda sudah selamat",
       "dismissed": "Permintaan ini ditutup",
-      "waiting": "Permintaan anda sudah sampai kepada pasukan penyelamat. Sila tunggu jawapan mereka.",
+      "waiting": "Belum ada pasukan penyelamat yang menerima permintaan ini. Ia sedang ditawarkan kepada pasukan di kawasan anda, dan pentadbir Jaga boleh melihatnya.",
       "repeat_merged": "Permintaan berulang ditambah ke dalam kes ini",
       "details_added": "Butiran sudah ditambah",
       "unit": "Unit bertanggungjawab: {unit}",
@@ -431,7 +431,7 @@
       "openCase": "Anda ada permintaan yang masih terbuka.",
       "openCaseLink": "Lihat status permintaan anda",
       "on_site": "Pasukan bantuan sudah sampai",
-      "accepted": "Ada pasukan sudah terima permintaan",
+      "accepted": "Diterima oleh pasukan penyelamat",
       "released": "Pasukan asal tidak dapat teruskan. Sedang mencari pasukan baharu.",
       "rescued_by_team": "Pasukan kata anda sudah diselamatkan",
       "confirmed": "Penyelamatan sudah disahkan",
@@ -440,7 +440,7 @@
     },
     "details": {
       "title": "Tambah butiran (pilihan)",
-      "intro": "Permintaan anda sudah dihantar. Butiran tambahan membantu penyelamat bersiap dengan betul.",
+      "intro": "Permintaan anda sudah sampai kepada Jaga. Butiran tambahan membantu penyelamat bersiap dengan betul.",
       "hazard": "Apa yang berlaku",
       "hazardUnset": "Tidak dinyatakan",
       "people": "Berapa orang",
@@ -477,7 +477,7 @@
     },
     "offline": {
       "title": "Tiada sambungan internet",
-      "body": "Permintaan disimpan dan dihantar sebaik sahaja ada sambungan."
+      "body": "Belum dihantar. Permintaan disimpan pada telefon dan hanya dihantar apabila sambungan internet kembali."
     },
     "back": "Kembali ke halaman utama",
     "soonTitle": "Butang SOS belum boleh digunakan",
@@ -489,7 +489,7 @@
       "exhaustedBody": "Pasukan di kawasan anda belum terima permintaan ini. Ia sudah sampai kepada pentadbir Jaga, dan pasukan di kawasan anda masih boleh terima bila-bila masa.",
       "waited": "Sudah menunggu {minutes} minit",
       "callNow": "Jika kecemasan, telefon sekarang. Jangan tunggu.",
-      "accepted": "Ada pasukan sudah terima permintaan anda",
+      "accepted": "Permintaan anda diterima oleh pasukan penyelamat",
       "eta": {
         "under15": "Dijangka sampai dalam 15 minit",
         "to30": "Dijangka sampai dalam 15–30 minit",
@@ -4034,7 +4034,7 @@
     "rescue": {
       "title": "Permintaan bantuan (SOS)",
       "steps": {
-        "sent": "Permintaan dihantar",
+        "sent": "Dihantar kepada Jaga",
         "accepted": "{name} menerima permintaan",
         "en_route": "Pasukan bertolak",
         "on_site": "Pasukan tiba",

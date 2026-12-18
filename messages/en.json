@@ -364,7 +364,7 @@
     "label": "SOS",
     "action": "Ask for help",
     "title": "Ask for help",
-    "intro": "Press the red button to send. Your location goes immediately. No sign-in needed.",
+    "intro": "Press the red button to send. No sign-in needed. Without internet, your request stays on your phone and is sent only when you reconnect; until then, call the numbers below.",
     "send": "Send SOS",
     "sending": "Sending…",
     "phoneLabel": "Your phone number",
@@ -395,10 +395,10 @@
     },
     "sent": {
       "title": "Request sent",
-      "body": "Your request has reached Jaga. We are looking for a rescue team covering your area, and Jaga's admins can see it too. Follow it on this page.",
+      "body": "Sent to Jaga: your request has reached Jaga's server. See below whether a rescue team has accepted it.",
       "merged": "This was added to your request that is still open, with your latest details.",
-      "queuedTitle": "Not sent yet, still trying",
-      "queuedBody": "There is no internet signal. Your request is kept on this device and will be sent as soon as there is signal. Do not close the app. If it is urgent, call or send an SMS with the buttons below.",
+      "queuedTitle": "Not sent yet",
+      "queuedBody": "There is no internet. Your request stays on this phone and is sent only when you reconnect, so no one can see it yet. Do not close the app. If it is urgent, call or send an SMS with the buttons below.",
       "failedTitle": "The request couldn't be sent",
       "failedBody": "Call for help on the numbers below now.",
       "retry": "Try again",
@@ -407,14 +407,14 @@
     },
     "status": {
       "title": "Your request",
-      "sentAt": "Sent {time}",
-      "received": "Request received",
-      "assigned": "Assigned to {unit}",
+      "sentAt": "Sent to Jaga {time}",
+      "received": "Sent to Jaga",
+      "assigned": "Accepted by a rescue team: {unit}",
       "en_route": "On the way to you",
       "rescued": "Rescued",
       "safe_cancelled": "You said you are safe",
       "dismissed": "This request was closed",
-      "waiting": "Rescuers can see your request. Please wait for them to respond.",
+      "waiting": "No rescue team has accepted it yet. It is being offered to teams in your area, and Jaga's admins can see it.",
       "repeat_merged": "A repeat request was added to this case",
       "details_added": "Details added",
       "unit": "Unit responsible: {unit}",
@@ -431,7 +431,7 @@
       "openCase": "You have a request that is still open.",
       "openCaseLink": "See the status of your request",
       "on_site": "The team has arrived",
-      "accepted": "A team accepted the request",
+      "accepted": "Accepted by a rescue team",
       "released": "The team couldn't continue. Looking for another team.",
       "rescued_by_team": "The team says you have been rescued",
       "confirmed": "The rescue was confirmed",
@@ -440,7 +440,7 @@
     },
     "details": {
       "title": "Add details (optional)",
-      "intro": "Your request is sent. More detail helps rescuers come prepared.",
+      "intro": "Your request has reached Jaga. More detail helps rescuers come prepared.",
       "hazard": "What's happening",
       "hazardUnset": "Not said",
       "people": "How many people",
@@ -477,7 +477,7 @@
     },
     "offline": {
       "title": "No connection",
-      "body": "The request is kept and sent as soon as there is signal."
+      "body": "Not sent yet. The request stays on your phone and is sent only when you reconnect."
     },
     "back": "Back to the home screen",
     "soonTitle": "The SOS button isn't working yet",
@@ -489,7 +489,7 @@
       "exhaustedBody": "No team in your area has accepted this request yet. It has reached Jaga's admins, and teams in your area can still accept it at any time.",
       "waited": "Waiting {minutes} min",
       "callNow": "If it is urgent, call now. Don't wait.",
-      "accepted": "A team has accepted your request",
+      "accepted": "Accepted by a rescue team",
       "eta": {
         "under15": "Expected within 15 minutes",
         "to30": "Expected in 15–30 minutes",
@@ -4034,7 +4034,7 @@
     "rescue": {
       "title": "Request for help (SOS)",
       "steps": {
-        "sent": "Request sent",
+        "sent": "Sent to Jaga",
         "accepted": "{name} accepted the request",
         "en_route": "The team set out",
         "on_site": "The team arrived",
