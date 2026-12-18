@@ -2678,3 +2678,7 @@ work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
 ## 2026-12-14: a new portrait on the About page
 - **Decision:** the portrait and the /about link preview card use the owner's new photograph, cut out as before. Both stay out of this repository.
 - **Reason:** the owner asked for the old photo to be replaced.
+
+## 2026-12-18: the SOS screens name three states, each from its own signal
+- **Decision:** the SOS form no longer says the location goes immediately. After pressing send the person sees "Not sent yet" while the request waits in the phone's queue, "Sent to Jaga" only once the server has returned the case, and "Accepted by a rescue team" only once the case says a team holds it. The hotlines stay on all three screens. Copy only, in Thai, Patani Malay and English; no code path changed.
+- **Reason:** the owner asked for the copy to stop implying a request is sent, or seen, before the server has it.
