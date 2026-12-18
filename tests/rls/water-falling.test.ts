@@ -70,9 +70,11 @@ beforeEach(async () => {
     [zone],
   );
   await db.query("delete from public.forecasts where zone_id = $1", [zone]);
+  // These stories start with a Warning raised up to nine hours back (5.5 h, and 9 h for the
+  // all-clear), so the alarm here must accept readings that old; the live default is 3 h.
   await db.query(
     `update public.system_settings
-        set value = value || '{"mode": "drill", "confirm_readings": 2, "max_age_h": 3}'::jsonb
+        set value = value || '{"mode": "drill", "confirm_readings": 2, "max_age_h": 10}'::jsonb
       where key = 'auto_alarm'`,
   );
 });

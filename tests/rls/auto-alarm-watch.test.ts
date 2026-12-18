@@ -19,7 +19,7 @@
  */
 import type { Client } from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { asOwner, connect, rows } from "./db";
+import { as, asOwner, connect, rows } from "./db";
 import { buildWorld, type World } from "./fixtures";
 
 let db: Client;
@@ -65,9 +65,10 @@ beforeEach(async () => {
         [thaiwaterId],
       )
     )[0]!;
-  // 2583 is the pattani_river key gauge in signal_feed; 2561 (X.40A) is in the same zone.
+  // 2583 (X.40A) is the pattani_river key gauge in signal_feed; 2587 (X.10A) is in the same zone
+  // and has no role. Both are in the seed, so a fresh database has them.
   key = await pick(2583);
-  plain = await pick(2561);
+  plain = await pick(2587);
   zoneCodes = (
     await rows<{ c: string }>(
       db,
@@ -85,10 +86,13 @@ beforeEach(async () => {
       )
     )[0]!.w,
   );
+  // Ticked the way an admin ticks one: a fresh database has no auto_alarm_gauges row to update.
+  await as(db, { uid: w.admin });
   for (const g of [key, plain]) {
-    await db.query("update public.auto_alarm_gauges set enabled = true where station_id = $1", [
-      g.id,
-    ]);
+    await db.query("select public.admin_set_auto_alarm($1, true)", [g.id]);
+  }
+  await asOwner(db);
+  for (const g of [key, plain]) {
     await db.query(
       "delete from public.observations where station_id = $1 and variable = 'water_level_msl'",
       [g.id],

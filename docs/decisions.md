@@ -2678,3 +2678,7 @@ work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
 ## 2026-12-14: a new portrait on the About page
 - **Decision:** the portrait and the /about link preview card use the owner's new photograph, cut out as before. Both stay out of this repository.
 - **Reason:** the owner asked for the old photo to be replaced.
+
+## 2026-12-14: a drill in force stops the alarm's own drill
+- **Decision:** `auto_alarm_check()` skips a zone or dam while an alert of the level it would raise, or worse, is in force over it: a real alert in either mode (as before), and now a drill too while the alarm is in drill mode. A drill never stops a real alarm. Migration `20261214220000_a8_drill_blocks_drill` patches the two checks in the definition in place and refuses to run if it cannot find them.
+- **Reason:** in drill mode the alarm published its own Warning drill beside a person's Evacuate drill (`alert-chain.test.ts`). The owner chose to have drills block drills, and a strict like-for-like rule was not used because it would let the alarm's drill go out beside a real alert.
