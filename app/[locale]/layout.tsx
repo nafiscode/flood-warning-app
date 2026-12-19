@@ -17,6 +17,7 @@ import { FeaturesLink } from "@/components/FeaturesLink";
 import { GuideTour } from "@/components/GuideTour";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { OfflineWarmup } from "@/components/OfflineWarmup";
+import { FooterPin } from "@/components/FooterPin";
 import { QueueRunner } from "@/components/QueueRunner";
 import { SignInFinisher } from "@/components/SignInFinisher";
 import { NoticeBell } from "@/components/notices/NoticeBell";
@@ -267,11 +268,12 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
               <GuideTour />
             </main>
             {/* Its own colour runs down under the home indicator, so the bar meets the screen's edge. */}
-            <footer className="sticky bottom-0 z-10 bg-jaga-surface pb-[env(safe-area-inset-bottom)]">
+            <footer className="fixed inset-x-0 bottom-0 z-10 bg-jaga-surface pb-[env(safe-area-inset-bottom)]">
               <HotlineBar />
               {/* A phone's tab bar, under the thumb and under the hotlines (HIG). */}
               <PhoneTabs />
             </footer>
+            <FooterPin />
             <QueueRunner />
             {/* Keeps home, SOS and the map ready for a visit with no signal (A9). */}
             <OfflineWarmup />
