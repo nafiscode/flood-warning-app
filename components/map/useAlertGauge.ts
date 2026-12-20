@@ -19,7 +19,7 @@ export function useAlertGauge({
   root,
   open,
 }: {
-  /** A fresh alert status and the gauges are both in hand. */
+  /** An alert status fetched on this visit, the gauges, and a signed-in reader's places. */
   ready: boolean;
   /** Every alert in force that has a gauge, in all four provinces. */
   seenNow: readonly string[];
@@ -50,6 +50,9 @@ export function useAlertGauge({
     const known = (seen.current ??= new Set());
     const first = here.find((t) => !known.has(t.alert.id));
     for (const id of seenNow) known.add(id);
+    // The province on screen can keep a different alert for a gauge than all four together do; it
+    // is seen too, or it would read as new on every render.
+    for (const t of here) known.add(t.alert.id);
     if (!first) return;
     if (arrival && (linked || acted.current || window.scrollY > 0)) return;
     open(here, first, arrival || window.scrollY === 0);

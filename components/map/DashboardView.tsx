@@ -93,7 +93,7 @@ import {
 } from "@/lib/public-status";
 import { BANGKOK_DATE_TIME } from "@/lib/time";
 import { buttonQuiet, buttonSecondary, card, hint, notice } from "@/lib/ui";
-import type { LoadState } from "@/lib/use-public";
+import { useSignedIn, type LoadState } from "@/lib/use-public";
 import { ConsoleSky, ConsoleWeather } from "./ConsoleSky";
 import { ConsoleTiles } from "./ConsoleTiles";
 import { MapBoundary } from "./MapBoundary";
@@ -255,6 +255,9 @@ export type DashboardViewProps = {
   reports?: TambonReports[] | null;
   userAgent?: string;
 };
+
+/** A status the server wrote this long before it reached us came out of the phone's cache. */
+const SAVED_COPY_AFTER_MS = 5 * 60_000;
 
 const chip =
   "inline-flex min-h-tap items-center gap-2 rounded-full border-2 px-4 py-1 font-medium active:translate-y-px";
@@ -1223,10 +1226,24 @@ export function DashboardView(props: DashboardViewProps) {
    * The gauge that set off an alert opens by itself (the owner, 20 Dec 2026). Stepping walks only
    * the triggering gauges when there is more than one.
    */
+  /*
+   * Only a status fetched on this visit opens anything: the one kept on the phone may name an
+   * alert since cancelled. The service worker can also hand back a saved copy as if it had just
+   * been fetched, so the server's own time on it is checked too.
+   */
+  const [visitStart] = useState(() => Date.now());
+  const statusFromThisVisit =
+    !failed &&
+    checkedAt !== null &&
+    checkedAt >= visitStart &&
+    !!status &&
+    Date.parse(status.generatedAt) >= checkedAt - SAVED_COPY_AFTER_MS;
+  // A signed-in reader's home decides the province; wait for it rather than open another's gauge.
+  const awaitingPlaces = useSignedIn() && !props.me;
   const triggers = triggeredGauges(status?.alerts ?? [], data?.gauges ?? [], "", myTambons);
   const rootRef = useRef<HTMLDivElement>(null);
   useAlertGauge({
-    ready: fresh && (data?.gauges.length ?? 0) > 0,
+    ready: statusFromThisVisit && !awaitingPlaces && (data?.gauges.length ?? 0) > 0,
     seenNow: triggers.map((x) => x.alert.id),
     here: triggeredGauges(status?.alerts ?? [], data?.gauges ?? [], province, myTambons),
     linked: !!(props.openDam || props.openFocus || props.openLit || props.openReports),
@@ -1836,6 +1853,14 @@ export function DashboardView(props: DashboardViewProps) {
             {gauge.code && <p className={hint}>{t("gauge.code", { code: gauge.code })}</p>}
           </div>
         </div>
+        {/* Why this gauge matters now: it set off the alert, however the card was opened. */}
+        {setOff && (
+          <div data-gauge-trigger={setOff.id} className="flex flex-col items-start gap-2">
+            {setOff.drill && <DrillMark />}
+            <p className="font-bold">{t("gauge.setOff")}</p>
+            <AlertBadge level={setOff.level} />
+          </div>
+        )}
         {/*
          * Through the other stations, in the order the readout opened on (the owner, 20 Oct) -
          * or, when the reader came in asking which rivers are rising, through those alone, worst
@@ -1863,14 +1888,6 @@ export function DashboardView(props: DashboardViewProps) {
          * The river across its channel, with this station's three levels as lines (the owner, 19
          * Nov 2026). The details card only: the mark on the map keeps its animated glass.
          */}
-        {/* Why this gauge matters now: it set off the alert, however the card was opened. */}
-        {setOff && (
-          <div data-gauge-trigger={setOff.id} className="flex flex-col items-start gap-2">
-            {setOff.drill && <DrillMark />}
-            <p className="font-bold">{t("gauge.setOff")}</p>
-            <AlertBadge level={setOff.level} />
-          </div>
-        )}
         {hasSection(gauge) && <GaugeSection gauge={gauge} />}
         {/* When the river has reached its bank, the moment can be watched full-screen from this
             same measured channel (the owner, 24 Nov 2026). A measurement, not an alert. */}

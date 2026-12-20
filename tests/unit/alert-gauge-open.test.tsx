@@ -1,7 +1,8 @@
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DashboardView, type DashboardViewProps } from "@/components/map/DashboardView";
+import { useAlertGauge } from "@/components/map/useAlertGauge";
 import {
   BANA,
   EXAMPLE_DIRECTORY,
@@ -44,9 +45,15 @@ const warning = exampleAlert("warning", [BANA.code], { id: "w1", gauge: "X.1" })
 const evacuate = exampleAlert("evacuate", [BANA.code], { id: "e1", gauge: "X.2" });
 const fresh = EXAMPLE_NOW - 60_000;
 
+/** A status as the server wrote it a moment before this visit fetched it. */
+const statusOf = (alerts: Parameters<typeof exampleStatus>[0]) => ({
+  ...exampleStatus(alerts),
+  generatedAt: new Date(fresh).toISOString(),
+});
+
 const view = (more: Partial<DashboardViewProps> = {}) => (
   <DashboardView
-    status={exampleStatus([warning])}
+    status={statusOf([warning])}
     checkedAt={fresh}
     failed={false}
     hazards={EXAMPLE_HAZARDS}
@@ -90,10 +97,13 @@ afterEach(() => {
   if (realScrollY) Object.defineProperty(window, "scrollY", realScrollY);
   window.localStorage.clear();
   window.sessionStorage.clear();
+  document.cookie = "sb-test-auth-token=; max-age=0";
 });
 beforeEach(() => {
   // reveal() scrolls on a timer (lib/reveal.ts).
   vi.useFakeTimers();
+  // The visit starts before the status was fetched.
+  vi.setSystemTime(EXAMPLE_NOW - 90_000);
   scrollTo.mockClear();
   window.scrollTo = scrollTo;
   Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
@@ -110,12 +120,58 @@ describe("the map opens the gauge that set off an alert", () => {
     const note = card()!.querySelector('[data-gauge-trigger="w1"]')!;
     expect(note.querySelector('[data-level="warning"]')).not.toBeNull();
     expect(note.textContent).toContain(th.map.gauge.setOff);
+    // Above the readings, so it is on the first screen of a phone.
+    const state = card()!.querySelector("[data-gauge-state]")!;
+    expect(note.compareDocumentPosition(state) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     settle();
     expect(scrollTo).toHaveBeenCalled();
   });
 
   it("opens nothing on a stale status", () => {
     expect(open({ checkedAt: EXAMPLE_NOW - 3_600_000 }).card()).toBeNull();
+  });
+
+  it("opens nothing on a status kept from before this visit, however recent", () => {
+    expect(open({ checkedAt: EXAMPLE_NOW - 20 * 60_000 }).card()).toBeNull();
+  });
+
+  it("opens nothing on a saved copy the phone handed back as if just fetched", () => {
+    const status = {
+      ...statusOf([warning]),
+      generatedAt: new Date(fresh - 20 * 60_000).toISOString(),
+    };
+    expect(open({ status }).card()).toBeNull();
+  });
+
+  it("opens nothing when the last try to fetch the status failed", () => {
+    expect(open({ failed: true }).card()).toBeNull();
+  });
+
+  it("waits for a signed-in reader\x27s saved places, then opens their province\x27s gauge", () => {
+    document.cookie = "sb-test-auth-token=1";
+    const theirs = exampleAlert("evacuate", ["950101"], { id: "far", gauge: "X.2" });
+    const status = statusOf([warning, theirs]);
+    const { card, again } = open({ status });
+    expect(card()).toBeNull();
+    again({ status, me: EXAMPLE_ME, area: BANA });
+    expect(card()?.querySelector('[data-gauge-trigger="w1"]')).not.toBeNull();
+  });
+
+  it("opens once when the province\x27s choice of alert differs from the four provinces\x27", () => {
+    const openCard = vi.fn();
+    const { rerender } = renderHook(() =>
+      useAlertGauge({
+        ready: true,
+        seenNow: ["warning-95"],
+        here: [{ gaugeId: "g1", alert: warning }],
+        linked: false,
+        root: { current: null },
+        open: openCard,
+      }),
+    );
+    rerender();
+    rerender();
+    expect(openCard).toHaveBeenCalledTimes(1);
   });
 
   it("opens nothing when the link asked for something else", () => {
@@ -141,7 +197,7 @@ describe("the map opens the gauge that set off an alert", () => {
 
   it("does not spring open an old alert when the province changes", () => {
     const area = { ...BANA, code: "950101" };
-    const status = exampleStatus([warning]);
+    const status = statusOf([warning]);
     const { card, again } = open({ area, status });
     expect(card()).toBeNull();
     again({ area: BANA, status });
@@ -168,21 +224,21 @@ describe("the map opens the gauge that set off an alert", () => {
     settle();
     scrolledDown();
     scrollTo.mockClear();
-    again({ status: exampleStatus([warning, evacuate]) });
+    again({ status: statusOf([warning, evacuate]) });
     settle();
     expect(card()?.textContent).toContain(TWO!.name.th);
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
   it("shows the most severe of two, and steps to the other", () => {
-    const { card, $ } = open({ status: exampleStatus([warning, evacuate]) });
+    const { card, $ } = open({ status: statusOf([warning, evacuate]) });
     expect(card()?.querySelector('[data-gauge-trigger="e1"]')).not.toBeNull();
     fireEvent.click($('[data-card-step="next"]')!);
     expect(card()?.querySelector('[data-gauge-trigger="w1"]')).not.toBeNull();
   });
 
   it("marks a drill as a drill", () => {
-    const { card } = open({ status: exampleStatus([{ ...warning, drill: true }]) });
+    const { card } = open({ status: statusOf([{ ...warning, drill: true }]) });
     expect(card()?.querySelector("[data-drill-mark]")).not.toBeNull();
   });
 });
