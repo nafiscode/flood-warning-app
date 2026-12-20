@@ -6,8 +6,10 @@
  * supersedes what it covers.
  *
  * What these tests guard:
- *  - the chain only ever runs upwards, and never reaches an alert whose area is not inside the
- *    zone's, so nobody who was warned is dropped and no alert swells to cover a wider one;
+ *  - the chain only ever runs upwards (or, since 21 Dec 2026, sideways over the alarm's own
+ *    alerts at the same level), and never reaches an alert whose area is not inside the new
+ *    alert's - the gauge's area, which for an unreviewed gauge like this one is its zone - so
+ *    nobody who was warned is dropped and no alert swells to cover a wider one;
  *  - a drill supersedes a drill and a real alert a real one, never across;
  *  - an upgrade is never lost because the alert it would have carried on from has gone;
  *  - `auto_alarm.chain_human` can take a person's alerts out of it in one statement;
@@ -328,12 +330,16 @@ describe("a step up carries on from the alert in force", () => {
   it("is the database's own: no role may ask it", async () => {
     for (const who of ["anon", { uid: w.requester }, { uid: w.admin }] as const) {
       await as(db, who);
-      await expectDenied(db, "select * from public.auto_alarm_chain($1, null, 'warning', false)", [
-        zone,
-      ]);
-      await expectDenied(db, "select public.auto_alarm_chain_head($1, null, 'warning', false)", [
-        zone,
-      ]);
+      await expectDenied(
+        db,
+        "select * from public.auto_alarm_chain_area($1::text[], 'warning', false, true)",
+        [zoneCodes],
+      );
+      await expectDenied(
+        db,
+        "select public.auto_alarm_covered($1::text[], 'warning', now() - interval '48 hours', false)",
+        [zoneCodes],
+      );
       await asOwner(db);
     }
   });
