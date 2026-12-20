@@ -856,7 +856,8 @@
         "open": "Lihat air sampai tebing",
         "loading": "Membuka paparan sungai…",
         "unavailable": "Tidak dapat membuka paparan sungai. Cuba lagi."
-      }
+      },
+      "setOff": "Stesen ini mencetuskan amaran"
     },
     "legendStale": "Garis putus-putus kelabu: amaran yang tidak dikemas kini pada masanya",
     "mine": {
@@ -1037,7 +1038,8 @@
       "next": "Seterusnya",
       "gauges": "Pilih stesen paras air lain",
       "rising": "Pilih sungai lain yang airnya naik",
-      "dams": "Pilih empangan lain"
+      "dams": "Pilih empangan lain",
+      "alertGauges": "Pilih stesen lain yang mencetuskan amaran"
     },
     "join": {
       "title": "Tetapkan sekali, Jaga boleh bantu anda lebih",

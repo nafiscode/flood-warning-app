@@ -856,7 +856,8 @@
         "open": "Watch the river reach its bank",
         "loading": "Opening the river…",
         "unavailable": "Couldn’t open the river. Try again."
-      }
+      },
+      "setOff": "This gauge set off an alert"
     },
     "legendStale": "Grey dashed outline: an alert that was not updated on time",
     "mine": {
@@ -1037,7 +1038,8 @@
       "next": "Next",
       "gauges": "Choose another river gauge",
       "rising": "Choose another rising river",
-      "dams": "Choose another reservoir"
+      "dams": "Choose another reservoir",
+      "alertGauges": "Choose another gauge that set off an alert"
     },
     "join": {
       "title": "Set it up once, and Jaga can do more for you",

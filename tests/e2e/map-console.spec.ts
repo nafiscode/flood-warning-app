@@ -1480,3 +1480,60 @@ async function noSidewaysScrollOnMap(page: Page) {
     true,
   );
 }
+
+/**
+ * The gauge that set off an alert opens by itself (the owner, 20 Dec 2026), on a laptop and on a
+ * phone. The alert names the station by its code, as public_alert_status() does.
+ */
+async function serveTriggered(page: Page) {
+  await serve(page);
+  const gauges = GAUGES.map((g, i) => ({ ...g, code: `X.${i + 1}` }));
+  await page.route("**/api/public/status", (route) =>
+    route.fulfill({
+      json: {
+        generatedAt: new Date().toISOString(),
+        inService: true,
+        alerts: [{ ...ALERT, id: "e2e-trigger", gauge: "X.1" }],
+      },
+    }),
+  );
+  await page.route("**/api/public/map", (route) =>
+    route.fulfill({ json: { places: [], reports: [], gauges } }),
+  );
+  await page.route("**/api/public/gauges", (route) => route.fulfill({ json: { gauges } }));
+}
+
+test.describe("an alert's own gauge, on a laptop", () => {
+  test.use({
+    serviceWorkers: "block",
+    viewport: { width: 1440, height: 900 },
+    isMobile: false,
+    hasTouch: false,
+    deviceScaleFactor: 1,
+  });
+
+  test("is open in the panel when the map arrives", async ({ page }) => {
+    await serveTriggered(page);
+    await page.goto("/th/map");
+    const card = page.locator('[data-selected="gauge"]');
+    await expect(card.locator('[data-gauge-trigger="e2e-trigger"]')).toBeInViewport();
+    await expect(card).toContainText(th.map.gauge.setOff);
+  });
+});
+
+test.describe("an alert's own gauge, on a phone", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("is open under the map, and the page moves once", async ({ page }) => {
+    await serveTriggered(page);
+    await page.goto("/th/map");
+    await expect(page.locator('[data-gauge-trigger="e2e-trigger"]')).toBeVisible();
+    await expect(page.locator("[data-map-frame]")).toBeInViewport();
+    // reveal() holds its place for a few seconds (lib/reveal.ts); after that the page is still.
+    await page.waitForTimeout(4000);
+    const at = await page.evaluate(() => window.scrollY);
+    await page.waitForTimeout(3000);
+    expect(await page.evaluate(() => window.scrollY)).toBe(at);
+    await noSidewaysScrollOnMap(page);
+  });
+});

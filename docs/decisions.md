@@ -2683,6 +2683,10 @@ work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
 - **Decision:** `auto_alarm_check()` skips a zone or dam while an alert of the level it would raise, or worse, is in force over it: a real alert in either mode (as before), and now a drill too while the alarm is in drill mode. A drill never stops a real alarm. Migration `20261214220000_a8_drill_blocks_drill` patches the two checks in the definition in place and refuses to run if it cannot find them.
 - **Reason:** in drill mode the alarm published its own Warning drill beside a person's Evacuate drill (`alert-chain.test.ts`). The owner chose to have drills block drills, and a strict like-for-like rule was not used because it would let the alarm's drill go out beside a real alert.
 
+## 2026-12-20: the map opens the gauge that set off an alert
+- **Decision:** while a Watch, Warning or Evacuate with a recorded river gauge is in force, the map page opens that gauge's panel by itself, on laptop and phone, once per alert per visit, and leaves alone a reader who has already tapped, scrolled or followed a link to something else. The public alert answer now carries the station code (migration `20261220120000_a8_alert_gauge_public`). The home screen and the alert cards are unchanged.
+- **Reason:** the owner asked for the gauge to show itself, and chose opening the panel over drawing the gauge inside the alert card (which Claude had recommended).
+
 ## 2026-12-20: PAT002 is taken off the automated alarm
 - **Decision:** the owner unticked PAT002 and cancelled its Watch in force. X.40A upstream and X.283 downstream stay armed. A design for per-gauge warning areas is in `docs/superpowers/specs/2026-12-20-per-gauge-warning-areas-design.md`, not yet approved or built.
 - **Reason:** its level appears to be held by the Pattani barrage, so it reached Watch (13.15 m) while the river above and below was flat or falling, and each Watch warned all 76 tambons of the zone.

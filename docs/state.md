@@ -22,6 +22,8 @@ Last updated: 28 November 2026.
   service stands.
 - Go-live was 25 October 2026. Flood peak is November to December.
 
+- `20261220120000_a8_alert_gauge_public` (the public alert answer names the gauge that set off an alert) was applied on 20 December 2026; its RLS file passed. The map code that uses it is live only once its pull request is merged.
+
 ## Phases
 
 - A0–A19 built. Science modules S1–S11 built; S6 (stage-to-extent) is deliberately
