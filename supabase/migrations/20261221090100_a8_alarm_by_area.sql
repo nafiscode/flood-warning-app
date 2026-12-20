@@ -20,7 +20,7 @@
  *   - A held draft that comes due is marked `sent` only if real alerts issued since it was drafted
  *     cover its whole area.
  *   - The supersede chain is keyed by area: lower alerts wholly inside it, as before (a person's
- *     only while `chain_human`); and at the SAME level, alerts the alarm itself published wholly
+ *     only while `chain_human`); and at the SAME level, alerts the alarm published for a GAUGE wholly
  *     inside it - so a downstream gauge rising after an upstream one leaves one alert, not two.
  *     A person's alert at the same level is never superseded.
  *   - Gauges are visited larger area first, then by code, so in one tick a downstream gauge
@@ -108,7 +108,8 @@ comment on function public.auto_alarm_covered(text[], public.alert_level, timest
 -------------------------------------------------------------------------------
 -- 2. What a new alert over this area carries on from: alerts in force, same drill flag, their
 --    whole area inside p_area, and either lower in level (a person's only while chain_human) or,
---    when p_same, at the same level and published by the alarm itself. Worst first, then newest.
+--    when p_same, at the same level and published by the alarm for a gauge (never a reservoir's
+--    notice, which keeps its own all-clear). Worst first, then newest.
 --    `alert_rank()` gives a return 0, so an all-clear is never in it.
 -------------------------------------------------------------------------------
 create function public.auto_alarm_chain_area(p_area text[], p_level public.alert_level,
@@ -130,7 +131,9 @@ language sql stable security definer set search_path = '' as $$
                 or exists (select 1 from public.auto_alarm_events x where x.alert_id = a.id)))
           or (p_same
               and public.alert_rank(a.level) = public.alert_rank(p_level)
-              and exists (select 1 from public.auto_alarm_events x where x.alert_id = a.id)))
+              -- A gauge's own alert only: a reservoir's notice keeps its own all-clear path.
+              and exists (select 1 from public.auto_alarm_events x
+                           where x.alert_id = a.id and x.station_id is not null)))
    group by a.id, a.level, a.issued_at
   having count(*) = count(*) filter (where t.tambon = any (p_area))
    order by public.alert_rank(a.level) desc, a.issued_at desc
@@ -140,7 +143,7 @@ revoke all on function public.auto_alarm_chain_area(text[], public.alert_level, 
 comment on function public.auto_alarm_chain_area(text[], public.alert_level, boolean, boolean) is
   'The alerts in force a new automatic alert over p_area should supersede: wholly inside it, same '
   'drill flag, lower in level (a person''s only while chain_human), or at the same level when '
-  'p_same and published by the alarm. Worst first, then newest.';
+  'p_same and published by the alarm for a gauge. Worst first, then newest.';
 
 -------------------------------------------------------------------------------
 -- 3. The tick. The definition of 20261205160000 with the 20261214220000 drill patch; changed

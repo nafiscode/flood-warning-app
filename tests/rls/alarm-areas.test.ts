@@ -10,7 +10,9 @@
  *  - a person's alert at the same level is never superseded, and over part of the area does not
  *    stop the alarm;
  *  - quiet time and held drafts belong to the gauge, so cancelling one gauge's alert never
- *    silences another gauge over the same ground.
+ *    silences another gauge over the same ground;
+ *  - a reservoir's automatic alert is never superseded by a gauge's at the same level, so it
+ *    keeps its own all-clear.
  *
  * World: the two Pattani gauges of auto-alarm-watch.test.ts. `key` (X.40A) gets the larger list
  * `down`; `plain` (X.10A) gets `up` (inside `down`) or `side` (partly overlapping `down`).
@@ -31,7 +33,7 @@ let down: string[];
 let up: string[];
 let side: string[];
 
-type Gauge = { id: string; zone_id: string; code: string; watch_m: number };
+type Gauge = { id: string; zone_id: string; code: string; watch_m: number; warning_m: number };
 
 beforeAll(async () => {
   db = await connect();
@@ -51,7 +53,7 @@ beforeEach(async () => {
     (
       await rows<Gauge>(
         db,
-        `select s.id, s.zone_id, s.code, l.watch_m
+        `select s.id, s.zone_id, s.code, l.watch_m, l.warning_m
            from public.stations s
            join public.gauge_levels l on l.station_id = s.id
            join public.warning_zones z on z.id = s.zone_id
@@ -413,6 +415,30 @@ describe("the alarm warns the gauge's area", () => {
       is_drill: true,
       gauge: plain.code,
     });
+  });
+
+  it("a dam's automatic Warning inside a gauge's area stays in force when the gauge publishes at the same level", async () => {
+    await setList(plain, up);
+    // A reservoir notice the alarm published, over part of the gauge's area.
+    const dam = await byHand("warning", up.slice(0, 3));
+    await db.query(
+      `insert into public.auto_alarm_events (dam_code, level, value, threshold, observed_at,
+                                             deadline, status, alert_id, decided_at)
+       values ('khlong_chamrai', 'warning', 1, 1, now(), now(), 'auto_published', $1, now())`,
+      [dam],
+    );
+    await at(plain, Number(plain.warning_m) + 0.04);
+    await check();
+    const f = await inForce();
+    expect(f).toHaveLength(2);
+    const gauge = f.find((a) => a.id !== dam)!;
+    expect(gauge).toMatchObject({ level: "warning", gauge: plain.code });
+    const kept = await rows<{ by: string | null; cancelled: Date | null }>(
+      db,
+      "select superseded_by as by, cancelled_at as cancelled from public.alerts where id = $1",
+      [dam],
+    );
+    expect(kept[0]).toMatchObject({ by: null, cancelled: null });
   });
 
   it("auto_alarm_covered is false for an empty area", async () => {
