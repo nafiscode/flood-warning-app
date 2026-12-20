@@ -40,19 +40,25 @@ create policy "gauge_area_reviews: admins read" on public.gauge_area_reviews for
 create function public.gauge_tambons_drop_review() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  delete from public.gauge_area_reviews
-   where station_id = case when tg_op = 'DELETE' then old.station_id else new.station_id end;
+  if tg_op in ('DELETE', 'UPDATE') then
+    delete from public.gauge_area_reviews where station_id = old.station_id;
+  end if;
+  if tg_op in ('INSERT', 'UPDATE') then
+    delete from public.gauge_area_reviews where station_id = new.station_id;
+  end if;
   return null;
 end $$;
 revoke all on function public.gauge_tambons_drop_review() from public, anon, authenticated;
+-- A change of reason alone is not a change of list: it does not fire.
 create trigger gauge_tambons_drop_review
-  after insert or delete on public.gauge_tambons
+  after insert or delete or update of tambon_code, station_id on public.gauge_tambons
   for each row execute function public.gauge_tambons_drop_review();
 
 create function public.stations_drop_area_review() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if new.point is distinct from old.point or new.zone_id is distinct from old.zone_id then
+  -- Compared as bytes: no geometry operator resolves under an empty search_path.
+  if extensions.st_asewkb(new.point) is distinct from extensions.st_asewkb(old.point) or new.zone_id is distinct from old.zone_id then
     delete from public.gauge_area_reviews where station_id = new.id;
   end if;
   return null;

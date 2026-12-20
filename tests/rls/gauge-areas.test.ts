@@ -189,15 +189,40 @@ describe("gauge areas", () => {
     expect(await hasReview()).toBe(false);
 
     await review();
-    const other = (
+    let other = (
       await rows<{ id: string }>(db, "select id from public.warning_zones where id <> $1 limit 1", [
         zone,
       ])
     )[0];
-    if (other) {
-      await db.query("update public.stations set zone_id = $2 where id = $1", [gauge, other.id]);
-      expect(await hasReview()).toBe(false);
+    if (!other) {
+      other = (
+        await rows<{ id: string }>(
+          db,
+          `insert into public.warning_zones (name, basin) values ('{"en": "Second test zone"}'::jsonb, 'test_second') returning id`,
+        )
+      )[0]!;
     }
+    await db.query("update public.stations set zone_id = $2 where id = $1", [gauge, other.id]);
+    expect(await hasReview()).toBe(false);
+  });
+
+  it("changing a row's tambon drops the review; changing only its reason keeps it", async () => {
+    await addRows(list);
+    await review();
+    await db.query("update public.gauge_tambons set reason = 'manual' where station_id = $1", [
+      gauge,
+    ]);
+    expect(await hasReview()).toBe(true);
+    await db.query(
+      "insert into public.gauge_tambons (station_id, tambon_code, reason) values ($1, $2, 'floodplain') on conflict (station_id, tambon_code) do update set reason = excluded.reason",
+      [gauge, list[0]],
+    );
+    expect(await hasReview()).toBe(true);
+    await db.query(
+      "update public.gauge_tambons set tambon_code = $3 where station_id = $1 and tambon_code = $2",
+      [gauge, list[0], zoneCodes[3]],
+    );
+    expect(await hasReview()).toBe(false);
   });
 
   it("only an admin can call admin_gauge_areas and admin_review_gauge_area, and marking is audited", async () => {
