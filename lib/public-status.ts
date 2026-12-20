@@ -24,6 +24,8 @@ export type PublicAlert = {
    * issuer line must not say an admin issued it.
    */
   auto?: boolean;
+  /** The river gauge whose reading set this alert off: its station code. Automatic alerts only. */
+  gauge?: string | null;
   /**
    * A dam release notice carries the figures a screen needs to say when the water reaches **this**
    * place: the dam it came from and the time a person said the gates opened. Null on every other
@@ -188,6 +190,7 @@ export function toPublicAlert(row: Record<string, unknown>): PublicAlert | null 
     source: typeof row.source === "string" && row.source !== "" ? row.source : null,
     tambons: row.tambons.map(String),
     auto: isAutoAlarm(row.details),
+    gauge: toTriggerGauge(row.details),
     drill: row.drill === true,
     release: toRelease(row.details),
   };
@@ -199,6 +202,12 @@ function isAutoAlarm(details: unknown): boolean {
     typeof details === "object" &&
     (details as { kind?: unknown }).kind === "auto_alarm"
   );
+}
+
+function toTriggerGauge(details: unknown): string | null {
+  if (!isAutoAlarm(details)) return null;
+  const code = (details as { gauge?: unknown }).gauge;
+  return typeof code === "string" && code !== "" ? code : null;
 }
 
 /**
