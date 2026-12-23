@@ -1,4 +1,27 @@
 {
+  "gaugeRain": {
+    "thaiWaterChecking": "Checking nearby official rainfall readings…",
+    "thaiWater": "Measured rainfall — ThaiWater",
+    "thaiWaterRow": "{name} ({agency}), {distance} km from gauge, ending {time} (Thailand time)",
+    "thaiWaterExact": "Matching gauge code and nearby coordinates",
+    "thaiWaterAmounts": "Last 1 hour: {rain1} mm • Last 24 hours: {rain24} mm",
+    "thaiWaterUnavailable": "No valid nearby ThaiWater reading in the last 3 hours.",
+    "thaiWaterCoverage": "Source coverage: {count}/4 province feeds responded. Point data only; coverage is not complete.",
+    "thaiWaterNote": "Nearby stations can measure very different rain. These point totals are not upstream catchment rainfall, and they do not confirm why the river rose.",
+    "notReported": "not reported",
+    "cloud": "Model-estimated current rain near the alert gauge; not a measurement",
+    "title": "Rain and river rise",
+    "point": "Local model estimate — Open-Meteo",
+    "amount": "{mm} mm in the preceding {minutes} minutes, ending {time} (Thailand time)",
+    "modelUnavailable": "No fresh, reliable local model rain amount available.",
+    "modelNote": "This is a model grid point near the gauge, not measured rain or a basin average.",
+    "station": "Measured 24-hour rainfall — Thai Meteorological Department",
+    "stationRow": "{name}: {mm} mm in the 24 hours ending {time} (Thailand time), {km} km from gauge.",
+    "stationUnavailable": "No valid station total within 25 km and the last 6 hours. This does not mean no rain.",
+    "stationNote": "The station total applies at that station, not at the gauge or its upstream catchment.",
+    "contribution": "Rainfall contribution: insufficient evidence",
+    "contributionNote": "Local rainfall and rising water can coincide without proving causation. Upstream rainfall may arrive later. Jaga needs validated upstream catchment coverage and synchronized rainfall and river-level history before assessing how much rain contributed. A dry gauge vicinity does not rule out upstream rain or releases."
+  },
   "autoGaugeEvidence": {
     "gaugeReason": "Gauge {gauge} recorded {value} m, at or above its {threshold} m alert threshold, on {observed} (Thailand time).",
     "gaugeUnavailable": "The automatic gauge trigger details are unavailable; review pending.",

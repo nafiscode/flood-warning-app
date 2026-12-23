@@ -114,6 +114,8 @@ import {
 } from "./MapView";
 import { SeaGradeIcon, SeaPeek, SeaSection } from "./Sea";
 import { RainPeek, RainSection } from "./RainCard";
+import { GaugeRainEvidence } from "./GaugeRainEvidence";
+import { gaugeRainCode, gaugeRainPlaces, gaugeRainId } from "@/lib/gauge-rain";
 import {
   coastBox,
   withCoast,
@@ -1417,7 +1419,30 @@ export function DashboardView(props: DashboardViewProps) {
    */
   const rainSpot = (
     id: string,
-  ): { name: string; lat: number; lon: number; reservoir: boolean } | null => {
+  ): {
+    name: string;
+    lat: number;
+    lon: number;
+    reservoir: boolean;
+    gauge?: boolean;
+    gaugeId?: string;
+    gaugeCode?: string;
+  } | null => {
+    const gaugeId = gaugeRainCode(id);
+    if (gaugeId !== null) {
+      const gauge = data?.gauges.find((g) => g.id === gaugeId);
+      return gauge && gaugeRainPlaces(fresh ? status : null, [gauge], now).length
+        ? {
+            name: localName(gauge.name, locale),
+            lat: gauge.lat,
+            lon: gauge.lon,
+            reservoir: false,
+            gauge: true,
+            gaugeId,
+            gaugeCode: gauge.code,
+          }
+        : null;
+    }
     const code = damRainCode(id);
     if (code !== null) {
       const dam = dams.find((d) => d.code === code);
@@ -1454,7 +1479,15 @@ export function DashboardView(props: DashboardViewProps) {
     if (target.kind === "rain") {
       const spot = rainSpot(target.id);
       return spot ? (
-        <RainPeek name={spot.name} kind={target.rain} reservoir={spot.reservoir} onMore={more} />
+        <RainPeek
+          name={spot.name}
+          kind={target.rain}
+          reservoir={spot.reservoir}
+          gauge={spot.gauge}
+          modelAt={target.modelAt}
+          now={now}
+          onMore={more}
+        />
       ) : null;
     }
     const dam = dams.find((d) => d.code === target.code);
@@ -1815,16 +1848,26 @@ export function DashboardView(props: DashboardViewProps) {
      * what is falling into the lake.
      */
     const spot = rainSpot(selection.id);
-    selected = spot ? (
-      <RainSection
-        name={spot.name}
-        lat={spot.lat}
-        lon={spot.lon}
-        kind={selection.rain}
-        reservoir={spot.reservoir}
-        now={now}
-      />
-    ) : null;
+    selected =
+      spot?.gauge && spot.gaugeId ? (
+        <GaugeRainEvidence
+          name={spot.name}
+          id={spot.gaugeId}
+          code={spot.gaugeCode}
+          lat={spot.lat}
+          lon={spot.lon}
+          now={now}
+        />
+      ) : spot ? (
+        <RainSection
+          name={spot.name}
+          lat={spot.lat}
+          lon={spot.lon}
+          kind={selection.rain}
+          reservoir={spot.reservoir}
+          now={now}
+        />
+      ) : null;
   } else if (selection?.kind === "sea") {
     selected = (
       <SeaSection
@@ -1964,6 +2007,16 @@ export function DashboardView(props: DashboardViewProps) {
           </div>
         )}
         <p className={hint}>{t("gauge.notAlert")}</p>
+        {rainSpot(gaugeRainId(gauge.id)) && (
+          <GaugeRainEvidence
+            name={localName(gauge.name, locale)}
+            id={gauge.id}
+            code={gauge.code}
+            lat={gauge.lat}
+            lon={gauge.lon}
+            now={now}
+          />
+        )}
       </section>
     ) : null;
   }

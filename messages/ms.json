@@ -1,4 +1,27 @@
 {
+  "gaugeRain": {
+    "thaiWaterChecking": "Menyemak bacaan hujan rasmi berdekatan…",
+    "thaiWater": "Hujan yang diukur — ThaiWater",
+    "thaiWaterRow": "{name} ({agency}), {distance} km dari tolok, berakhir {time} (waktu Thailand)",
+    "thaiWaterExact": "Kod tolok sepadan dan koordinat berdekatan",
+    "thaiWaterAmounts": "1 jam terakhir: {rain1} mm • 24 jam terakhir: {rain24} mm",
+    "thaiWaterUnavailable": "Tiada bacaan ThaiWater berdekatan yang sah dalam 3 jam terakhir.",
+    "thaiWaterCoverage": "Liputan sumber: {count}/4 suapan wilayah memberikan respons. Data titik sahaja; liputan tidak lengkap.",
+    "thaiWaterNote": "Stesen berdekatan boleh mengukur hujan yang sangat berbeza. Jumlah titik ini bukan hujan tadahan hulu dan tidak mengesahkan sebab paras sungai naik.",
+    "notReported": "tidak dilaporkan",
+    "cloud": "Anggaran model hujan semasa berhampiran tolok amaran; bukan ukuran",
+    "title": "Hujan dan kenaikan paras sungai",
+    "point": "Anggaran model setempat — Open-Meteo",
+    "amount": "{mm} mm dalam {minutes} minit sebelumnya, berakhir {time} (waktu Thailand)",
+    "modelUnavailable": "Tiada anggaran jumlah hujan setempat yang terkini dan boleh dipercayai.",
+    "modelNote": "Ini titik grid model berhampiran tolok, bukan hujan yang diukur atau purata lembangan.",
+    "station": "Jumlah hujan 24 jam diukur — Jabatan Meteorologi Thailand",
+    "stationRow": "{name}: {mm} mm dalam 24 jam berakhir {time} (waktu Thailand), {km} km dari tolok.",
+    "stationUnavailable": "Tiada jumlah sah dari stesen dalam 25 km dan 6 jam terakhir. Ini tidak bermakna tiada hujan.",
+    "stationNote": "Jumlah stesen hanya untuk stesen tersebut, bukan di tolok atau kawasan tadahan hulu.",
+    "contribution": "Sumbangan hujan: bukti tidak mencukupi",
+    "contributionNote": "Hujan setempat dan kenaikan air boleh berlaku serentak tanpa membuktikan sebab. Hujan di hulu mungkin tiba kemudian. Jaga memerlukan liputan kawasan tadahan hulu yang disahkan serta sejarah hujan dan paras air yang diselaraskan sebelum menilai sumbangan hujan. Kawasan tolok yang kering tidak menolak hujan di hulu atau pelepasan air."
+  },
   "autoGaugeEvidence": {
     "gaugeReason": "Tolok {gauge} merekodkan {value} m, pada atau melebihi ambang amaran {threshold} m, pada {observed} (waktu Thailand).",
     "gaugeUnavailable": "Butiran pencetus tolok automatik tidak tersedia; semakan belum selesai.",

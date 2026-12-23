@@ -57,15 +57,25 @@ export function RainPeek({
   name,
   kind,
   reservoir = false,
+  gauge = false,
+  modelAt,
+  now = 0,
   onMore,
 }: {
   name: string;
   kind: RainKind;
   reservoir?: boolean;
+  gauge?: boolean;
+  modelAt?: string;
+  now?: number;
   onMore: () => void;
 }) {
   const t = useTranslations("mapRain");
   const tCodes = useTranslations("weather.codes");
+  const tGauge = useTranslations("gaugeRain");
+  const format = useFormatter();
+  const validAt = Date.parse(modelAt ?? "");
+  const fresh = Number.isFinite(validAt) && validAt <= now && now - validAt <= 3600_000;
   return (
     <div
       className="flex flex-col gap-1 text-jaga-text"
@@ -74,9 +84,18 @@ export function RainPeek({
       data-peek-reservoir={reservoir ? "true" : undefined}
     >
       <b>{reservoir ? t("overReservoir", { place: name }) : name}</b>
-      <p className="font-medium">{t("now", { what: tCodes(RAIN_GROUP[kind]) })}</p>
+      <p className="font-medium">
+        {gauge
+          ? tGauge(fresh ? "cloud" : "modelUnavailable")
+          : t("now", { what: tCodes(RAIN_GROUP[kind]) })}
+      </p>
+      {gauge && fresh && (
+        <p className="text-small">
+          {t("modelTime", { time: format.dateTime(new Date(validAt), BANGKOK_HOUR) })}
+        </p>
+      )}
       <p className="text-small text-jaga-text-2">
-        {reservoir ? t("reservoirNote") : t("peekNote")}
+        {gauge ? tGauge("modelNote") : reservoir ? t("reservoirNote") : t("peekNote")}
       </p>
       <MoreButton onMore={onMore} />
     </div>

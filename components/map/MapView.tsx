@@ -35,7 +35,14 @@ import {
 } from "@/lib/dam-map";
 import { mineLabel, minePlaceFeature } from "@/lib/mine-label";
 import { PlaceRain } from "./PlaceRain";
-import { cloudLift, type RainCloud, type RainKind, type RainPlace } from "@/lib/place-rain";
+import { gaugeRainPlaces } from "@/lib/gauge-rain";
+import {
+  cloudLift,
+  MAX_POINTS,
+  type RainCloud,
+  type RainKind,
+  type RainPlace,
+} from "@/lib/place-rain";
 import { HOME_TIP_DY, MINE_IMAGE_RATIO, mineImage, mineImageName } from "@/lib/mine-marks";
 import {
   HAZARD_OPACITY,
@@ -133,7 +140,7 @@ export type MapSelection =
   | { kind: "dam"; code: string }
   | { kind: "hazard"; value: number }
   | { kind: "sea"; id: string }
-  | { kind: "rain"; id: string; rain: RainKind };
+  | { kind: "rain"; id: string; rain: RainKind; modelAt?: string };
 
 /** What can say how it stands in a pop-up on the map itself (the owner, 14 Oct). */
 export type PeekTarget = Extract<
@@ -2362,7 +2369,7 @@ export function MapView({
             {
               key: `rain:${cloud.id}`,
               lngLat: [cloud.lon, cloud.lat],
-              target: { kind: "rain", id: cloud.id, rain: cloud.kind },
+              target: { kind: "rain", id: cloud.id, rain: cloud.kind, modelAt: cloud.modelAt },
               own: null,
               // The cloud sits above the pin: the pop-up opens above the cloud.
               offset: cloudLift(cloud) + 34,
@@ -2484,6 +2491,15 @@ export function MapView({
     [showMine, mine, dams],
   );
 
+  const gaugeRain = useMemo(
+    () => (layers.includes("gauges") ? gaugeRainPlaces(status, data?.gauges ?? [], now) : []),
+    [layers, status, data?.gauges, now],
+  );
+  const gaugeRainBatches = Array.from(
+    { length: Math.ceil(gaugeRain.length / MAX_POINTS) },
+    (_, i) => gaugeRain.slice(i * MAX_POINTS, (i + 1) * MAX_POINTS),
+  );
+
   const [west, south, east, north] = bounds ?? SERVICE_BOUNDS;
   useEffect(() => {
     if (state !== "ready") return;
@@ -2534,6 +2550,15 @@ export function MapView({
           onCloud={peek ? (cloud, how, at) => peekCloud.current(cloud, how, at) : undefined}
         />
       )}
+      {loaded &&
+        gaugeRainBatches.map((places, i) => (
+          <PlaceRain
+            key={`gauge-rain-${i}`}
+            map={loaded}
+            places={places}
+            onCloud={peek ? (cloud, how, at) => peekCloud.current(cloud, how, at) : undefined}
+          />
+        ))}
       <div
         ref={container}
         data-map="true"
