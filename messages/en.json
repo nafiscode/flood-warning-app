@@ -1,4 +1,25 @@
 {
+  "autoGaugeEvidence": {
+    "gaugeReason": "Gauge {gauge} recorded {value} m, at or above its {threshold} m alert threshold, on {observed} (Thailand time).",
+    "gaugeUnavailable": "The automatic gauge trigger details are unavailable; review pending.",
+    "gaugeCaution": "This gauge-based alert does not confirm flooding in every subdistrict or predict flooding in 24–48 hours. Follow the protective instructions.",
+    "title": "Automatic gauge evidence (read-only)",
+    "latest": "Latest gauge: {name}",
+    "reading": "Reading: {value} m",
+    "observed": "Observed:",
+    "margin": "Bank minus water level: {value} m (negative means above bank)",
+    "levels": "Current Watch / Warning / Evacuate levels (m): {watch} / {warning} / {evacuate}",
+    "provisional": "Provisional levels — not reviewed",
+    "reviewed": "Reviewed gauge levels",
+    "trend": "Three-hour change: {value} m",
+    "fresh": "Reading within 3 hours",
+    "stale": "Reading older than 3 hours — review needed",
+    "missing": "Latest evidence unavailable — review needed",
+    "due": "Next update not overdue",
+    "overdue": "Next update overdue — review needed",
+    "scope": "{count} affected subdistricts: basin-wide alert scope, not verified inundation.",
+    "unavailable": "Automatic gauge evidence could not be retrieved. The existing alert is unchanged."
+  },
   "cctv": {
     "open": "Official live cameras",
     "title": "Official live cameras",

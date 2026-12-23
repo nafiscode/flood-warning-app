@@ -12,7 +12,9 @@ import { getSessionProfile, isAdminRole } from "@/lib/auth";
 import { toAutoAlarm, type AutoAlarm } from "@/lib/notices";
 import { createClient } from "@/lib/supabase/server";
 import { inService } from "@/lib/features";
-import { reasonFor } from "@/lib/public-status";
+import { reasonFor, toPublicAlert, type PublicAlert } from "@/lib/public-status";
+import { toGauge } from "@/lib/map-data";
+import { AutoGaugeReview } from "@/components/admin/AutoGaugeReview";
 import {
   buttonPrimary,
   buttonSecondary,
@@ -67,13 +69,31 @@ export default async function AdminAlerts({
   const session = await getSessionProfile();
   if (!session || !isAdminRole(session.role)) return null;
   const t = await getTranslations("alertConsole");
+  const tEvidence = await getTranslations("autoGaugeEvidence");
   const supabase = await createClient();
-  const [alerts, areas, autoRead, feedRead] = await Promise.all([
+  const [alerts, areas, autoRead, feedRead, publicRead, gaugeRead] = await Promise.all([
     readAlerts(100),
     readAreas(),
     supabase.rpc("admin_auto_alarms", { p_days: 30 }),
     supabase.rpc("admin_notice_feed"),
+    supabase.rpc("public_alert_status"),
+    supabase.rpc("station_status"),
   ]);
+  const publicAlerts = new Map(
+    (!publicRead.error && Array.isArray(publicRead.data)
+      ? (publicRead.data as Record<string, unknown>[])
+      : []
+    )
+      .map(toPublicAlert)
+      .filter((a): a is PublicAlert => a !== null)
+      .map((a) => [a.id, a] as const),
+  );
+  const gauges = (
+    !gaugeRead.error && Array.isArray(gaugeRead.data)
+      ? (gaugeRead.data as Record<string, unknown>[])
+      : []
+  ).map(toGauge);
+  const now = Date.now();
   const autoAlarms = (
     Array.isArray(autoRead.data) ? (autoRead.data as Record<string, unknown>[]) : []
   )
@@ -125,6 +145,9 @@ export default async function AdminAlerts({
         <span className={`block ${hint}`}>{t("card.reason")}</span>
         {reasonFor(a, locale)}
       </p>
+      {alertState(a) === "inForce" && publicAlerts.has(a.id) && (
+        <AutoGaugeReview alert={publicAlerts.get(a.id)!} gauges={gauges} now={now} />
+      )}
       <p lang={a.messages[locale] ? locale : "th"}>{a.messages[locale] ?? a.messages.th}</p>
       <p className={hint}>
         {t("card.issued", { name: a.issuedBy ?? "–" })} <DualTime iso={a.issuedAt} />
@@ -205,6 +228,7 @@ export default async function AdminAlerts({
       <h2 className="text-body font-bold text-jaga-ink">
         {t("inForce.title", { count: inForce.length })}
       </h2>
+      {publicRead.error && inForce.length > 0 && <p className={hint}>{tEvidence("unavailable")}</p>}
       {inForce.length === 0 && <p className="font-medium">{t("inForce.none")}</p>}
       <div className="grid gap-5 lg:grid-cols-2">
         {inForce.map((a) => (

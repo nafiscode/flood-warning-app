@@ -1,4 +1,25 @@
 {
+  "autoGaugeEvidence": {
+    "gaugeReason": "Tolok {gauge} merekodkan {value} m, pada atau melebihi ambang amaran {threshold} m, pada {observed} (waktu Thailand).",
+    "gaugeUnavailable": "Butiran pencetus tolok automatik tidak tersedia; semakan belum selesai.",
+    "gaugeCaution": "Amaran berdasarkan tolok ini tidak mengesahkan banjir di setiap mukim atau meramalkan banjir dalam 24–48 jam. Ikuti arahan keselamatan.",
+    "title": "Bukti tolok automatik (baca sahaja)",
+    "latest": "Tolok terkini: {name}",
+    "reading": "Bacaan: {value} m",
+    "observed": "Masa bacaan:",
+    "margin": "Paras tebing tolak paras air: {value} m (negatif bermaksud melebihi tebing)",
+    "levels": "Paras Waspada / Amaran / Pindah (m): {watch} / {warning} / {evacuate}",
+    "provisional": "Paras sementara — belum disemak",
+    "reviewed": "Paras tolok disemak",
+    "trend": "Perubahan tiga jam: {value} m",
+    "fresh": "Bacaan dalam 3 jam",
+    "stale": "Bacaan melebihi 3 jam — perlu semakan",
+    "missing": "Bukti terkini tidak tersedia — perlu semakan",
+    "due": "Kemas kini belum lewat",
+    "overdue": "Kemas kini lewat — perlu semakan",
+    "scope": "{count} mukim terlibat: liputan amaran lembangan, bukan kawasan banjir yang disahkan.",
+    "unavailable": "Bukti tolok automatik tidak dapat diperoleh. Amaran sedia ada tidak berubah."
+  },
   "cctv": {
     "open": "Kamera langsung rasmi",
     "title": "Kamera langsung rasmi",
