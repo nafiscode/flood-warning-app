@@ -1,4 +1,17 @@
 {
+  "downstreamReview": {
+    "title": "Downstream corroboration — shadow review",
+    "urgent": "Urgent operator review: critical conditions, calibrated trend and connected warning scope have not all been established.",
+    "bypass": "Critical warning pathway stays unchanged. Do not delay protective action.",
+    "notSent": "This review has sent no new alert and changes no existing notification or coverage.",
+    "candidate": "Candidate downstream gauge",
+    "verified": "Direction documented by RID for this direct reach; not an operational mapping approval.",
+    "unverified": "Possible downstream station — directional connection has not been verified.",
+    "none": "No reviewed downstream mapping available.",
+    "latest": "Latest reading: {level} m; 3-hour change: {trend} m",
+    "scope": "Full existing warning area retained ({count} subdistricts). No proposed narrowing.",
+    "lag": "Lack of immediate corroboration is not safety: downstream responses can be delayed. Rate and scope require calibration and owner review."
+  },
   "gaugeRain": {
     "thaiWaterChecking": "Checking nearby official rainfall readings…",
     "thaiWater": "Measured rainfall — ThaiWater",

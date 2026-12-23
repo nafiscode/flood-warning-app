@@ -3,6 +3,7 @@ import { gaugeReview } from "@/lib/automatic-gauge-evidence";
 import type { Gauge } from "@/lib/map-data";
 import type { PublicAlert } from "@/lib/public-status";
 import { PublicGaugeReason } from "@/components/alerts/PublicGaugeReason";
+import { DownstreamShadowReview } from "@/components/admin/DownstreamShadowReview";
 import { DualTime } from "@/components/admin/DualTime";
 
 export function AutoGaugeReview({
@@ -55,6 +56,7 @@ export function AutoGaugeReview({
           <p>{t("trend", { value: n(gauge.rise3h) })}</p>
         </>
       )}
+      <DownstreamShadowReview alert={alert} gauges={gauges} now={now} />
     </section>
   );
 }

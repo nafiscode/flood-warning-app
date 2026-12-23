@@ -1,4 +1,17 @@
 {
+  "downstreamReview": {
+    "title": "Pengesahan hilir — semakan bayangan",
+    "urgent": "Semakan pengendali segera: keadaan kritikal, trend ditentukur dan kawasan amaran bersambung belum semuanya disahkan.",
+    "bypass": "Laluan amaran kritikal tidak berubah. Jangan tangguhkan tindakan perlindungan.",
+    "notSent": "Semakan ini tidak menghantar amaran baharu atau mengubah pemberitahuan atau liputan sedia ada.",
+    "candidate": "Calon tolok hilir",
+    "verified": "Arah aliran bagi laluan langsung ini didokumenkan oleh RID; bukan kelulusan operasi.",
+    "unverified": "Stesen mungkin di hilir — sambungan berarah belum disahkan.",
+    "none": "Tiada pemetaan hilir yang disemak.",
+    "latest": "Bacaan terkini: {level} m; perubahan 3 jam: {trend} m",
+    "scope": "Kawasan amaran sedia ada dikekalkan ({count} mukim). Tiada cadangan pengecilan.",
+    "lag": "Tiada pengesahan segera tidak bermakna selamat: tindak balas hilir boleh tertangguh. Kadar dan liputan perlu ditentukur dan disemak."
+  },
   "gaugeRain": {
     "thaiWaterChecking": "Menyemak bacaan hujan rasmi berdekatan…",
     "thaiWater": "Hujan yang diukur — ThaiWater",
