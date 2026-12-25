@@ -3452,12 +3452,42 @@
       "published": "The alert is saved.",
       "extended": "The next-update time has been moved.",
       "cancelled": "The alert has been cancelled.",
-      "bell": "Your bell setting is saved."
+      "bell": "Your bell setting is saved.",
+      "corrected": "The reason has been corrected. No notification was sent. The public screens follow within a few minutes."
     },
     "error": {
       "save": "That could not be saved. Try again.",
       "gone": "That alert is no longer in force (it was replaced or cancelled first).",
-      "reason": "Cancelling needs a reason."
+      "reason": "Cancelling needs a reason.",
+      "correction": "The correction was not saved: check all six fields and the confirmation tick.",
+      "stale": "The reason was changed by someone else first. Nothing was saved. Read the current text and try again.",
+      "blocked": "Correction is blocked: the alerts table has a trigger or live feed that must be checked first. Nothing was changed."
+    },
+    "reasonFix": {
+      "summary": "Update alert reason",
+      "scope": "Reason only. No notification is sent. Level, area, safety instructions and times stay as they are.",
+      "automatic": "This alert was published automatically. Residents now see a generated gauge sentence in place of the stored reason shown here; after saving, they see your text.",
+      "wording": "Say what is observed and what is only forecast, and name who forecasts it. Never state a forecast as certain.",
+      "field": {
+        "reasonTh": "Reason in Thai",
+        "reasonMs": "Reason in Malay",
+        "reasonEn": "Reason in English",
+        "sourceName": "Official source",
+        "sourceUrl": "Source address (https)",
+        "justification": "Why the reason is being corrected"
+      },
+      "private": "The source and the justification go to the admin record only; residents do not see them.",
+      "invalid": "Plain text of {min} to {max} characters. An address must start with https://",
+      "unchanged": "No reason has changed.",
+      "preview": "Preview before and after",
+      "before": "Stored now",
+      "beforeHidden": "Stored now: residents do NOT see this text",
+      "publicNow": "What residents read now (a generated gauge sentence, shown here in your screen language):",
+      "publicEffect": "Saving changes the reason shown in Jaga. The warning itself does not change, and no new push or LINE message is sent, so nobody is told that the reason changed.",
+      "after": "After saving",
+      "none": "(none stored; the Thai reason is shown instead)",
+      "confirm": "I have checked all three languages against the source. Change the reason only, with no notification.",
+      "save": "Save the corrected reason"
     },
     "inForce": {
       "title": "In force ({count})",
@@ -3485,6 +3515,7 @@
     },
     "event": {
       "alert_published": "Published",
+      "alert_reason_corrected": "Reason corrected",
       "alert_extended": "Next update moved",
       "alert_superseded": "Replaced by a new alert",
       "alert_cancelled": "Cancelled",

@@ -12,7 +12,8 @@ import {
   updateHours,
   windowOf,
 } from "@/lib/alert-console";
-import { localePath } from "@/lib/auth";
+import { checkCorrection, CORRECTION_FIELDS } from "@/lib/alert-reason";
+import { getSessionProfile, isAdminRole, localePath } from "@/lib/auth";
 import { inService } from "@/lib/features";
 import { lineAlert } from "@/lib/line-server";
 import { pushAlert } from "@/lib/push-server";
@@ -141,6 +142,54 @@ export async function extendAlert(locale: string, form: FormData) {
   });
   if (error) redirect(`${back}?error=${error.code === "P0002" ? "gone" : "save"}`);
   redirect(`${back}?done=extended`);
+}
+
+/**
+ * Correct the reason of a flood Watch in force: the three languages' reason text and nothing
+ * else. **Nothing is sent** - no push, no LINE, no new alert - and this action must stay that way.
+ * The database checks the caller, the alert, the text and that the screen was not out of date,
+ * and writes the old and new words to the audit log.
+ */
+export async function correctAlertReason(locale: string, form: FormData) {
+  const back = localePath(locale, "/admin/alerts");
+  const session = await getSessionProfile();
+  if (!session || !isAdminRole(session.role)) redirect(`${back}?error=save`);
+  const id = form.get("alert");
+  const checked = checkCorrection(
+    Object.fromEntries(CORRECTION_FIELDS.map((f) => [f, form.get(f)])),
+  );
+  if (!isUuid(id) || !checked.ok || form.get("confirm") !== "yes") {
+    redirect(`${back}?error=correction`);
+  }
+  // A form sends line breaks as CR LF; the stored words are compared without the CR.
+  const expected = (name: string) => String(form.get(name) ?? "").replace(/\r/g, "");
+  const { value } = checked;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_correct_alert_reason", {
+    p_alert: id,
+    p_expected_th: expected("expectedTh"),
+    p_expected_ms: expected("expectedMs"),
+    p_expected_en: expected("expectedEn"),
+    p_reason_th: value.reasonTh,
+    p_reason_ms: value.reasonMs,
+    p_reason_en: value.reasonEn,
+    p_source_name: value.sourceName,
+    p_source_url: value.sourceUrl,
+    p_justification: value.justification,
+  });
+  if (error) {
+    const why =
+      error.code === "P0002"
+        ? "gone"
+        : error.code === "55000"
+          ? "stale"
+          : error.code === "0A000"
+            ? "blocked"
+            : "save";
+    redirect(`${back}?error=${why}`);
+  }
+  redirect(`${back}?done=corrected`);
 }
 
 /** Withdraw an alert. A reason is required: it is the only record of why people were un-warned. */

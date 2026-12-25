@@ -22,8 +22,36 @@ describe("Thailand's time in the header (owner, 13 Oct)", () => {
     }
   });
 
-  it("nowhere in the app says whose time it is: the users are in Thailand", () => {
-    const named = /thailand time|bangkok|เวลาไทย|เวลาประเทศไทย|กรุงเทพ|waktu thai/i;
+  const named = /thailand time|bangkok|เวลาไทย|เวลาประเทศไทย|กรุงเทพ|waktu thai/i;
+  /*
+   * Not the app's clock: these four quote when a source measured or recorded something, in
+   * evidence that admins review and that is read across borders, so the zone stays on them.
+   * Listed one by one, so any other gauge or alert string is still held to the rule.
+   */
+  const MEASUREMENT_TIMES = [
+    ".gaugeRain.thaiWaterRow",
+    ".gaugeRain.amount",
+    ".gaugeRain.stationRow",
+    ".autoGaugeEvidence.gaugeReason",
+  ];
+
+  it("keeps the time zone on measurement timestamps, in every language", () => {
+    for (const [messages, zone] of [
+      [th, "(เวลาประเทศไทย)"],
+      [ms, "(waktu Thailand)"],
+      [en, "(Thailand time)"],
+    ] as const) {
+      for (const path of MEASUREMENT_TIMES) {
+        const [namespace, key] = path.slice(1).split(".") as [string, string];
+        const text = (messages as unknown as Record<string, Record<string, string>>)[namespace]?.[
+          key
+        ];
+        expect(text, path).toContain(zone);
+      }
+    }
+  });
+
+  it("nowhere else in the app says whose time it is: the users are in Thailand", () => {
     for (const messages of [th, ms, en]) {
       const found: string[] = [];
       /*
@@ -39,7 +67,7 @@ describe("Thailand's time in the header (owner, 13 Oct)", () => {
        * about the app's own clock and its time labels, which is everywhere else.
        */
       const walk = (node: unknown, path: string) => {
-        if (path === ".about" || path === ".sitrep") return;
+        if (path === ".about" || path === ".sitrep" || MEASUREMENT_TIMES.includes(path)) return;
         if (typeof node === "string") {
           if (named.test(node)) found.push(path);
         } else if (node && typeof node === "object") {

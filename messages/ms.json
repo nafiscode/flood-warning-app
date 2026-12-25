@@ -3452,12 +3452,42 @@
       "published": "Amaran telah disimpan.",
       "extended": "Masa kemas kini seterusnya telah dianjak.",
       "cancelled": "Amaran telah dibatalkan.",
-      "bell": "Tetapan loceng anda telah disimpan."
+      "bell": "Tetapan loceng anda telah disimpan.",
+      "corrected": "Sebab telah dibetulkan. Tiada pemberitahuan dihantar. Paparan awam akan dikemas kini dalam beberapa minit."
     },
     "error": {
       "save": "Tidak berjaya disimpan. Cuba lagi.",
       "gone": "Amaran ini tidak lagi berkuat kuasa (telah diganti atau dibatalkan).",
-      "reason": "Pembatalan memerlukan sebab."
+      "reason": "Pembatalan memerlukan sebab.",
+      "correction": "Pembetulan tidak disimpan: semak keenam-enam ruangan dan tanda pengesahan.",
+      "stale": "Sebab telah diubah oleh orang lain terlebih dahulu. Tiada apa disimpan. Baca teks semasa dan cuba lagi.",
+      "blocked": "Pembetulan disekat: jadual amaran mempunyai pencetus atau suapan langsung yang perlu disemak dahulu. Tiada apa diubah."
+    },
+    "reasonFix": {
+      "summary": "Kemas kini sebab amaran",
+      "scope": "Sebab sahaja. Tiada pemberitahuan dihantar. Tahap, kawasan, arahan keselamatan dan masa kekal sama.",
+      "automatic": "Amaran ini dikeluarkan secara automatik. Penduduk kini melihat ayat daripada stesen paras air, bukan sebab yang disimpan di sini; selepas disimpan, mereka melihat teks anda.",
+      "wording": "Nyatakan apa yang dicerap dan apa yang hanya ramalan, serta siapa yang meramalkannya. Jangan sekali-kali menyatakan ramalan sebagai pasti.",
+      "field": {
+        "reasonTh": "Sebab dalam bahasa Thai",
+        "reasonMs": "Sebab dalam bahasa Melayu",
+        "reasonEn": "Sebab dalam bahasa Inggeris",
+        "sourceName": "Sumber rasmi",
+        "sourceUrl": "Alamat sumber (https)",
+        "justification": "Mengapa sebab ini dibetulkan"
+      },
+      "private": "Sumber dan justifikasi disimpan dalam rekod pentadbir sahaja; penduduk tidak melihatnya.",
+      "invalid": "Teks biasa antara {min} hingga {max} aksara. Alamat mesti bermula dengan https://",
+      "unchanged": "Tiada sebab yang diubah.",
+      "preview": "Lihat sebelum dan selepas",
+      "before": "Disimpan sekarang",
+      "beforeHidden": "Disimpan sekarang: penduduk TIDAK melihat teks ini",
+      "publicNow": "Apa yang penduduk baca sekarang (ayat yang dijana daripada stesen paras air, dipaparkan dalam bahasa skrin anda):",
+      "publicEffect": "Menyimpan akan mengubah sebab yang dipaparkan dalam Jaga. Amaran itu sendiri tidak berubah, dan tiada pemberitahuan tolak atau mesej LINE baharu dihantar, jadi tiada siapa diberitahu bahawa sebab telah berubah.",
+      "after": "Selepas disimpan",
+      "none": "(tiada yang disimpan; sebab bahasa Thai dipaparkan)",
+      "confirm": "Saya telah menyemak ketiga-tiga bahasa dengan sumber. Ubah sebab sahaja, tanpa pemberitahuan.",
+      "save": "Simpan sebab yang dibetulkan"
     },
     "inForce": {
       "title": "Amaran yang berkuat kuasa ({count})",
@@ -3485,6 +3515,7 @@
     },
     "event": {
       "alert_published": "Dikeluarkan",
+      "alert_reason_corrected": "Sebab dibetulkan",
       "alert_extended": "Masa kemas kini dianjak",
       "alert_superseded": "Diganti dengan amaran baharu",
       "alert_cancelled": "Dibatalkan",

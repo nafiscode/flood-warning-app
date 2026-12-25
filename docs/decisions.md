@@ -2690,3 +2690,11 @@ work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
 ## 2026-12-20: PAT002 is taken off the automated alarm
 - **Decision:** the owner unticked PAT002 and cancelled its Watch in force. X.40A upstream and X.283 downstream stay armed. A design for per-gauge warning areas is in `docs/superpowers/specs/2026-12-20-per-gauge-warning-areas-design.md`, not yet approved or built.
 - **Reason:** its level appears to be held by the Pattani barrage, so it reached Watch (13.15 m) while the river above and below was flat or falling, and each Watch warned all 76 tambons of the zone.
+
+## 2026-12-25: an admin may correct the reason of a flood Watch without sending it again
+- **Decision:** "Update alert reason" on the alert console changes only the Thai, Malay and English reason of a real flood Watch in force, with an official source, an https address and a justification kept in `audit_log`. No push, LINE, new alert or change to level, area, instructions or times. On an automatic gauge alert the corrected text replaces the generated gauge sentence, and the triggering reading stays visible to admins. Migration `20261225120000_a6_correct_alert_reason`, not yet applied; it refuses to run if `alerts` has a trigger, rule or Realtime publication.
+- **Reason:** a Watch in force can stand after its reason stops matching the readings (founder's approval, 25 Dec), and replacing the alert would warn every resident again.
+
+## 2026-12-25: measurement timestamps keep "Thailand time"
+- **Decision:** the rule of 13 Oct (the app does not say whose clock it shows) is for the app's own clock and time labels. Four evidence strings that quote a source's observed or recorded time keep the zone: `gaugeRain.thaiWaterRow`, `gaugeRain.amount`, `gaugeRain.stationRow`, `autoGaugeEvidence.gaugeReason`. `clock.test.tsx` lists them one by one.
+- **Reason:** admins review this evidence and it is reported across borders, where a time without its zone is ambiguous.

@@ -31,6 +31,9 @@ export function AutoGaugeReview({
       <p>
         <PublicGaugeReason alert={alert} />
       </p>
+      {alert.messages.reason_corrected_at && review.trigger && (
+        <p data-original-trigger="true">{t("gaugeReason", review.trigger)}</p>
+      )}
       <p>{t("scope", { count: review.affected })}</p>
       <p className="font-medium">
         {t(review.freshness)} / {t(review.overdue ? "overdue" : "due")}

@@ -19,7 +19,8 @@ export function triggerEvidence(a: PublicAlert) {
   if (!isAutomaticGaugeAlert(a)) return null;
   const match =
     /(?:^|\s)([A-Za-z0-9._-]+) (-?\d+(?:\.\d+)?) m \((-?\d+(?:\.\d+)?) m\) (\d{2})\/(\d{2}) (\d{2}):(\d{2})$/.exec(
-      a.reason,
+      // A corrected reason no longer ends with the record, which is then kept beside it.
+      a.messages.reason_trigger ?? a.reason,
     );
   if (!match || !match[1] || match[1] !== a.gauge) return null;
   const [, gauge, measured, limit, day, month, hour, minute] = match;
@@ -52,7 +53,8 @@ export function publicGaugeReason(
     values?: Record<string, string | number>,
   ) => string,
 ): string {
-  if (!isAutomaticGaugeAlert(a)) return reasonFor(a, locale);
+  // A reason an admin has corrected is shown as written, in place of the generated sentence.
+  if (!isAutomaticGaugeAlert(a) || a.messages.reason_corrected_at) return reasonFor(a, locale);
   const evidence = triggerEvidence(a);
   return (evidence ? t("gaugeReason", evidence) : t("gaugeUnavailable")) + " " + t("gaugeCaution");
 }

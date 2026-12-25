@@ -30,6 +30,7 @@ export type AlertEvent = {
 
 export type AdminAlert = {
   id: string;
+  hazard: string;
   level: AlertLevel;
   reason: string;
   messages: Record<string, string>;
@@ -80,6 +81,7 @@ export function toAdminAlert(r: Row): AdminAlert | null {
     return null;
   return {
     id: r.alert_id,
+    hazard: String(r.hazard_type ?? ""),
     level,
     reason: String(r.reason ?? ""),
     messages: strings(r.messages),
@@ -312,6 +314,12 @@ export function windowOf(
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
+
+/** The only texts the reason-correction form needs in the browser. */
+export function reasonFixMessages(messages: AbstractIntlMessages): AbstractIntlMessages {
+  const all = messages as Record<string, Record<string, AbstractIntlMessages>>;
+  return { alertConsole: { reasonFix: all.alertConsole!.reasonFix! } };
+}
 
 /** The only texts the review step needs in the browser: its own, and the level names. */
 export function alertReviewMessages(messages: AbstractIntlMessages): AbstractIntlMessages {

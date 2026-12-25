@@ -1,13 +1,23 @@
 import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { AllAlertsTick, AutoAlarmLog } from "@/components/admin/AutoAlarmLog";
+import { ReasonCorrection } from "@/components/admin/ReasonCorrection";
+import { PublicGaugeReason } from "@/components/alerts/PublicGaugeReason";
+import { canCorrectReason, residentsSeeGeneratedReason } from "@/lib/alert-reason";
+import { previewNow as requestNow } from "@/lib/role-preview";
 import { DualTime } from "@/components/admin/DualTime";
 import { LineQuota } from "@/components/admin/LineQuota";
 import { AlertBadge } from "@/components/alerts/AlertBadge";
 import { AlertStatus } from "@/components/alerts/AlertStatus";
 import { Link } from "@/i18n/navigation";
 import { readAlerts, readAreas } from "@/lib/admin-alerts";
-import { alertState, NEXT_UPDATE_HOURS, type AdminAlert } from "@/lib/alert-console";
+import {
+  alertState,
+  NEXT_UPDATE_HOURS,
+  reasonFixMessages,
+  type AdminAlert,
+} from "@/lib/alert-console";
 import { getSessionProfile, isAdminRole } from "@/lib/auth";
 import { toAutoAlarm, type AutoAlarm } from "@/lib/notices";
 import { createClient } from "@/lib/supabase/server";
@@ -25,7 +35,7 @@ import {
   label,
   notice,
 } from "@/lib/ui";
-import { cancelAlert, extendAlert, setAllAlerts } from "./actions";
+import { cancelAlert, correctAlertReason, extendAlert, setAllAlerts } from "./actions";
 
 export async function generateMetadata({
   params,
@@ -37,10 +47,11 @@ export async function generateMetadata({
 
 export const dynamic = "force-dynamic";
 
-const DONE = ["published", "extended", "cancelled", "bell"] as const;
-const ERRORS = ["save", "gone", "reason"] as const;
+const DONE = ["published", "extended", "cancelled", "bell", "corrected"] as const;
+const ERRORS = ["save", "gone", "reason", "correction", "stale", "blocked"] as const;
 const EVENTS = [
   "alert_published",
+  "alert_reason_corrected",
   "alert_extended",
   "alert_superseded",
   "alert_cancelled",
@@ -69,6 +80,7 @@ export default async function AdminAlerts({
   const session = await getSessionProfile();
   if (!session || !isAdminRole(session.role)) return null;
   const t = await getTranslations("alertConsole");
+  const fixMessages = reasonFixMessages(await getMessages());
   const tEvidence = await getTranslations("autoGaugeEvidence");
   const supabase = await createClient();
   const [alerts, areas, autoRead, feedRead, publicRead, gaugeRead] = await Promise.all([
@@ -93,7 +105,8 @@ export default async function AdminAlerts({
       ? (gaugeRead.data as Record<string, unknown>[])
       : []
   ).map(toGauge);
-  const now = Date.now();
+  // The request's own time, read by the helper the preview page uses, so the render stays pure.
+  const now = requestNow();
   const autoAlarms = (
     Array.isArray(autoRead.data) ? (autoRead.data as Record<string, unknown>[]) : []
   )
@@ -180,7 +193,8 @@ export default async function AdminAlerts({
         </summary>
         <ol className="flex flex-col gap-2 pt-1" data-history={a.events.length}>
           {a.events.map((e, i) => {
-            const note = typeof e.details.note === "string" ? e.details.note : "";
+            const said = e.details.note ?? e.details.justification;
+            const note = typeof said === "string" ? said : "";
             const known = EVENTS.find((k) => k === e.action);
             return (
               <li key={i} className={hint} data-event={e.action}>
@@ -260,6 +274,32 @@ export default async function AdminAlerts({
                 </button>
               </form>
             </details>
+            {canCorrectReason(a) && (
+              <details>
+                <summary className="flex min-h-tap cursor-pointer items-center font-medium underline">
+                  {t("reasonFix.summary")}
+                </summary>
+                <NextIntlClientProvider messages={fixMessages}>
+                  <ReasonCorrection
+                    // A changed reason starts the form again, so no stale draft survives it.
+                    key={JSON.stringify([a.reason, a.messages.reason_ms, a.messages.reason_en])}
+                    alertId={a.id}
+                    current={{
+                      th: a.reason,
+                      ms: a.messages.reason_ms ?? "",
+                      en: a.messages.reason_en ?? "",
+                    }}
+                    generated={residentsSeeGeneratedReason(a, publicAlerts.get(a.id))}
+                    publicNow={
+                      publicAlerts.has(a.id) && (
+                        <PublicGaugeReason alert={publicAlerts.get(a.id)!} />
+                      )
+                    }
+                    action={correctAlertReason.bind(null, locale)}
+                  />
+                </NextIntlClientProvider>
+              </details>
+            )}
             {a.kind === "dam_release" ? (
               <p className={hint}>{t("damNote")}</p>
             ) : (
