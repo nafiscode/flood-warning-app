@@ -8,13 +8,19 @@
 
 **Tech Stack:** Postgres/PL-pgSQL (Supabase migrations), Vitest RLS tests, Next.js admin console, Python (`pipeline/`, numpy, rasterio, pytest).
 
-**Spec:** `docs/superpowers/specs/2026-12-20-per-gauge-warning-areas-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-20-per-gauge-warning-areas-design.md`, **amended 24 Dec 2026 by** `docs/superpowers/specs/2026-12-24-strict-gauge-area-design.md` (owner-approved). Where they differ, the 24 Dec one wins.
+
+## Amendment of 24 Dec 2026: strict area
+
+The owner's rule: a gauge's area is **its own tambon plus the tambons its water passes through downstream**, nothing else. The generator adds no "beside the path" floodplain and no upstream floodplain; extras are `manual` only. Effects on this plan: `gauge_tambons.reason` is `path` or `manual` only (Task 1); Task 6 loses the hazard raster, the floodplain rules and `min_flood_prone_km2`, so generating the lists needs no hazard rasters; Task 7 first covers only X.119A, X.274 and X.119 (Kolok zone). The alert in force from X.119A (24 Dec 13:05, 26 tambons) is not touched. Nothing here changes tasks 2 to 5.
 
 ## Global Constraints
 
 - Safety rule 2: nothing new publishes. This changes who the existing automated alarm reaches and when its all-clear goes.
 - Safety rule 3: no level is hidden or lowered.
 - Until a gauge's list is marked reviewed, its area is the whole zone.
+- Strict rule (24 Dec): an area never holds a tambon upstream of the gauge unless its `reason` is `manual`.
+- The first reviewed lists are X.119A, X.274 and X.119 only; every other gauge stays zone-wide until its list is reviewed.
 - Review mark is lost when the list changes, or the station's `point` or `zone_id` changes.
 - Cover window 48 h; quiet time `auto_alarm.quiet_hours` (12); all-clear margin `auto_alarm.clear.gauge_margin_m` (0.3 m); silent means no reading within `auto_alarm.max_age_h` (3 h).
 - Reservoir alarms keep `dam_tambons` and today's all-clear.
@@ -28,7 +34,11 @@
 
 "Hold the all-clear while another alert is in force" would deadlock two overlapping automatic alerts: each would wait for the other for ever. So another alert does **not** hold when it is itself an automatic gauge alert that passes its own all-clear test now (stood long enough, water down, no rain hold, sensor trusted, no overlapping gauge high or silent). Both then clear in the same check. Every other alert (a person's, a dam's, an automatic one not yet clearable) holds. Task 3 tests this.
 
+
 ## Review Focus
+
+- A path that clips a tambon by a sliver of a few cells, or a gauge standing on a tambon boundary: the sliver is dropped by `min_path_km` per tambon and the gauge's own tambon is chosen by its point (Task 6).
+- The Kolok river runs along the border with Malaysia: a traced path leaving the four provinces yields only Thai tambons, never an empty list (Task 6).
 
 - A reviewed gauge with no rows: the whole zone, never an empty area or an alert that is skipped for ever (Tasks 1, 2).
 - An admin cancels a false alarm while a second gauge over the same ground is still above its line: the second publishes, even inside 12 h (Task 2).
@@ -45,7 +55,7 @@
 - Test: `tests/rls/gauge-areas.test.ts`
 
 **Interfaces (produces):**
-- `public.gauge_tambons(station_id uuid references stations on delete cascade, tambon_code text references tambons(code), reason text check in ('path','floodplain','backwater','manual'), primary key (station_id, tambon_code))`
+- `public.gauge_tambons(station_id uuid references stations on delete cascade, tambon_code text references tambons(code), reason text check in ('path','manual'), primary key (station_id, tambon_code))`
 - `public.gauge_area_reviews(station_id uuid primary key references stations on delete cascade, reviewed_at timestamptz not null default now(), reviewed_by uuid references profiles(user_id) on delete set null)`
 - `gauge_area_is_reviewed(p_station uuid) returns boolean`: a review row exists **and** the gauge has at least one tambon row.
 - `gauge_area(p_station uuid) returns text[]`: sorted `gauge_tambons` codes when reviewed, else sorted `warning_zone_tambons` of the station's zone.
@@ -162,7 +172,7 @@
 - [ ] **Step 2: Implement** the reader, the action (pattern: `setAutoAlarm`), and beside each gauge's auto-alarm tick: "Warns the whole zone (list not reviewed)" or "Warns {count} subdistricts", the names with reasons in a `<details>`, and a 48 px button to mark reviewed or remove the mark. Button disabled when the list is empty.
 - [ ] **Step 3: Run unit tests, typecheck, lint, format check; check at 360 px; commit** `console: show and review each gauge's warning area`
 
-### Task 6: The pipeline proposes the lists
+### Task 6: The pipeline proposes the lists (strict: own tambon plus downstream)
 
 **Files:**
 - Create: `pipeline/basins/areas.py`, `scripts/export-gauge-zones.mjs`, `pipeline/tests/test_gauge_areas.py`
@@ -170,31 +180,29 @@
 
 **Interfaces:**
 - `node scripts/export-gauge-zones.mjs` (read-only, `SUPABASE_DB_URL`) writes `pipeline/out/basins/zones.json`: `[{basin, tambons: [code], gauges: [{code, armed}]}]`.
-- `areas.below_cells(pointer, gauge_rc, end_rc) -> np.ndarray[bool]`: `upstream(end) & ~upstream(gauge)`, gauge cell included.
-- `areas.beside_cells(pointer, dem, gauge_rc, gauge_z, tol_m, reach_cells) -> np.ndarray[bool]`: cells in `upstream(gauge)` within `reach_cells` straight-line with `dem <= gauge_z + tol_m`.
-- `areas.pick_area(grid, tams, zone_codes: set[str], own: str, path: set[str], flooded: np.ndarray, manual: dict[str, str], min_km2: float, cell_km2: float) -> dict[str, str]` (code → reason). `flooded` is High or Medium cells within below ∪ beside. Path and floodplain stay inside the zone; `own` is always in (`path`); manual entries (`manual` or `backwater`) may lie outside it.
+- `areas.path_cells(pointer, gauge_rc, end_rc) -> list[tuple[int, int]]`: the cells the water follows from the gauge cell (first) down the flow pointer to `end_rc`. Only that line: not the land that drains to it, not a side stream.
+- `areas.pick_area(zone_codes: set[str], own: str, path_km: dict[str, float], manual: dict[str, str], min_path_km: float) -> dict[str, str]` (code to reason): `own` is always in as `path`; every other zone tambon whose `path_km` is at least `min_path_km` is `path`; each `manual` entry is in as `manual`, inside the zone or not. Nothing else is ever added.
 - `python -m basins areas` writes `supabase/seed/66_gauge_tambons.sql`, `pipeline/basins/areas.md`, `out/basins/areas/<CODE>.geojson`.
 
-Config added under `gauge_areas:`: `hazard_classes: out/hazard/classes/hazard_classes_c97e0bf.tif`, `min_flood_prone_km2: 1.0`, `floodplain_tol_m: 1.0`, `floodplain_reach_km: 10`, `manual: {}` (`CODE: {tambon: reason}`). The last three numbers are choices for the owner to check at review.
+Config added under `gauge_areas:`: `min_tambon_path_km: 0.5` (a choice for the owner to check at review) and `manual: {}` (`CODE: {tambon: "manual"}`). The gauge's own tambon is the one whose polygon holds the gauge's point (`tambons.tambon_geometries`).
 
 - [ ] **Step 1: Write the failing tests** on small synthetic grids:
-  - `below_cells includes a side stream joining downstream and excludes one joining upstream`
-  - `beside_cells takes flat upstream land in reach and leaves higher or farther land`
-  - `pick_area: path and own tambon in, floodplain needs 1 km2, outside-zone floodplain out, manual outside zone in`
+  - `path_cells follows the pointer from the gauge to the end, starts at the gauge cell, and leaves out upstream cells and a stream joining downstream`
+  - `pick_area: own tambon in even with a short path; a tambon crossed for less than min_path_km out; upstream zone tambons out; manual outside the zone in`
   - `the seed never deletes a manual row and re-running it changes no rows` (assert on the SQL text)
 - [ ] **Step 2: Run** `cd pipeline; uv run pytest tests/test_gauge_areas.py`. Expected: FAIL, no module `basins.areas`.
-- [ ] **Step 3: Implement.** Reuse `Grids`, `trace_gauge`, `flow.valley_floor` (gauge height) and `tambons.tambon_geometries`. Refuse (exit with the missing file's name) if the pointer, DEM, hazard raster or `zones.json` is missing, or the hazard raster's shape or transform differs from the pointer's. A gauge that cannot be snapped, or whose path is under `min_path_km`, gets no list and is named in the report. Seed per gauge: delete non-manual rows not in the new list, then insert `on conflict do nothing`, joining `stations` on `source = 'thaiwater'` and `code`.
+- [ ] **Step 3: Implement.** Reuse `Grids`, `trace_gauge` and `tambons.tambon_geometries`; `path_km` is the length of the traced line inside each tambon. Refuse (exit with the missing file's name) if the pointer, DEM or `zones.json` is missing. A gauge that cannot be snapped, or has no traced path (the tidal ones), gets no list and is named in the report, so it stays zone-wide. Seed per gauge: delete non-manual rows not in the new list, then insert `on conflict do nothing`, joining `stations` on `source = 'thaiwater'` and `code`. No hazard raster is read.
 - [ ] **Step 4: `areas.md`** holds, per gauge, its tambons and reasons; then one table per zone, a row per tambon: armed gauges warning it **before** and **after**; rows with none after are listed first.
 - [ ] **Step 5: Run** `uv run pytest`. Expected: PASS. **Commit** `pipeline: propose each gauge's warning area`
 
 ### Task 7: Pull request, the lists, review, go live
 
-Needs the owner, and a machine with `pipeline/out/hazard/` and `pipeline/data/` (the laptop this plan was written on has neither).
+Needs the owner, and a machine with the flow-pointer and DEM files `pipeline/basins` already uses. No hazard rasters are needed any more.
 
 - [ ] **Step 1: Open the pull request.** CI runs lint, types, unit, e2e and RLS on a fresh database. Expected: green.
 - [ ] **Step 2: Before merging, list armed gauges with no reading for 3 h** and ask the owner to disarm them or accept that they hold all-clears over their zone (SKN002 has been silent since 3 Dec).
 - [ ] **Step 3: With the owner's yes,** apply the four migrations to `jaga-dev` in order, confirm with `pg_get_functiondef`, then merge. No gauge is reviewed yet, so areas are still whole zones.
-- [ ] **Step 4: On the pipeline machine:** `node scripts/export-gauge-zones.mjs`; `cd pipeline; uv run python -m basins areas`. Add to the review the `dam_tambons` downstream of each gauge below Bang Lang as proposals; agreed ones go in `gauge_areas.manual`, with the delta distributaries.
+- [ ] **Step 4: On the pipeline machine:** `node scripts/export-gauge-zones.mjs`; `cd pipeline; uv run python -m basins areas`. Only X.119A, X.274 and X.119 are proposed for review first. Any tambon the owner wants added (a barrage or tidal backwater, the Pattani delta distributaries) goes in `gauge_areas.manual` and is labelled `manual`.
 - [ ] **Step 5: Owner reviews** `areas.md` and the GeoJSON in ArcGIS Pro (UTM 47N), one zone at a time.
 - [ ] **Step 6: With the owner's yes,** load the seed, and the owner marks each gauge reviewed. Review a whole zone in one sitting, so no half-reviewed zone lets a zone-wide neighbour hold narrow all-clears.
 - [ ] **Step 7: One drill per zone** (`auto_alarm.mode`, with the owner's say), check the tambons reached against `areas.md`.

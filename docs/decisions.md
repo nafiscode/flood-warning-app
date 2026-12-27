@@ -2691,6 +2691,10 @@ work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
 - **Decision:** the owner unticked PAT002 and cancelled its Watch in force. X.40A upstream and X.283 downstream stay armed. A design for per-gauge warning areas is in `docs/superpowers/specs/2026-12-20-per-gauge-warning-areas-design.md`, not yet approved or built.
 - **Reason:** its level appears to be held by the Pattani barrage, so it reached Watch (13.15 m) while the river above and below was flat or falling, and each Watch warned all 76 tambons of the zone.
 
+## 2026-12-24: an automatic gauge alert covers its own tambon and downstream only
+- **Decision:** the automated alarm's area, sends, map outline and all-clear follow the gauge's own tambon plus the tambons its water passes through downstream, from a list the owner reviews per gauge. No floodplain-beside or upstream tambons are added by the generator; extras are manual only. Unreviewed gauges stay zone-wide, and a reviewed gauge with no rows falls back to its zone. First lists: X.119A, X.274, X.119. The X.119A alert in force (24 Dec 13:05, 26 tambons) is left as it is. Design: `docs/superpowers/specs/2026-12-24-strict-gauge-area-design.md`, amending the 20 Dec design. Not built yet.
+- **Reason:** the X.119A alert reached all 26 Kolok tambons, upstream ones included; the owner asked for own tambon plus downstream, strictly.
+
 ## 2026-12-27: a linked precautionary Watch for Mai Kaen district (candidate, not released)
 - **Decision:** the owner asked that a Sai Buri automatic alarm also put 940801-940804 on Watch. Built as a separate Watch-only alert with its own switch, off; the Sai Buri zone, thresholds and recipients are unchanged. Not applied to any database and SQL not yet run. Behaviour, release gates and open questions: `docs/linked-watch-handoff.md`.
 - **Reason:** none of the district's four tambons is in the zone although each has High or Medium hazard land, and RID treats Khlong Koto, Mai Kaen and the Sai Buri as linked. A precaution for low-lying canal and river land, not a finding that they are flooded.
