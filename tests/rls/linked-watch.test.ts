@@ -665,10 +665,22 @@ describe("delivery", () => {
       `update public.system_settings set value = value || '{"line":true,"watch_line":true}'::jsonb
         where key = 'auto_alarm'`,
     );
-    await db.query(
-      "update public.profiles set line_user_id = 'U-linked', home_tambon = '940802' where user_id = $1",
-      [w.requester],
-    );
+    // The home tambon follows the home point (a trigger keeps them in step), so the point is set.
+    const home = (
+      await rows<{ wkt: string }>(
+        db,
+        "select extensions.st_astext(extensions.st_pointonsurface(geom)) as wkt from public.tambons where code = '940802'",
+      )
+    )[0]!.wkt;
+    expect(
+      await rows(
+        db,
+        `update public.profiles
+            set line_user_id = 'U-linked', home_point = extensions.st_geomfromtext($2, 4326)
+          where user_id = $1 returning home_tambon`,
+        [w.requester, home],
+      ),
+    ).toEqual([{ home_tambon: "940802" }]);
     // Never chose a place: already told about the source alert itself.
     await db.query("update public.profiles set line_user_id = 'U-noplace' where user_id = $1", [
       w.otherUser,
