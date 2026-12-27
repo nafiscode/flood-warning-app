@@ -564,8 +564,14 @@ async function autoAlarmTick(
   token: string,
   gone: string[],
 ): Promise<{ sent: number; failed: number }> {
-  const { data, error } = await supabase.rpc("auto_alarm_push_due", { p_token: token });
-  if (error || !Array.isArray(data)) return { sent: 0, failed: 0 };
+  // The linked precautionary Watch (docs/linked-watch-handoff.md) is asked for separately, in the
+  // same row shape, so neither question failing - or the linked migration not being applied -
+  // can lose what the other owes.
+  const answers = [
+    await supabase.rpc("auto_alarm_push_due", { p_token: token }),
+    await supabase.rpc("linked_watch_push_due", { p_token: token }),
+  ];
+  const data = answers.flatMap((a) => (!a.error && Array.isArray(a.data) ? a.data : []));
   let sent = 0;
   let failed = 0;
   for (const row of data as {

@@ -261,9 +261,25 @@ export async function lineAutoAlertTick(): Promise<
     const token = gateToken();
     if (!token || !accessToken()) return { skipped: "no_keys" };
     const supabase = createPublicClient();
-    const { data, error } = await supabase.rpc("line_auto_alert_due", { p_token: token });
-    if (error || !Array.isArray(data)) return { skipped: "not_set_up" };
-    const rows = data as AutoAlertDue[];
+    // Two roads that cannot lose each other: the alarm's own alerts, and the linked
+    // precautionary Watch (docs/linked-watch-handoff.md), each recorded by its own function.
+    const roads = [
+      ["line_auto_alert_due", "line_auto_alert_sent"],
+      ["linked_watch_line_due", "linked_watch_line_sent"],
+    ] as const;
+    const rows: AutoAlertDue[] = [];
+    const recordWith = new Map<string, (typeof roads)[number][1]>();
+    let asked = 0;
+    for (const [due, record] of roads) {
+      const { data, error } = await supabase.rpc(due, { p_token: token });
+      if (error || !Array.isArray(data)) continue;
+      asked++;
+      for (const row of data as AutoAlertDue[]) {
+        rows.push(row);
+        recordWith.set(row.alert_id, record);
+      }
+    }
+    if (asked === 0) return { skipped: "not_set_up" };
     if (rows.length === 0) return { sent: 0, failed: 0, alerts: 0 };
 
     // One alert at a time, grouped by language and by whether the reader has a place of their own.
@@ -316,7 +332,7 @@ export async function lineAutoAlertTick(): Promise<
         }
       }
       const q = await quota();
-      await supabase.rpc("line_auto_alert_sent", {
+      await supabase.rpc(recordWith.get(alertId)!, {
         p_token: token,
         p_alert: alertId,
         p_recipients: alertSent,
