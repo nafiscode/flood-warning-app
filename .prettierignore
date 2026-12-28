@@ -16,3 +16,4 @@ public/vendor/
 # Written by scripts, not by hand: formatting them only bloats them.
 *.generated.json
 *.generated.ts
+docs/gauge-coverage-review/*.html
