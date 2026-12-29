@@ -152,7 +152,7 @@ describe("who may read and write the lists", () => {
     for (const uid of [w.admin, w.superAdmin]) {
       await as(db, { uid });
       await db.query(
-        "insert into public.gauge_tambons (station_id, tambon_code, reason) values ($1, $2, 'manual')",
+        "insert into public.gauge_tambons (station_id, tambon_code, reason) values ($1, $2, 'path')",
         [station.id, list[0]],
       );
       expect(await rows(db, "select * from public.gauge_tambons")).toHaveLength(1);
@@ -398,5 +398,39 @@ describe("the admin functions", () => {
 
     const bare = all.find((r) => r.station_id !== station.id && r.station_id !== other.id)!;
     expect(bare).toMatchObject({ zone_wide: true, reviewed_at: null, tambons: [] });
+  });
+});
+
+describe("a list with no 'path' row", () => {
+  const addManual = () =>
+    db.query(
+      "insert into public.gauge_tambons (station_id, tambon_code, reason) values ($1, $2, 'manual')",
+      [station.id, list[0]],
+    );
+
+  it("cannot be marked reviewed", async () => {
+    await addManual();
+    await as(db, { uid: w.admin });
+    expect(
+      await expectDenied(db, "select public.admin_review_gauge_area($1, true, $2)", [
+        station.id,
+        [list[0]],
+      ]),
+    ).toBe("23514");
+    expect(await area()).toEqual(zoneCodes);
+  });
+
+  it("never narrows the area, even with a mark already there", async () => {
+    await addManual();
+    await db.query("insert into public.gauge_area_reviews (station_id) values ($1)", [station.id]);
+    expect(await isReviewed()).toBe(false);
+    expect(await area()).toEqual(zoneCodes);
+  });
+
+  it("stops counting when its path rows are turned into manual ones", async () => {
+    await reviewedList();
+    await db.query("update public.gauge_tambons set reason = 'manual'");
+    expect(await isReviewed()).toBe(false);
+    expect(await area()).toEqual(zoneCodes);
   });
 });

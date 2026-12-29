@@ -40,21 +40,19 @@ def test_path_cells_stops_at_the_end_cell_and_refuses_one_the_water_never_reache
 # --------------------------------------------------------------------------- the rule
 
 def test_pick_area_own_tambon_path_and_manual_only():
-    zone = {"900101", "900102", "900103", "900104", "900105"}
     got = areas.pick_area(
-        zone, "900101",
+        "900101",
         {"900101": 0.1,      # own: in even with a short path
          "900102": 0.49,     # a sliver: out
          "900103": 0.5,      # in
-         "900199": 4.0},     # crossed but not in the zone: not added
-        {"950101": "manual"},  # outside the zone: in
+         "900199": 4.0},     # on the path: in, whatever zone it is in
+        {"950101": "manual"},
         0.5)
-    # 900104 and 900105 are zone tambons the water never reaches (upstream): out
-    assert got == {"900101": "path", "900103": "path", "950101": "manual"}
+    assert got == {"900101": "path", "900103": "path", "900199": "path", "950101": "manual"}
 
 
-def test_pick_area_keeps_the_own_tambon_outside_the_zone():
-    assert areas.pick_area(set(), "900101", {}, {}, 0.5) == {"900101": "path"}
+def test_pick_area_is_never_empty():
+    assert areas.pick_area("900101", {}, {}, 0.5) == {"900101": "path"}
 
 
 # --------------------------------------------------------------------------- one run, end to end
@@ -86,6 +84,10 @@ class FakeGrids:
     def lonlat(self, rows, cols):
         return flow.to_lonlat(self.transform, self.crs, rows, cols)
 
+    @property
+    def dem(self):
+        return np.full(self.pointer.shape, 5.0, "float32")
+
     def water_called(self, lon, lat):
         return None, None
 
@@ -111,13 +113,87 @@ def test_build_traces_downstream_from_the_gauge():
     assert r["path_km"]["900103"] == pytest.approx(46 * 0.03, abs=0.02)
 
 
-def test_build_names_tambons_crossed_outside_the_zone_without_adding_them():
+def test_build_adds_path_tambons_outside_the_zone_and_the_report_marks_them():
     g = FakeGrids()
     zones = zones_for(g, ("G1", 25, True))
     zones[0]["tambons"] = ["900101", "900102"]
-    (r,) = areas.build(g, zones, CFG)
-    assert r["area"] == {"900102": "path"}
-    assert set(r["outside_zone"]) == {"900103"}
+    results = areas.build(g, zones, CFG)
+    assert results[0]["area"] == {"900102": "path", "900103": "path"}
+    md = areas.report_md(zones, results, {})
+    (line,) = [l for l in md.splitlines() if l.startswith("- 900103")]
+    assert "outside the zone" in line
+    assert "outside the zone" not in [l for l in md.splitlines() if l.startswith("- 900102")][0]
+
+
+# --------------------------------------------------------------------------- where the path ends
+
+def test_a_path_that_ends_in_an_inland_pit_is_flagged_at_the_top_and_keeps_its_list():
+    g = FakeGrids()
+    g.pointer[5, 70] = 0          # a pit: the water "stops" in the middle of the land
+    zones = zones_for(g, ("G1", 25, True))
+    lo, la = g.lonlat([5], [109])
+    cfg = {**CFG, "mouths": {"kolok": {"zone": "kolok", "point": [lo[0], la[0]],
+                                       "name": {"en": "Kolok River"}}}}
+    results = areas.build(g, zones, cfg)
+    (r,) = results
+    assert r["stops_short"] and r["area"]
+    assert r["mouth_km"] == pytest.approx(39 * 0.03, abs=0.03)
+    md = areas.report_md(zones, results, {})
+    top = md[:md.index("\n## ")]
+    assert "G1" in top and "PATH STOPS SHORT" in top and "1.2 km" in top
+    assert "## PATH STOPS SHORT: G1 (kolok, armed)" in md
+    assert f"{r['end'][1]:.5f}, {r['end'][0]:.5f}" in md
+
+
+def test_a_path_that_ends_at_a_mouth_or_the_sea_is_not_flagged():
+    g = FakeGrids()
+    zones = zones_for(g, ("G1", 25, True))
+    (inland,) = areas.build(g, zones, CFG)      # ends in a tambon on 5 m ground, no mouth
+    assert inland["stops_short"]
+
+    lo, la = g.lonlat([5], [100])               # 0.3 km from the end
+    cfg = {**CFG, "mouths": {"m": {"zone": "kolok", "point": [lo[0], la[0]], "name": {"en": "M"}}}}
+    (at_mouth,) = areas.build(g, zones, cfg)
+    assert not at_mouth["stops_short"]
+    assert "PATH STOPS SHORT" not in areas.report_md(zones, [at_mouth], {})
+
+    g.tambons[0][:, 111:] = 0                   # open water beyond the end: outside every tambon
+    sea = g.dem.copy()
+    sea[:, 111:] = np.nan
+    type(g).dem = property(lambda self: sea)
+    try:
+        (at_sea,) = areas.build(g, zones, CFG)
+    finally:
+        type(g).dem = property(lambda self: np.full(self.pointer.shape, 5.0, "float32"))
+    assert not at_sea["stops_short"]
+
+
+# --------------------------------------------------------------------------- what was left out
+
+def test_the_report_lists_slivers_crossed_and_zone_tambons_beside_the_path():
+    g = FakeGrids()
+    grid, tams = g.tambons
+    grid[0:4, 30:40] = 5          # 60 m from the line, never crossed
+    grid[0:1, 60:70] = 6          # 150 m off: within BESIDE_CELLS
+    for code in ("900105", "900106"):
+        tams.append({"code": code, "name_th": "", "name_en": "", "geometry": shapely.Point(0, 0)})
+    zones = zones_for(g, ("G1", 25, True))
+    zones[0]["tambons"] += ["900105", "900106"]
+    results = areas.build(g, zones, CFG)
+    md = areas.report_md(zones, results, {})
+    crossed = next(l for l in md.splitlines() if "crossed, NOT added" in l)
+    assert "900104 0.1 km" in crossed
+    beside = next(l for l in md.splitlines() if "beside the path, NOT added" in l)
+    assert "900105" in beside and "900106" in beside
+    assert "900104" not in beside and "900101" not in beside
+
+
+def test_build_refuses_a_grid_that_is_not_30_m():
+    g = FakeGrids()
+    zones = zones_for(g, ("G1", 25, True))
+    g.transform = from_origin(700_000.0, 700_000.0, 90.0, 90.0)
+    with pytest.raises(SystemExit):
+        areas.build(g, zones, CFG)
 
 
 def test_build_gives_no_list_to_a_gauge_with_no_traced_path_or_no_tambon():
@@ -145,7 +221,7 @@ def test_build_adds_manual_tambons_and_rejects_unknown_codes():
 
 def _result(code, area, armed=True, basin="kolok"):
     return {"basin": basin, "code": code, "armed": armed, "area": area, "why": None if area else "x",
-            "own": None, "path_km": {}, "outside_zone": {}, "outside_km": 0.0, "snap_m": 0.0,
+            "own": None, "path_km": {}, "outside_km": 0.0, "snap_m": 0.0,
             "doubtful": False}
 
 
@@ -198,3 +274,7 @@ def test_missing_input_is_named(tmp_path):
     assert areas.missing_input(cfg, tmp_path / "zones.json") is None
     (tmp_path / "dem.tif").unlink()
     assert areas.missing_input(cfg, tmp_path / "zones.json").name == "dem.tif"
+
+
+def test_the_report_says_console_rows_are_not_shown():
+    assert "admin console are not shown" in areas.report_md([], [], {})

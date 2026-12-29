@@ -105,7 +105,7 @@ gauges:
   min_path_km: 1.0
 
 # Each river gauge's own warning area (`areas`; the owner, 24 Dec 2026): its own tambon plus the
-# tambons its water passes through downstream, within its zone.
+# tambons its water passes through downstream, inside its zone or not.
 gauge_areas:
   # A tambon (other than the gauge's own) needs this much of the traced line inside it; less is a
   # sliver clipped on the way past. A choice for the owner to check at review.

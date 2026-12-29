@@ -79,11 +79,13 @@ create trigger stations_gauge_area_changed after update of point, zone_id on pub
 -------------------------------------------------------------------------------
 -- The area itself. For the alarm's security definer functions; no client calls these.
 -------------------------------------------------------------------------------
--- A review of an empty list does not count: an area is never empty because of it.
+-- A review counts only with at least one 'path' row: an area is never empty because of it, and
+-- rows added by hand alone can never narrow the alarm.
 create function public.gauge_area_is_reviewed(p_station uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.gauge_area_reviews r where r.station_id = p_station)
-     and exists (select 1 from public.gauge_tambons t where t.station_id = p_station);
+     and exists (select 1 from public.gauge_tambons t
+                  where t.station_id = p_station and t.reason = 'path');
 $$;
 revoke all on function public.gauge_area_is_reviewed(uuid) from public, anon, authenticated;
 
@@ -148,8 +150,9 @@ begin
   select array_agg(t.tambon_code order by t.tambon_code) into codes
     from public.gauge_tambons t where t.station_id = p_station;
   if p_reviewed then
-    if codes is null then
-      raise exception 'This gauge has no tambons to review' using errcode = 'check_violation';
+    if not exists (select 1 from public.gauge_tambons t
+                    where t.station_id = p_station and t.reason = 'path') then
+      raise exception 'This gauge has no traced list to review' using errcode = 'check_violation';
     end if;
     if codes is distinct from array(select c from unnest(p_tambons) c order by c) then
       raise exception 'The list has changed since the page was read'

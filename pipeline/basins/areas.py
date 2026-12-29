@@ -20,6 +20,8 @@ from . import flow
 
 CELL_M = 30.0
 SEED_NAME = "66_gauge_tambons.sql"
+MOUTH_KM = 1.0       # a path ending this close to a mouth, or to the sea, has arrived
+BESIDE_CELLS = 5     # 150 m: a zone tambon this near the line, not added, is named in the report
 
 
 def path_cells(pointer: np.ndarray, gauge_rc: tuple[int, int],
@@ -33,11 +35,11 @@ def path_cells(pointer: np.ndarray, gauge_rc: tuple[int, int],
     raise ValueError(f"the water from {gauge_rc} never reaches {end_rc}")
 
 
-def pick_area(zone_codes: set[str], own: str, path_km: dict[str, float], manual: dict[str, str],
+def pick_area(own: str, path_km: dict[str, float], manual: dict[str, str],
               min_path_km: float) -> dict[str, str]:
     """Tambon code -> reason ('path' or 'manual'). Nothing else is ever added."""
     area = {own: "path"}
-    area.update({c: "path" for c, km in path_km.items() if c in zone_codes and km >= min_path_km})
+    area.update({c: "path" for c, km in path_km.items() if km >= min_path_km})
     area.update({c: "manual" for c in manual})
     return dict(sorted(area.items()))
 
@@ -67,13 +69,45 @@ def own_tambon(tams: list[dict], lon: float, lat: float) -> str | None:
     return next((t["code"] for t in tams if t["geometry"].covers(pt)), None)
 
 
+def beside(cells, grid: np.ndarray, tams: list[dict]) -> set[str]:
+    """Tambons with any cell within BESIDE_CELLS of the line."""
+    n = BESIDE_CELLS
+    near: set[int] = set()
+    for r, c in cells:
+        near.update(np.unique(grid[max(0, r - n):r + n + 1, max(0, c - n):c + n + 1]).tolist())
+    return {tams[i - 1]["code"] for i in near if i}
+
+
+def at_sea(dem: np.ndarray, grid: np.ndarray, r: int, c: int) -> bool:
+    """Is there open water within MOUTH_KM: ground in no tambon, at sea level or without a height?
+    A pit inland lies in a tambon, and land across the border stands above sea level."""
+    n = round(MOUTH_KM * 1000 / CELL_M)
+    window = (slice(max(0, r - n), r + n + 1), slice(max(0, c - n), c + n + 1))
+    return bool(((grid[window] == 0) & ~(dem[window] > 0)).any())
+
+
+def mouth_distance(mouths: dict, basin: str, lon: float, lat: float):
+    """(km to the zone's configured mouth, or to the nearest one if it has none; its name; whether
+    any configured mouth is within MOUTH_KM)."""
+    from pyproj import Geod
+
+    geod = Geod(ellps="WGS84")
+    far = [(geod.inv(lon, lat, *m["point"])[2] / 1000.0, m) for m in mouths.values()]
+    if not far:
+        return None, None, False
+    own = [x for x in far if x[1].get("zone") == basin]
+    km, m = min(own or far, key=lambda x: x[0])
+    return km, m["name"]["en"], min(x[0] for x in far) <= MOUTH_KM
+
+
 def _one(g, basin: str, zone_codes: set[str], gauge: dict, manual: dict, cfg: dict) -> dict:
     from .__main__ import trace_gauge
 
     code, lon, lat = gauge["code"], float(gauge["lon"]), float(gauge["lat"])
     out = {"basin": basin, "code": code, "armed": bool(gauge["armed"]), "area": None, "why": None,
-           "own": own_tambon(g.tambons[1], lon, lat), "path_km": {}, "outside_zone": {},
-           "outside_km": 0.0, "snap_m": None, "doubtful": False, "line": []}
+           "own": own_tambon(g.tambons[1], lon, lat), "path_km": {},
+           "outside_km": 0.0, "snap_m": None, "doubtful": False, "line": [], "beside": [],
+           "end": None, "stops_short": False}
 
     def no_list(why: str) -> dict:
         out["why"] = why
@@ -97,9 +131,13 @@ def _one(g, basin: str, zone_codes: set[str], gauge: dict, manual: dict, cfg: di
     cells = path_cells(g.pointer, (t["row"], t["col"]), (t["rows"][-1], t["cols"][-1]))
     out["path_km"], out["outside_km"] = length_by_tambon(cells, *g.tambons)
     least = float(cfg["gauge_areas"]["min_tambon_path_km"])
-    out["area"] = pick_area(zone_codes, out["own"], out["path_km"], manual, least)
-    out["outside_zone"] = {c: km for c, km in out["path_km"].items()
-                           if km >= least and c not in out["area"]}
+    out["area"] = pick_area(out["own"], out["path_km"], manual, least)
+    out["beside"] = sorted((beside(cells, *g.tambons) & zone_codes)
+                           - set(out["area"]) - set(out["path_km"]))
+    out["end"] = t["end"]
+    out["end_water"], out["end_water_km"] = t["end_water"], t["end_water_km"]
+    out["mouth_km"], out["mouth"], arrived = mouth_distance(cfg.get("mouths") or {}, basin, *t["end"])
+    out["stops_short"] = not (arrived or at_sea(g.dem, g.tambons[0], *cells[-1]))
     lons, lats = flow.to_lonlat(g.transform, g.crs, [c[0] for c in cells], [c[1] for c in cells])
     out["line"] = [[round(x, 6), round(y, 6)] for x, y in zip(lons, lats)]
     return out
@@ -107,6 +145,9 @@ def _one(g, basin: str, zone_codes: set[str], gauge: dict, manual: dict, cfg: di
 
 def build(g, zones: list[dict], cfg: dict) -> list[dict]:
     """One result per gauge of zones.json. `area` is None when the gauge gets no list (`why`)."""
+    if not (math.isclose(g.transform.a, CELL_M) and math.isclose(g.transform.e, -CELL_M)):
+        raise SystemExit(f"the flow grid's cells are {g.transform.a} x {-g.transform.e} m, not "
+                         f"{CELL_M} m: path lengths would be wrong")
     manual = cfg["gauge_areas"].get("manual") or {}
     known = {t["code"] for t in g.tambons[1]}
     gauges = {x["code"] for z in zones for x in z["gauges"]}
@@ -158,13 +199,29 @@ def report_md(zones: list[dict], results: list[dict], names: dict[str, str]) -> 
     def named(c: str) -> str:
         return f"{c} {names.get(c, '')}".strip()
 
+    def from_mouth(r: dict) -> str:
+        if r.get("mouth_km") is None:
+            return "no mouth is configured to measure from"
+        return f"{r['mouth_km']:.1f} km from the {r['mouth']} mouth"
+
+    ordered = sorted(results, key=lambda r: (r["basin"], r["code"]))
+    zone_of = {z["basin"]: set(z["tambons"]) for z in zones}
+
     lines = ["# Each river gauge's proposed warning area", "",
              "Generated by `python -m basins areas`. A proposal: a gauge's area stays its whole zone",
              "until an admin marks its list reviewed. `path` = own tambon, or the traced water",
              "passes through it downstream; `manual` = added by hand. Traced on a 30 m model, not",
-             "surveyed: read every list against what is known on the ground."]
-    for r in sorted(results, key=lambda r: (r["basin"], r["code"])):
-        lines += ["", f"## {r['code']} ({r['basin']}, {'armed' if r['armed'] else 'not armed'})", ""]
+             "surveyed: read every list against what is known on the ground.",
+             "Rows added or removed in the admin console are not shown here."]
+    short = [r for r in ordered if r.get("stops_short")]
+    if short:
+        lines += ["", "**PATH STOPS SHORT** for these gauges: the traced water ends at neither a mouth"
+                  " nor the sea, so their lists may be too short.", ""]
+        lines += [f"- {r['code']}: {from_mouth(r)}" for r in short]
+    for r in ordered:
+        flag = "PATH STOPS SHORT: " if r.get("stops_short") else ""
+        lines += ["", f"## {flag}{r['code']} ({r['basin']}, "
+                      f"{'armed' if r['armed'] else 'not armed'})", ""]
         if r["area"] is None:
             lines.append(f"No list, stays zone-wide: {r['why']}.")
             continue
@@ -172,13 +229,22 @@ def report_md(zones: list[dict], results: list[dict], names: dict[str, str]) -> 
             km = r["path_km"].get(c)
             own = ", the gauge's own" if c == r["own"] else ""
             along = f", {km:.1f} km of path" if km is not None else ""
-            lines.append(f"- {named(c)}: {why}{own}{along}")
+            outside = "" if c in zone_of.get(r["basin"], ()) else ", outside the zone"
+            lines.append(f"- {named(c)}: {why}{own}{along}{outside}")
         if r["doubtful"]:
             lines.append(f"- **Doubtful:** the gauge was moved {r['snap_m']:.0f} m to its channel.")
-        if r["outside_zone"]:
-            lines.append("- **Crossed but outside the zone, NOT added** (add as manual if they should"
-                         " be warned): " + "; ".join(f"{named(c)} {km:.1f} km"
-                                                     for c, km in r["outside_zone"].items()))
+        if r.get("end"):
+            water = (f"{r['end_water']} ({r['end_water_km']:.2f} km away)" if r["end_water"]
+                     else "none within 3 km")
+            lines.append(f"- Path ends at {r['end'][1]:.5f}, {r['end'][0]:.5f}; water named there:"
+                         f" {water}; {from_mouth(r)}.")
+        slivers = {c: km for c, km in r["path_km"].items() if c not in r["area"]}
+        if slivers:
+            lines.append("- The path crossed, NOT added (under the cut-off): "
+                         + "; ".join(f"{named(c)} {km:.1f} km" for c, km in slivers.items()))
+        if r.get("beside"):
+            lines.append(f"- Zone tambons beside the path, NOT added (within"
+                         f" {BESIDE_CELLS * CELL_M:.0f} m): " + "; ".join(map(named, r["beside"])))
         if r["outside_km"] >= 0.1:
             lines.append(f"- {r['outside_km']:.1f} km of the path lies inside no tambon (border or"
                          " sea): a riverbank tambon beside it may be missing.")

@@ -145,17 +145,28 @@ admin marks it reviewed, and until then the gauge's area is its whole zone.
    tambons and its gauges (code, armed, position, as the database has them).
 2. The gauge is snapped to its channel and its water walked down the flow pointer (`trace_gauge`).
    Only that line counts: not the land draining to it, not a side stream, no hazard raster.
-3. The tambon holding the gauge's **point** is always in. Every other tambon **of the zone** is in
-   when at least `gauge_areas.min_tambon_path_km` (0.5 km, a choice for the owner to check) of the
-   line lies inside it. `gauge_areas.manual` adds extras by hand; nothing else is ever added.
+3. The tambon holding the gauge's **point** is always in. Every other tambon, **inside the zone or
+   not**, is in when at least `gauge_areas.min_tambon_path_km` (0.5 km, a choice for the owner to
+   check) of the line lies inside it; `areas.md` marks those outside the zone.
+   `gauge_areas.manual` adds extras by hand; nothing else is ever added.
+
+A list counts as reviewed only if it holds at least one `path` row: manual rows alone never narrow
+the alarm.
+
+**PATH STOPS SHORT.** A path should end within 1 km of a configured mouth, or of the sea (ground
+in no tambon at sea level or without a height). Otherwise a pit or a break in the flow grid may
+have cut the list short: the gauge is flagged at the top of `areas.md`, with its distance to the
+zone's mouth. The list is kept for the owner to judge. A river with no configured mouth that ends
+in a lake (U-Taphao) is flagged too.
 
 A gauge with no channel in reach, a traced path under `gauges.min_path_km` (the tidal ones) or a
 point inside no tambon gets no list, is named in `areas.md`, and stays zone-wide.
 
 Read `areas.md` with these limits in mind:
 
-- **A tambon crossed outside the zone is not added.** It is named under the gauge; add it as manual
-  if it should be warned.
+- **Left out but named:** tambons crossed for less than the cut-off, and zone tambons within 150 m
+  of the line. Add as manual any that should be warned.
+- Rows added or removed in the admin console are not shown.
 - **Along a border or coast the line can run just outside every tambon** (the Kolok). A riverbank
   tambon beside such a stretch can be missed; the kilometres outside are given per gauge.
 - A flat 30 m surface can put the line on the wrong side of a tambon boundary.
@@ -163,7 +174,8 @@ Read `areas.md` with these limits in mind:
 The seed `supabase/seed/66_gauge_tambons.sql` never truncates and never deletes a `manual` row
 (so removing an entry from `manual` here does not remove it from the database: do that in the admin
 console). Re-running an unchanged list changes no rows, so the review mark survives; a changed list
-loses it. A `db reset` picks the file up through `seed/*.sql`. **Re-run `areas` after any zone or
+loses it. After any tambon change, delete `out/basins/tambon_grid.tif` first, or the old outlines
+are used. A `db reset` picks the file up through `seed/*.sql`. **Re-run `areas` after any zone or
 station change.**
 
 ## Zone ids, and a trap
