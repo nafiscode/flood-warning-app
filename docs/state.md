@@ -23,7 +23,7 @@ Last updated: 29 December 2026.
 - Go-live was 25 October 2026. Flood peak is November to December.
 
 - `20261220120000_a8_alert_gauge_public` (the public alert answer names the gauge that set off an alert) was applied on 20 December 2026; its RLS file passed. The map code that uses it is live only once its pull request is merged.
-- **Not live: each gauge warning its own area.** The code is on branch `per-gauge-areas`, not merged, and its migrations are **not applied** to `jaga-dev`: `20261221090000_a8_gauge_areas`, `20261221090100_a8_alarm_by_area`, `20261221090150_a8_tambon_level_most_severe`, `20261221090200_a8_all_clear_holds` `20261221090300_a8_area_bell_falling` and, on branch `alarm-rearm-after-all-clear`, `20261221090400_a8_all_clear_ends_quiet`. They were tested on a throwaway local database only. The gauge lists (seed 66) have not been generated. Before applying: `docs/runbook.md`, "Applying the per-gauge area migrations".
+- **Not live: each gauge warning its own area.** The code is on branch `per-gauge-areas`, not merged, and its migrations are **not applied** to `jaga-dev`: `20261221090000_a8_gauge_areas`, `20261221090100_a8_alarm_by_area`, `20261221090150_a8_tambon_level_most_severe`, `20261221090200_a8_all_clear_holds`, `20261221090300_a8_area_bell_falling` and, on branch `alarm-rearm-after-all-clear`, `20261221090400_a8_all_clear_ends_quiet`. They were tested on a throwaway local database only. The gauge lists (seed 66) have not been generated. Before applying: `docs/runbook.md`, "Applying the per-gauge area migrations".
 
 ## Phases
 

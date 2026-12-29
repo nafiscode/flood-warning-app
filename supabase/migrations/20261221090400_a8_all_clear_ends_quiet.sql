@@ -14,15 +14,26 @@
  */
 create function public.auto_alarm_all_cleared(p_alert uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
-  -- The alert and whatever it was folded into, however many steps on.
+  -- The alert and whatever it was folded into or replaced by, however many steps on.
   with recursive chain as (
     select a.id, a.superseded_by from public.alerts a where a.id = p_alert
     union
     select a.id, a.superseded_by from public.alerts a join chain c on a.id = c.superseded_by
   )
-  select exists (select 1 from chain c
-                  join public.auto_alarm_events x on x.alert_id = c.id
-                 where x.level = 'return' and x.status = 'auto_published');
+  select exists (
+    select 1 from chain c
+      join public.auto_alarm_events x on x.alert_id = c.id
+     where x.level = 'return' and x.status = 'auto_published'
+       -- Not if a person has had a say since: an alert of theirs anywhere after that all-clear.
+       and not exists (
+         with recursive later as (
+           select a.id, a.superseded_by from public.alerts a where a.id = c.superseded_by
+           union
+           select a.id, a.superseded_by from public.alerts a
+             join later l on a.id = l.superseded_by
+         )
+         select 1 from later l
+          where not exists (select 1 from public.auto_alarm_events y where y.alert_id = l.id)));
 $$;
 revoke all on function public.auto_alarm_all_cleared(uuid) from public, anon, authenticated;
 
@@ -36,9 +47,43 @@ declare
     || '         and not public.auto_alarm_all_cleared(x.alert_id)';
   found integer;
 begin
+  if (select md5(replace(p.prosrc, E'\r', '')) from pg_proc p
+       where p.oid = 'public.auto_alarm_check()'::regprocedure)
+     <> '2e18dd7082aa85d194a2fcb5140ff192' then
+    raise exception 'auto_alarm_check() is not the one this migration was written from';
+  end if;
   found := (length(def) - length(replace(def, anchor, ''))) / length(anchor);
   if found <> 1 then
     raise exception 'auto_alarm_check(): expected the gauge quiet test once, found %', found;
+  end if;
+  execute replace(def, anchor, added);
+end $$;
+
+-- "Safe to return" never stands beside a new warning for the same place: an automatic alert also
+-- replaces the alarm's own all-clear when that all-clear's whole area is inside the new one. An
+-- all-clear that reaches further stays, for the people the new alert does not cover.
+do $$
+declare
+  def text := replace(pg_get_functiondef('public.auto_alarm_publish(uuid)'::regprocedure), E'\r', '');
+  anchor constant text := 'where id = any (v_covered) and superseded_by is null and cancelled_at is null;';
+  added constant text := anchor || $add$
+    update public.alerts a set superseded_by = v_alert
+     where a.id <> v_alert and a.level = 'return' and a.is_drill = drill
+       and a.superseded_by is null and a.cancelled_at is null
+       and exists (select 1 from public.auto_alarm_events x
+                    where x.alert_id = a.id and x.level = 'return')
+       and not exists (select 1 from public.alert_tambons t
+                        where t.alert_id = a.id and not (t.tambon = any (codes)));$add$;
+  found integer;
+begin
+  if (select md5(replace(p.prosrc, E'\r', '')) from pg_proc p
+       where p.oid = 'public.auto_alarm_publish(uuid)'::regprocedure)
+     <> '7f12a883adb2276ed7469090fb998cbb' then
+    raise exception 'auto_alarm_publish() is not the one this migration was written from';
+  end if;
+  found := (length(def) - length(replace(def, anchor, ''))) / length(anchor);
+  if found <> 1 then
+    raise exception 'auto_alarm_publish(): expected the replacing step once, found %', found;
   end if;
   execute replace(def, anchor, added);
 end $$;

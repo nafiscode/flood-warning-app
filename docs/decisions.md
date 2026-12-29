@@ -2732,5 +2732,5 @@ Choices made while building `pipeline/basins areas`, for the owner to check.
 - **A list needs at least one `path` row before it can be marked reviewed.** A manual entry that repeats a path tambon stays `path`. Reason: manual extras alone must never narrow the alarm.
 
 ## 2026-12-29: the alarm's own all-clear ends a gauge's quiet time
-- **Decision:** a gauge whose alert the alarm has lifted with an automatic all-clear (its own, or the one it was folded into) warns again as soon as its river rises again. A person's all-clear, a cancellation and a dismissed draft still keep the 12 hours. Reservoirs are unchanged. Migration `20261221090400`, not applied.
+- **Decision:** a gauge whose alert the alarm has lifted with an automatic all-clear (its own, or the one it was folded into) warns again as soon as its river rises again. A person's all-clear, a cancellation and a dismissed draft still keep the 12 hours. Reservoir quiet time is unchanged, but where a gauge's alert was folded into a reservoir's, the reservoir's all-clear also ends it, so a river still high warns again within minutes. The new alert replaces the alarm's all-clear over the same area. Migration `20261221090400`, not applied.
 - **Reason:** the owner: a river that rose again after "safe to return" raised nothing until 12 hours after the first alert.

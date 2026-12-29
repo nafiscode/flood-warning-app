@@ -423,13 +423,40 @@ describe("quiet time belongs to the gauge", () => {
     expect(await inForce()).toMatchObject([{ level: "watch", gauge: up.code, codes: upList }]);
   });
 
-  it("warns again while that all-clear is still showing, and only once", async () => {
-    await warnedThenCleared();
+  it("warns again while that all-clear is still showing: once, and replacing it", async () => {
+    const allClear = await warnedThenCleared();
     await at(up, up.watch + 0.04);
     await check();
     await check();
-    expect((await inForce()).map((x) => x.level).sort()).toEqual(["return", "watch"]);
+    expect((await inForce()).map((x) => x.level)).toEqual(["watch"]);
+    expect(await supersededBy(allClear)).toBe((await inForce())[0]!.id);
   });
+
+  it("an all-clear reaching beyond the new alert stays for the others", async () => {
+    const allClear = await warnedThenCleared();
+    await review(up, upList.slice(0, 1));
+    await at(up, up.watch + 0.04);
+    await check();
+    expect((await inForce()).map((x) => x.level).sort()).toEqual(["return", "watch"]);
+    expect(await supersededBy(allClear)).toBeNull();
+  });
+
+  it.each(["return", "watch"])(
+    "a person's %s after the alarm's all-clear keeps the quiet time",
+    async (level) => {
+      const allClear = await warnedThenCleared();
+      const theirs = await byHand(level, upList);
+      await db.query("update public.alerts set superseded_by = $2 where id = $1", [
+        allClear,
+        theirs,
+      ]);
+      // Cancelled for a warning, so that only the quiet time can hold the alarm back.
+      if (level === "watch") await cancel(theirs);
+      await at(up, up.watch + 0.04);
+      await check();
+      expect((await inForce()).map((x) => x.level)).toEqual(level === "watch" ? [] : ["return"]);
+    },
+  );
 
   it("a gauge whose alert was folded into another's warns again after that one's all-clear", async () => {
     await review(up, upList);
