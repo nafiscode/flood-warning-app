@@ -441,6 +441,31 @@ describe("quiet time belongs to the gauge", () => {
     expect(await supersededBy(allClear)).toBeNull();
   });
 
+  it.each([
+    ["the same area", 2],
+    ["only part of it", 1],
+  ])(
+    "a person's lower alert after the all-clear, over %s, never holds back a Warning",
+    async (_what, n) => {
+      const allClear = await warnedThenCleared();
+      // As if the first alert had been a Warning.
+      await db.query(
+        "update public.auto_alarm_events set level = 'warning' where station_id = $1 and level = 'watch'",
+        [up.id],
+      );
+      const theirs = await byHand("watch", upList.slice(0, n));
+      await db.query("update public.alerts set superseded_by = $2 where id = $1", [
+        allClear,
+        theirs,
+      ]);
+      await at(up, up.warning + 0.04);
+      await check();
+      expect((await inForce()).filter((x) => x.level === "warning")).toMatchObject([
+        { gauge: up.code, codes: upList },
+      ]);
+    },
+  );
+
   it.each(["return", "watch"])(
     "a person's %s after the alarm's all-clear keeps the quiet time",
     async (level) => {

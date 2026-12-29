@@ -175,7 +175,8 @@ What to do when one arrives:
    level publishes again at once. Until the per-gauge area migrations are applied, the whole zone
    stays quiet instead.
    Once `20261221090400` is applied, the alarm's own all-clear ends that quiet time: if the river
-   rises again, the gauge warns again. A person's all-clear does not end it. A river hovering at its
+   rises again, the gauge warns again. A person's say keeps it only if it replaces the automatic all-clear (possible for about an
+   hour, until that closes). A river hovering at its
    line can then send about four alerts and four all-clears a day; with `watch_line` on, each uses
    LINE messages. The levers are `clear.min_hours`, `clear.gauge_margin_m` and `watch_line`.
 
