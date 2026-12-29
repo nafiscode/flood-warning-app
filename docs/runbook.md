@@ -185,7 +185,8 @@ or not any list has been reviewed. If the whole zone must stop:
    whose list reaches these tambons, and a reservoir above them, are ticked separately.
 2. Dismiss any draft still waiting: unticking does not stop a draft already made.
 3. Cancel the alerts that are wrong.
-4. Watch the rivers yourself and publish by hand: nothing automatic will. Tick the gauges again as
+4. Watch the rivers yourself and publish by hand: no new automatic alarm will go out for this
+   zone (an automatic all-clear for an alert still in force can). Tick the gauges again as
    soon as they can be trusted, and write it in the handover note.
 
 ### An all-clear that is waiting
@@ -214,6 +215,12 @@ admin's phone rings with a deadline, and the gauge is marked **"Reading looks wr
    at once.
 
 ### Applying the per-gauge area migrations
+
+Safest is to switch the `jaga-auto-alarm` cron job off just before the push and on again just after
+it (no automatic alarm goes out meanwhile). After any push that stopped part way, also check
+`/admin/alerts` for a lower alert published over a higher one. In the check below, 5a lists only
+cancellations and dismissals: also look at every 5b gauge whose area has no alert at that level in
+force.
 
 Five migrations, `20261221090000` to `20261221090300`, applied with the owner's yes. Each stops by
 itself if a function it replaces is not the one it was written from. From the moment they are in,
