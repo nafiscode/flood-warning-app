@@ -8,7 +8,8 @@
  * return. A gauge's all-clear now also waits while
  *   - another ARMED gauge whose area touches the alert's is silent, or within the all-clear margin
  *     of its Watch line;
- *   - the gauge of an alert this one replaced (its own earlier Watch included) is that high;
+ *   - its own gauge is within that margin of its Watch line, whatever level it was raised at;
+ *   - the gauge of an alert this one replaced is that high;
  *   - a reservoir whose alert this one replaced has not gone down;
  *   - another alert will stay in force on any of its tambons.
  *
@@ -98,12 +99,12 @@ begin
      where g.enabled and g.station_id is distinct from me.station_id
        and public.gauge_area(g.station_id) && v_codes
     union
-    -- Armed or not, and this alert's own gauge too: after Watch then Warning, falling clear of
-    -- the Warning line alone does not answer the Watch.
+    -- The gauges of the alerts it replaced, and always this alert's own, armed or not: falling
+    -- clear of the Warning line alone can leave the river above the Watch line.
     select x.station_id, coalesce(g.enabled, false)
       from public.auto_alarm_events x
       left join public.auto_alarm_gauges g on g.station_id = x.station_id
-     where x.alert_id = any (v_older) and x.station_id is not null),
+     where (x.id = me.id or x.alert_id = any (v_older)) and x.station_id is not null),
   judged as (
     select s.code, i.armed, public.gauge_watch_line(i.id) as line,
            (select o.value from public.observations o

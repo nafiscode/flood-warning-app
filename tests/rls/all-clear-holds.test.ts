@@ -346,6 +346,68 @@ describe("another gauge over the same ground", () => {
   });
 });
 
+describe("the alert's own gauge", () => {
+  /** Straight to `level`, with no Watch before it, seven hours ago; the lines a metre apart. */
+  const straightTo = async (g: Gauge, level: string, reach: number) => {
+    await arm(g === up ? down : up, false);
+    await review(g, upList);
+    await at(g, reach);
+    await check();
+    expect(await inForce()).toMatchObject([{ level, gauge: g.code }]);
+    await ageBy(7);
+  };
+  const spread = async () => {
+    up.warning = up.watch + 1;
+    await db.query(
+      "update public.gauge_levels set warning_m = $2, evacuate_m = null where station_id = $1",
+      [up.id, up.warning],
+    );
+  };
+
+  it("holds a Warning that had no Watch before it until the river is clear of Watch", async () => {
+    await spread();
+    await straightTo(up, "warning", up.warning + 0.04);
+    await at(up, up.watch - 0.2);
+    await check();
+    expect(await levels()).toEqual(["warning"]);
+    expect(await holds()).toEqual([`high:${up.code}`]);
+    await at(up, up.watch - 0.4);
+    await check();
+    expect(await levels()).toEqual(["return"]);
+  });
+
+  it("holds an Evacuate at the key gauge on the zone's Watch line", async () => {
+    await straightTo(down, "evacuate", down.warning + 3);
+    await at(down, down.watch - 0.2);
+    await check();
+    expect(await levels()).toEqual(["evacuate"]);
+    expect(await holds()).toEqual([`high:${down.code}`]);
+    await at(down, down.watch - 0.4);
+    await check();
+    expect(await levels()).toEqual(["return"]);
+  });
+
+  it("lapses a held draft when the river is near Watch again as it comes due", async () => {
+    await spread();
+    await straightTo(up, "warning", up.warning + 0.04);
+    await drafted(up);
+    await at(up, up.watch - 0.2);
+    await endGrace(up);
+    await check();
+    expect((await eventsOf(up))[1]).toMatchObject({ level: "return", status: "lapsed" });
+    expect(await levels()).toEqual(["warning"]);
+  });
+
+  it("with no Watch line, clears on its Warning as before", async () => {
+    await spread();
+    await db.query("update public.gauge_levels set watch_m = null where station_id = $1", [up.id]);
+    await straightTo(up, "warning", up.warning + 0.04);
+    await at(up, up.warning - 0.4);
+    await check();
+    expect(await levels()).toEqual(["return"]);
+  });
+});
+
 describe("what the alert replaced", () => {
   it("holds while the gauge of a replaced alert is high, armed or not", async () => {
     await review(up, upList);
