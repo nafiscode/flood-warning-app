@@ -78,21 +78,34 @@ const SEVERITY: Record<AlertLevel, number> = {
   evacuate: 4,
 };
 
+type Ranked = { level: AlertLevel; drill?: boolean };
+
 /**
- * Of several alerts in force on one tambon, the one it shows: the most severe, then the newest. A
- * later, lower alert never lowers the level (safety rule 3), and one past its next-update time
- * counts like any other. `tambon_level()` in the database keeps the same rule.
- *
- * Whether a drill or a real alert is shown is still decided by the newest of them; only alerts of
- * that kind are then compared, so an Evacuate drill never outranks a newer real alert.
+ * How much an alert matters beside another: any real alert before any drill, then by level. The
+ * one place this order is kept; every list and every "which one shows" goes through it.
  */
-export function mostSevereAlert<T extends { level: AlertLevel; drill?: boolean }>(
-  newestFirst: readonly T[],
-): T | null {
+export function alertRank(a: Ranked): number {
+  return (a.drill ? 0 : 10) + SEVERITY[a.level];
+}
+
+/** For sorting: real before drill, then the most severe, then the newest. */
+export function mostSevereFirst(
+  a: Ranked & Pick<PublicAlert, "issuedAt">,
+  b: Ranked & Pick<PublicAlert, "issuedAt">,
+): number {
+  return alertRank(b) - alertRank(a) || Date.parse(b.issuedAt) - Date.parse(a.issuedAt);
+}
+
+/**
+ * Of several alerts in force on one tambon, the one it shows: a real one before any drill, then
+ * the most severe, then the newest. A later, lower alert never lowers the level (safety rule 3),
+ * and one past its next-update time counts like any other. `tambon_level()` in the database keeps
+ * the same rule, and leaves drills out altogether.
+ */
+export function mostSevereAlert<T extends Ranked>(newestFirst: readonly T[]): T | null {
   let best: T | null = null;
   for (const a of newestFirst) {
-    if (!best) best = a;
-    else if (!!a.drill === !!best.drill && SEVERITY[a.level] > SEVERITY[best.level]) best = a;
+    if (!best || alertRank(a) > alertRank(best)) best = a;
   }
   return best;
 }

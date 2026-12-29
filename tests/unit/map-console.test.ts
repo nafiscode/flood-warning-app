@@ -1202,6 +1202,11 @@ describe("which gauges set off the alerts in force", () => {
     expect(ids(got)).toEqual(["b", "c", "a"]);
   });
 
+  it("puts a real alert's gauge before a drill's, whatever their levels", () => {
+    const alerts = [{ ...set("evacuate", "A"), drill: true }, set("watch", "B")];
+    expect(ids(triggeredGauges(alerts, gauges, "", ["940101"]))).toEqual(["b", "a"]);
+  });
+
   it("at one level takes my own area first, else the newest", () => {
     const alerts = [set("warning", "A", "940101", 90), set("warning", "B", "940102", 30)];
     expect(ids(triggeredGauges(alerts, gauges, "", ["940101"]))).toEqual(["a", "b"]);

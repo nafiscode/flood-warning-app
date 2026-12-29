@@ -341,6 +341,15 @@ describe("watched places (spec 4.1, 4.9)", () => {
     expect(c.querySelectorAll("[data-watched] > ul > li")).toHaveLength(2);
   });
 
+  it("a drill at a watched place never goes above a real alert at home", () => {
+    const drill = exampleAlert("evacuate", ["940111"], { drill: true });
+    const real = exampleAlert("watch", [BANA.code]);
+    const both = home("watched", { status: exampleStatus([drill, real]) });
+    expect(both.querySelector("[data-worse-place]")).toBeNull();
+    const only = home("watched", { status: exampleStatus([drill]) });
+    expect(only.querySelector('[data-worse-place="w1"]')).not.toBeNull();
+  });
+
   it("an alert for a watched place can be opened to read all of it", () => {
     const c = home("watched");
     const banner = c.querySelector('[data-worse-place="w1"]')!;

@@ -5,19 +5,15 @@ import { useState } from "react";
 
 import { AlertDetails } from "@/components/home/AlertHero";
 import { AlertStatus } from "@/components/alerts/AlertStatus";
-import { severity, type PublicAlert } from "@/lib/public-status";
+import { mostSevereFirst, type PublicAlert } from "@/lib/public-status";
 import type { ZoneFalling } from "@/lib/water-falling";
 import { buttonQuiet, hint } from "@/lib/ui";
 
 export type PagedAlert = { alert: PublicAlert; tambons: string[] };
 
-/** Most severe first, then the newest: the first page is the one that matters most. */
+/** Real before drill, most severe first, then the newest: the first page is the one that matters most. */
 export function sortPaged(alerts: readonly PagedAlert[]): PagedAlert[] {
-  return [...alerts].sort(
-    (a, b) =>
-      severity({ kind: "alert", alert: b.alert }) - severity({ kind: "alert", alert: a.alert }) ||
-      Date.parse(b.alert.issuedAt) - Date.parse(a.alert.issuedAt),
-  );
+  return [...alerts].sort((a, b) => mostSevereFirst(a.alert, b.alert));
 }
 
 /**

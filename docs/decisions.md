@@ -2699,3 +2699,4 @@ work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
 - **An alert folded into a later automatic one that a person cancelled no longer counts as its gauge's quiet time.** Reason: the cancelling was about the other gauge, and a river still above its line must not go unwarned for 12 hours.
 - **An automatic gauge alert never replaces a reservoir's alert at the same level.** Reason: the gauge's all-clear would then lift the dam's warning while the dam is still full.
 - **A tambon shows the most severe alert in force on it, not the newest (then the newest among equals).** Reason: safety rule 3, a later and lower alert must never lower the level people see; a person who wants a lower level replaces or cancels the higher alert.
+- **A real alert always comes before a drill, on every screen, whatever their levels and times.** Reason: a drill must never hide a real warning from someone in danger.

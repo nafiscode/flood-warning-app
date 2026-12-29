@@ -124,6 +124,8 @@ export function AlertReview({ fixedMode }: { fixedMode?: "drill" | "real" }) {
   const canChoose = !!ready && !fixedMode && !ready.launched;
   const sent = mode === "drillSent";
   const drill = mode !== "real";
+  // A drill and a real alert never stand in each other's way, so only its own kind is counted.
+  const overlaps = ready?.preview.overlaps.filter((o) => o.drill === drill).length ?? 0;
 
   /*
    * Changing who a drill goes to changes the words and the count, so the review is asked for
@@ -342,9 +344,9 @@ export function AlertReview({ fixedMode }: { fixedMode?: "drill" | "real" }) {
             <p className={hint}>{t("reach.notYet")}</p>
           </div>
 
-          {ready.preview.overlaps.length > 0 && (
-            <p className={errorNotice} data-review-overlaps={ready.preview.overlaps.length}>
-              {t("overlaps", { count: ready.preview.overlaps.length })}
+          {overlaps > 0 && (
+            <p className={errorNotice} data-review-overlaps={overlaps}>
+              {t("overlaps", { count: overlaps })}
             </p>
           )}
 

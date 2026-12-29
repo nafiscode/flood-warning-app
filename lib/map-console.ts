@@ -5,7 +5,7 @@ import type { TambonReports } from "@/lib/flood-reports";
 import { gaugeLook, isRising3h, type GaugeLook } from "@/lib/gauge-marks";
 import { gaugesNear, GAUGES_NEAR_KM } from "@/lib/monitoring";
 import type { GaugeReading } from "@/lib/map-data";
-import { mostSevereAlert, type PublicAlert } from "@/lib/public-status";
+import { alertRank, mostSevereAlert, mostSevereFirst, type PublicAlert } from "@/lib/public-status";
 
 /**
  * The laptop console's readout strip (the owner, 16 Oct 2026): the four figures a GIS or office
@@ -733,7 +733,7 @@ export type Trigger = { gaugeId: string; alert: PublicAlert };
 
 /**
  * The gauges to open on the map (the owner, 20 Dec 2026): those that set off a Watch, Warning or
- * Evacuate still in force, worst first, then an alert naming one of the reader's own tambons, then
+ * Evacuate still in force, real before drill, worst first, then an alert naming one of the reader's own tambons, then
  * the newest. Only automatic alerts carry a gauge. A code the feed does not have is left out.
  */
 export function triggeredGauges(
@@ -751,12 +751,7 @@ export function triggeredGauges(
         CONSOLE_LEVELS.includes(a.level) &&
         a.tambons.some((c) => c.startsWith(province)),
     )
-    .sort(
-      (a, b) =>
-        CONSOLE_LEVELS.indexOf(a.level) - CONSOLE_LEVELS.indexOf(b.level) ||
-        mine(a) - mine(b) ||
-        Date.parse(b.issuedAt) - Date.parse(a.issuedAt),
-    );
+    .sort((a, b) => alertRank(b) - alertRank(a) || mine(a) - mine(b) || mostSevereFirst(a, b));
   const found = new Map<string, Trigger>();
   for (const alert of ordered) {
     const gauge = alert.gauge ? gauges.find((g) => g.code === alert.gauge) : undefined;

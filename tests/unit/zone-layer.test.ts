@@ -167,6 +167,15 @@ describe("the warning zone on the map", () => {
     expect(zoneCollection([], null, "th").features).toEqual([]);
   });
 
+  it("a real alert in one tambon sets the zone's level before a drill in another", () => {
+    const drill = { ...live("evacuate", ["960101"]), drill: true };
+    const real = live("watch", ["960102"]);
+    const zone = { tambons: ["960101", "960102"] };
+    const both = { generatedAt: "", inService: true, alerts: [drill, real] };
+    expect(zoneLevel(zone, both)).toBe("watch");
+    expect(zoneLevel(zone, { ...both, alerts: [drill] })).toBe("evacuate");
+  });
+
   it("defaults a row with no hazard_type to flood rather than leaving it unset", () => {
     const zones = toMapZones([
       { id: "z9", name: {}, basin: "b", geom: { type: "Polygon", coordinates: [] } },

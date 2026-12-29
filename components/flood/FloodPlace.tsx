@@ -18,7 +18,7 @@ import {
   type PlaceView,
 } from "@/lib/flood-places";
 import { localName } from "@/lib/places";
-import { isStale, type PublicAlert } from "@/lib/public-status";
+import { isStale, mostSevereFirst, type PublicAlert } from "@/lib/public-status";
 import {
   buttonPrimary,
   buttonQuiet,
@@ -77,7 +77,7 @@ function AlertCard({ alert, now }: { alert: PublicAlert; now: number }) {
   const format = useFormatter();
   const at = (iso: string) => format.dateTime(new Date(iso), AT_BANGKOK);
   return (
-    <li className={card} data-alert-level={alert.level}>
+    <li className={card} data-alert-level={alert.level} data-alert-id={alert.id}>
       {/* A drill keeps its level badge, so the words have to say it is a drill - above them. */}
       {alert.drill ? <DrillMark /> : null}
       <div className="flex flex-wrap items-center gap-2">
@@ -327,7 +327,7 @@ export function FloodPlace({ view, name, province, siblings, districts }: Props)
               </p>
             ) : null}
             <ul className="flex flex-col gap-3">
-              {alerts.map((alert) => (
+              {[...alerts].sort(mostSevereFirst).map((alert) => (
                 <AlertCard key={alert.id} alert={alert} now={Date.parse(status.generatedAt)} />
               ))}
             </ul>

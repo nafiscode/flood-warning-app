@@ -37,7 +37,7 @@
  */
 
 import { alert, brand, darkBrand, type AlertLevel } from "@/lib/brand/tokens";
-import { alertForTambon, type PublicStatus } from "@/lib/public-status";
+import { alertForTambon, mostSevereAlert, type PublicStatus } from "@/lib/public-status";
 import { fallingForZone } from "@/lib/water-falling";
 
 export const ZONE_SOURCE = "jaga-warning-zones";
@@ -60,20 +60,8 @@ export type MapZone = {
 };
 
 /**
- * Only for ordering "most severe wins" inside a zone. It is deliberately a separate, local table
- * from `severity()` in lib/public-status.ts, which ranks an `AreaStatus`: this ranks a level.
- * `return` sits just above normal, as it does there.
- */
-const RANK: Record<AlertLevel, number> = {
-  normal: 0,
-  return: 1,
-  watch: 2,
-  warning: 3,
-  evacuate: 4,
-};
-
-/**
- * The most severe level in force anywhere in the zone, or null when none is.
+ * The most severe level in force anywhere in the zone, a real alert before any drill, or null when
+ * none is.
  *
  * `normal` counts as no level: an alert that says "normal" is an all-clear and must not thicken
  * the line as though something were happening.
@@ -84,13 +72,11 @@ export function zoneLevel(
   hazard = "flood",
 ): AlertLevel | null {
   if (!status) return null;
-  let best: AlertLevel | null = null;
-  for (const tambon of zone.tambons) {
-    const found = alertForTambon(status, tambon, hazard);
-    if (!found || found.level === "normal") continue;
-    if (!best || RANK[found.level] > RANK[best]) best = found.level;
-  }
-  return best;
+  const found = zone.tambons.flatMap((tambon) => {
+    const shown = alertForTambon(status, tambon, hazard);
+    return shown && shown.level !== "normal" ? [shown] : [];
+  });
+  return mostSevereAlert(found)?.level ?? null;
 }
 
 /** How many of the zone's tambons an alert above normal actually names, for the words beside it. */

@@ -49,10 +49,12 @@ describe("the alert a tambon shows", () => {
     expect(shown(alert("new", "watch"), stale)).toBe("old");
   });
 
-  it("an older drill never outranks a newer real alert, whatever its level", () => {
-    const drill = alert("drill", "evacuate", { drill: true });
-    expect(shown(alert("real", "watch"), drill)).toBe("real");
-    expect(shown(alert("real", "watch"), drill, alert("older", "warning"))).toBe("older");
+  it("is a real alert before any drill, whatever their levels and times", () => {
+    const drill = (id: string, level: string) => alert(id, level, { drill: true });
+    expect(shown(drill("drill", "watch"), alert("real", "evacuate"))).toBe("real");
+    expect(shown(drill("drill", "return"), alert("real", "warning"))).toBe("real");
+    expect(shown(drill("drill", "evacuate"), alert("real", "watch"))).toBe("real");
+    expect(shown(alert("real", "watch"), drill("drill", "evacuate"))).toBe("real");
   });
 
   it("among drills, the most severe", () => {
