@@ -72,8 +72,16 @@ const isReviewed = async (stationId = station.id) => {
   )[0]!.r;
 };
 const review = async (reviewed = true, stationId = station.id) => {
+  await asOwner(db);
+  const shown = (
+    await rows<{ c: string }>(
+      db,
+      "select tambon_code as c from public.gauge_tambons where station_id = $1 order by 1",
+      [stationId],
+    )
+  ).map((r) => r.c);
   await as(db, { uid: w.admin });
-  await db.query("select public.admin_review_gauge_area($1, $2)", [stationId, reviewed]);
+  await db.query("select public.admin_review_gauge_area($1, $2, $3)", [stationId, reviewed, shown]);
   await asOwner(db);
 };
 /** A list of two tambons, added and marked reviewed. */
@@ -148,7 +156,10 @@ describe("who may read and write the lists", () => {
         [station.id, list[0]],
       );
       expect(await rows(db, "select * from public.gauge_tambons")).toHaveLength(1);
-      await db.query("select public.admin_review_gauge_area($1, true)", [station.id]);
+      await db.query("select public.admin_review_gauge_area($1, true, $2)", [
+        station.id,
+        [list[0]],
+      ]);
       expect(await rows(db, "select * from public.gauge_area_reviews")).toHaveLength(1);
       expect((await db.query("update public.gauge_tambons set reason = 'path'")).rowCount).toBe(1);
       expect((await db.query("delete from public.gauge_tambons")).rowCount).toBe(1);
@@ -336,6 +347,21 @@ describe("the admin functions", () => {
     expect(
       await rows(db, "select 1 from public.audit_log where action like 'gauge_area_%'"),
     ).toHaveLength(0);
+  });
+
+  it("marks only the list the page showed, in any order", async () => {
+    await add(list);
+    const mark = "select public.admin_review_gauge_area($1, true, $2)";
+    await as(db, { uid: w.admin });
+    for (const shown of [null, [], [list[0]], [...list, zoneCodes[2]], [list[0], zoneCodes[2]]]) {
+      expect(await expectDenied(db, mark, [station.id, shown])).toBe("23514");
+    }
+    expect(await rows(db, "select 1 from public.gauge_area_reviews")).toHaveLength(0);
+    await db.query(mark, [station.id, [...list].reverse()]);
+    expect(await rows(db, "select 1 from public.gauge_area_reviews")).toHaveLength(1);
+    // Removing the mark only widens the area, so a stale page may do it.
+    await db.query("select public.admin_review_gauge_area($1, false)", [station.id]);
+    expect(await rows(db, "select 1 from public.gauge_area_reviews")).toHaveLength(0);
   });
 
   it("lists every gauge with a zone, with its proposed tambons and whether it is zone-wide", async () => {

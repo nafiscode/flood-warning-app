@@ -5,6 +5,7 @@ import { SignalsView } from "@/components/admin/Signals";
 import { isAdminHere } from "@/lib/admin-guard";
 import { toReferences } from "@/lib/coastal-gate";
 import { toDamLevelsList } from "@/lib/dam-levels";
+import { toGaugeAreas, toHeldClears } from "@/lib/gauge-areas";
 import { toSeasonNotices, toSeasonReferences, toSeasonStates } from "@/lib/season-state";
 import { toSignals, withGaugeLevels, withRecession, withWettest } from "@/lib/signals";
 import { createClient } from "@/lib/supabase/server";
@@ -13,6 +14,7 @@ import { hint } from "@/lib/ui";
 import {
   dismissAutoAlarm,
   clearGaugeSuspect,
+  reviewGaugeArea,
   reviewSeasonNotice,
   setAutoAlarm,
   setAutoAlarmDam,
@@ -63,6 +65,8 @@ export default async function SignalsPage({
     seasonRef,
     notices,
     falling,
+    areas,
+    heldLog,
   ] = await Promise.all([
     supabase.rpc("admin_signals"),
     supabase.rpc("admin_gauge_levels"),
@@ -83,8 +87,29 @@ export default async function SignalsPage({
     // alert card show, so the console and the reader never disagree. Missing until the
     // migration is applied, and then the mapper simply returns nothing.
     supabase.rpc("zone_water_falling"),
+    // Each gauge's warning area and its review mark (24 Dec 2026).
+    supabase.rpc("admin_gauge_areas"),
+    // Why automatic all-clears are waiting (29 Dec 2026). Admins read the audit log under RLS.
+    supabase
+      .from("audit_log")
+      .select("entity_id, ts, details")
+      .eq("action", "auto_all_clear_held")
+      .eq("entity", "alerts")
+      .order("ts", { ascending: false })
+      .limit(100),
   ]);
   if (error) return <p className={hint}>{t("noZones")}</p>;
+  const signals = toSignals(data);
+  const heldIds = [...new Set((heldLog.data ?? []).map((r) => String(r.entity_id)))];
+  const heldAlerts =
+    heldIds.length > 0
+      ? await supabase
+          .from("alerts")
+          .select("id, level")
+          .in("id", heldIds)
+          .is("cancelled_at", null)
+          .is("superseded_by", null)
+      : null;
   const saved = typeof query.saved === "string" ? query.saved : null;
   const autoNotice =
     query.autosaved === "1"
@@ -107,14 +132,24 @@ export default async function SignalsPage({
                       ? t("season.saved")
                       : query.error === "season"
                         ? t("season.error")
-                        : null;
+                        : query.areaSaved === "1"
+                          ? t("area.saved")
+                          : query.error === "area"
+                            ? t("area.error")
+                            : null;
   const notice =
     autoNotice ??
     (saved ? t("thresholds.saved") : query.error === "threshold" ? t("thresholds.error") : null);
+  const reservoirs = toDamLevelsList(dams.data);
+  // A dam is named to the reader; its code means nothing to most.
+  const held = toHeldClears(heldLog.data, heldAlerts?.data, signals.now).map((h) => {
+    const dam = h.kind === "dam" ? reservoirs.find((d) => d.code === h.code) : undefined;
+    return dam ? { ...h, code: dam.name[locale] ?? dam.name.th ?? h.code } : h;
+  });
   return (
     <SignalsView
       data={withRecession(
-        withWettest(withGaugeLevels(toSignals(data), levels.data), wettest.data),
+        withWettest(withGaugeLevels(signals, levels.data), wettest.data),
         recession.data,
       )}
       gates={toReferences(gates.data)}
@@ -122,6 +157,9 @@ export default async function SignalsPage({
       seasonReferences={toSeasonReferences(seasonRef.data)}
       seasonNotices={toSeasonNotices(notices.data)}
       falling={toZoneFalling(falling.data)}
+      areas={toGaugeAreas(areas.data)}
+      areaAction={reviewGaugeArea.bind(null, locale)}
+      held={held}
       seasonReviewAction={reviewSeasonNotice.bind(null, locale)}
       locale={locale}
       t={(key, values) => t(key as never, values as never)}
@@ -138,7 +176,7 @@ export default async function SignalsPage({
       levelsAction={setGaugeLevels.bind(null, locale)}
       reservoirs={
         <ReservoirLevels
-          dams={toDamLevelsList(dams.data)}
+          dams={reservoirs}
           t={(key, values) => t(key as never, values as never)}
           locale={locale}
           levelsAction={setDamLevels.bind(null, locale)}

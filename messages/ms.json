@@ -4700,6 +4700,32 @@
       "title": "Air turun",
       "line": "{gauge} turun {drop} m dari paras tertinggi pada {since} · bacaan terbaharu {level} m MSL pada {time}",
       "note": "Tanda di sebelah amaran yang orang ramai nampak. Ia tidak menukar paras dan bukan pembatalan amaran."
+    },
+    "area": {
+      "saved": "Semakan kawasan amaran telah disimpan.",
+      "error": "Tidak dapat disimpan. Senarai mungkin telah berubah: baca semula.",
+      "zoneWide": "Memberi amaran kepada seluruh zon (senarai belum disemak)",
+      "reviewed": "Memberi amaran kepada {count} mukim",
+      "reviewedAt": "Senarai disemak pada {time}",
+      "list": "Lihat senarai ({count})",
+      "proposed": "Senarai cadangan, belum digunakan ({count})",
+      "none": "Belum ada senarai mukim untuk stesen ini.",
+      "mark": "Tanda disemak: guna senarai ini",
+      "unmark": "Buang tanda (amaran seluruh zon)",
+      "reason": {
+        "path": "laluan air",
+        "manual": "ditambah oleh pentadbir"
+      }
+    },
+    "held": {
+      "title": "Pengumuman selamat automatik yang masih menunggu",
+      "rain": "hujan masih turun di zon ini",
+      "silent": "stesen {code} tidak cukup data untuk menunjukkan air sudah surut",
+      "high": "paras air di stesen {code} masih tinggi",
+      "dam": "empangan {code} masih tinggi, atau notis pelepasan airnya masih berkuat kuasa",
+      "alert": "amaran lain masih berkuat kuasa di kawasan yang sama",
+      "at": "(disemak {time})",
+      "note": "Amaran kekal seperti sedia ada. Jika perlu, lanjutkan, ganti atau batalkan secara manual."
     }
   },
   "lineQuota": {

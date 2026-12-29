@@ -85,7 +85,7 @@ const review = async (g: Gauge, codes: string[]) => {
     [g.id, codes],
   );
   await as(db, { uid: w.admin });
-  await db.query("select public.admin_review_gauge_area($1, true)", [g.id]);
+  await db.query("select public.admin_review_gauge_area($1, true, $2)", [g.id, codes]);
   await asOwner(db);
 };
 const readings = async (g: Gauge, values: [minsAgo: number, v: number][]) => {

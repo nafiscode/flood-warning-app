@@ -134,7 +134,11 @@ end $$;
 revoke all on function public.admin_gauge_areas() from public, anon;
 grant execute on function public.admin_gauge_areas() to authenticated;
 
-create function public.admin_review_gauge_area(p_station uuid, p_reviewed boolean) returns void
+-- p_tambons is the list the admin's page showed. A mark is refused when the list is no longer
+-- that one, so nobody vouches for a tambon they never read. Removing a mark needs no list: it
+-- only widens the area back to the whole zone.
+create function public.admin_review_gauge_area(p_station uuid, p_reviewed boolean,
+                                               p_tambons text[] default null) returns void
 language plpgsql security definer set search_path = '' as $$
 declare codes text[];
 begin
@@ -146,6 +150,10 @@ begin
   if p_reviewed then
     if codes is null then
       raise exception 'This gauge has no tambons to review' using errcode = 'check_violation';
+    end if;
+    if codes is distinct from array(select c from unnest(p_tambons) c order by c) then
+      raise exception 'The list has changed since the page was read'
+        using errcode = 'check_violation';
     end if;
     insert into public.gauge_area_reviews (station_id, reviewed_at, reviewed_by)
       values (p_station, now(), auth.uid())
@@ -161,5 +169,5 @@ begin
             'stations', p_station,
             jsonb_build_object('tambons', coalesce(to_jsonb(codes), '[]'::jsonb)));
 end $$;
-revoke all on function public.admin_review_gauge_area(uuid, boolean) from public, anon;
-grant execute on function public.admin_review_gauge_area(uuid, boolean) to authenticated;
+revoke all on function public.admin_review_gauge_area(uuid, boolean, text[]) from public, anon;
+grant execute on function public.admin_review_gauge_area(uuid, boolean, text[]) to authenticated;

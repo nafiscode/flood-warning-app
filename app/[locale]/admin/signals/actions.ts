@@ -60,6 +60,25 @@ export async function setAutoAlarm(locale: string, form: FormData) {
 }
 
 /**
+ * An admin marks a gauge's warning area as read, or takes the mark off (24 Dec 2026). The page
+ * sends back the codes it showed, and the database refuses the mark when the list has changed
+ * since. It checks the caller is an admin and logs the change.
+ */
+export async function reviewGaugeArea(locale: string, form: FormData) {
+  const back = localePath(locale, "/admin/signals");
+  const station = String(form.get("station") ?? "");
+  const reviewed = form.get("reviewed") === "on";
+  if (!/^[0-9a-f-]{36}$/i.test(station)) redirect(`${back}?error=area`);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_review_gauge_area", {
+    p_station: station,
+    p_reviewed: reviewed,
+    p_tambons: form.getAll("tambon").map(String),
+  });
+  redirect(error ? `${back}?error=area` : `${back}?areaSaved=1#area-${station}`);
+}
+
+/**
  * An admin says a gauge may be believed again (9 Nov 2026). While a gauge is marked, every
  * crossing on it is held for the grace time instead of publishing at once, so clearing the mark
  * is what puts it back on the fast path. The database checks the caller is an admin and logs it.

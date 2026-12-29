@@ -4700,6 +4700,32 @@
       "title": "The water is going down",
       "line": "{gauge} has fallen {drop} m from its peak at {since} · newest reading {level} m MSL at {time}",
       "note": "A marker readers see beside the alert. It changes no level and is not a cancellation."
+    },
+    "area": {
+      "saved": "The warning area review is saved.",
+      "error": "Could not save. The list may have changed: read it again.",
+      "zoneWide": "Warns the whole zone (list not reviewed)",
+      "reviewed": "Warns {count, plural, one {# subdistrict} other {# subdistricts}}",
+      "reviewedAt": "List reviewed {time}",
+      "list": "See the list ({count})",
+      "proposed": "Proposed list, not in use ({count})",
+      "none": "No subdistrict list for this gauge yet.",
+      "mark": "Mark reviewed: use this list",
+      "unmark": "Remove the mark (warn the whole zone)",
+      "reason": {
+        "path": "the water passes through",
+        "manual": "added by hand"
+      }
+    },
+    "held": {
+      "title": "Automatic all-clears that are waiting",
+      "rain": "rain is still falling on the zone",
+      "silent": "gauge {code} has not reported enough to show the water is down",
+      "high": "the water at gauge {code} is still high",
+      "dam": "dam {code} is still high, or its release notice still stands",
+      "alert": "another alert is still in force over the same places",
+      "at": "(checked {time})",
+      "note": "The alert stays as it is. If needed, extend, replace or cancel it by hand."
     }
   },
   "lineQuota": {
