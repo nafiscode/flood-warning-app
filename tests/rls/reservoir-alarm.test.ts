@@ -124,7 +124,7 @@ describe("the drafts the alarm raises", () => {
     // A step up carries on from the alert in force (the owner, 5 Dec 2026): since
     // 20261205143000_a8_alert_chain dropped auto_alarm_events_supersedes_is_return, a Warning
     // may name the alert it replaces, not only the all-clear. Which alert it may name is decided
-    // in auto_alarm_chain() and checked again when it publishes; alert-chain.test.ts covers that.
+    // in auto_alarm_chain_area() and checked again when it publishes; alert-chain.test.ts covers that.
     const alert = await rows<{ id: string }>(
       db,
       // issued_by has been NOT NULL since 20260929120500_alerts_monitoring_admin - every alert

@@ -1,0 +1,552 @@
+/**
+ * The automated alarm warns a gauge's area and judges by it, not by its zone
+ * (docs/superpowers/specs/2026-12-20-per-gauge-warning-areas-design.md, amended 24 Dec 2026).
+ *
+ * What these tests guard:
+ *  - an alert reaches the gauge's reviewed list; an unreviewed gauge still reaches its whole zone;
+ *  - one gauge's alert, draft or quiet time never silences another gauge for places it did not
+ *    warn, and an alert stops a new one only when every tambon of the area is covered;
+ *  - a new alert replaces what lies wholly inside it: lower ones, and at the same level only the
+ *    alarm's own, never a person's;
+ *  - a false alarm an admin cancels takes no other gauge's warning down with it.
+ */
+import type { Client } from "pg";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { as, asOwner, connect, expectDenied, rows } from "./db";
+import { buildWorld, type World } from "./fixtures";
+
+type Gauge = { id: string; zone_id: string; code: string; watch: number; warning: number };
+
+let db: Client;
+let w: World;
+/** Two gauges of one zone. `down` is the zone's key gauge, graded on the zone's own lines. */
+let down: Gauge;
+let up: Gauge;
+let zoneCodes: string[];
+/** Hand-made lists: `upList` lies inside `downList`; `sideList` only partly overlaps it. */
+let downList: string[];
+let upList: string[];
+let sideList: string[];
+
+beforeAll(async () => {
+  db = await connect();
+});
+afterAll(async () => {
+  await db?.end();
+});
+beforeEach(async () => {
+  await db.query("begin");
+  w = await buildWorld(db);
+  await asOwner(db);
+  await db.query("delete from public.auto_alarm_events");
+  await db.query("delete from public.gauge_tambons");
+  await db.query("delete from public.gauge_area_reviews");
+  await db.query("update public.auto_alarm_gauges set enabled = false, suspect_since = null");
+  await db.query("update public.auto_alarm_dams set enabled = false");
+  await db.query("update public.alerts set cancelled_at = now() where cancelled_at is null");
+  const pick = async (thaiwaterId: number) =>
+    (
+      await rows<Gauge>(
+        db,
+        `select s.id, s.zone_id, s.code,
+                case when s.thaiwater_id = 2583 then (t.levels ->> 'watch')::float
+                     else l.watch_m end as watch,
+                case when s.thaiwater_id = 2583 then (t.levels ->> 'warning')::float
+                     else l.warning_m end as warning
+           from public.stations s
+           join public.gauge_levels l on l.station_id = s.id
+           join public.warning_zones z on z.id = s.zone_id
+           join public.thresholds t on t.zone_id = z.id and t.signal = 'key_level_m'
+          where s.thaiwater_id = $1 and z.basin = 'pattani_river'`,
+        [thaiwaterId],
+      )
+    )[0]!;
+  down = await pick(2583);
+  up = await pick(2587);
+  zoneCodes = (
+    await rows<{ c: string }>(
+      db,
+      "select tambon_code as c from public.warning_zone_tambons where zone_id = $1 order by 1",
+      [down.zone_id],
+    )
+  ).map((r) => r.c);
+  expect(zoneCodes.length).toBeGreaterThan(8);
+  downList = zoneCodes.slice(0, 6);
+  upList = zoneCodes.slice(1, 3);
+  sideList = zoneCodes.slice(4, 8);
+  await as(db, { uid: w.admin });
+  for (const g of [down, up])
+    await db.query("select public.admin_set_auto_alarm($1, true)", [g.id]);
+  await asOwner(db);
+  await db.query(
+    `delete from public.observations o using public.stations s
+      where s.id = o.station_id and s.zone_id = $1`,
+    [down.zone_id],
+  );
+  await db.query("delete from public.forecasts where zone_id = $1", [down.zone_id]);
+  await mode("real");
+});
+afterEach(async () => {
+  await db.query("rollback");
+});
+
+const mode = (m: "real" | "drill") =>
+  db.query(
+    `update public.system_settings
+        set value = value || jsonb_build_object('mode', $1::text, 'confirm_readings', 2,
+                                                'max_age_h', 3, 'quiet_hours', 12,
+                                                'chain_human', true)
+      where key = 'auto_alarm'`,
+    [m],
+  );
+/** A gauge's list, marked reviewed by an admin. */
+const review = async (g: Gauge, codes: string[]) => {
+  await db.query("delete from public.gauge_tambons where station_id = $1", [g.id]);
+  await db.query(
+    `insert into public.gauge_tambons (station_id, tambon_code, reason)
+     select $1, c, 'path' from unnest($2::text[]) c`,
+    [g.id, codes],
+  );
+  await as(db, { uid: w.admin });
+  await db.query("select public.admin_review_gauge_area($1, true)", [g.id]);
+  await asOwner(db);
+};
+const readings = async (g: Gauge, values: [minsAgo: number, v: number][]) => {
+  await db.query("delete from public.observations where station_id = $1", [g.id]);
+  for (const [mins, v] of values)
+    await db.query(
+      `insert into public.observations (station_id, ts, variable, value)
+       values ($1, now() - make_interval(mins => $2::integer), 'water_level_msl', $3)`,
+      [g.id, mins, v],
+    );
+};
+/** A steady river at this level: never a jump the sanity guard would hold. */
+const at = (g: Gauge, v: number) =>
+  readings(g, [
+    [150, v],
+    [90, v],
+    [45, v],
+    [12, v],
+  ]);
+/** The same level, but reached by a jump no river makes, so the draft is held. */
+const jumpTo = (g: Gauge, v: number) =>
+  readings(g, [
+    [150, v - 5],
+    [60, v],
+    [12, v + 0.01],
+  ]);
+const check = () => db.query("select public.auto_alarm_check()");
+/** Everything so far happened this much earlier (every statement of a test shares one now()). */
+const ageBy = async (hours: number) => {
+  await db.query(
+    `update public.alerts set issued_at = issued_at - make_interval(hours => $1::integer)
+      where cancelled_at is null`,
+    [hours],
+  );
+  await db.query(
+    `update public.auto_alarm_events
+        set created_at = created_at - make_interval(hours => $1::integer),
+            deadline = deadline - make_interval(hours => $1::integer)`,
+    [hours],
+  );
+};
+type Live = { id: string; level: string; gauge: string | null; is_drill: boolean; codes: string[] };
+const inForce = () =>
+  rows<Live>(
+    db,
+    `select a.id, a.level::text as level, a.signals_snapshot ->> 'gauge' as gauge, a.is_drill,
+            array(select t.tambon from public.alert_tambons t
+                   where t.alert_id = a.id order by 1) as codes
+       from public.alerts a
+      where a.cancelled_at is null and a.superseded_by is null order by a.issued_at, a.id`,
+  );
+const supersededBy = async (id: string) =>
+  (
+    await rows<{ by: string | null }>(
+      db,
+      "select superseded_by as by from public.alerts where id = $1",
+      [id],
+    )
+  )[0]!.by;
+const cancel = async (id: string) => {
+  await as(db, { uid: w.admin });
+  await db.query("select public.admin_cancel_alert($1)", [id]);
+  await asOwner(db);
+};
+const eventsOf = (g: Gauge) =>
+  rows<{ id: string; status: string; level: string }>(
+    db,
+    `select id, status, level::text as level from public.auto_alarm_events
+      where station_id = $1 order by created_at, id`,
+    [g.id],
+  );
+const endGrace = (g: Gauge) =>
+  db.query(
+    `update public.auto_alarm_events set deadline = now() - interval '1 minute'
+      where station_id = $1 and status = 'pending'`,
+    [g.id],
+  );
+/** An alert a person published over the given tambons. */
+const byHand = async (level: string, codes: string[], drill = false) => {
+  const id = (
+    await rows<{ id: string }>(
+      db,
+      `insert into public.alerts (hazard_type, level, reason, messages, issued_by, next_update_at,
+                                  is_drill, template_id)
+       select f.hazard_type, f.level, f.reason, f.messages, $3, now() + interval '6 hours', $4, x.id
+         from public.alert_templates x, public.alert_fill(x.id, $2, 'by hand') f
+        where x.code = 'flood_' || $1::text and x.active returning id`,
+      [level, codes, w.superAdmin, drill],
+    )
+  )[0]!.id;
+  await db.query(
+    "insert into public.alert_tambons (alert_id, tambon) select $1, c from unnest($2::text[]) c",
+    [id, codes],
+  );
+  return id;
+};
+
+describe("which tambons an alert reaches", () => {
+  it("an alert reaches the gauge's list, not the zone", async () => {
+    await review(up, upList);
+    await at(up, up.watch + 0.04);
+    await check();
+    const f = await inForce();
+    expect(f).toHaveLength(1);
+    expect(f[0]).toMatchObject({ level: "watch", gauge: up.code, codes: upList });
+  });
+
+  it("an unreviewed gauge reaches the whole zone", async () => {
+    await db.query(
+      "insert into public.gauge_tambons (station_id, tambon_code, reason) values ($1, $2, 'path')",
+      [up.id, upList[0]],
+    );
+    await at(up, up.watch + 0.04);
+    await check();
+    const f = await inForce();
+    expect(f).toHaveLength(1);
+    expect(f[0]!.codes).toEqual(zoneCodes);
+  });
+});
+
+describe("two gauges over the same ground", () => {
+  it("upstream first, then downstream: both publish and the downstream one supersedes the upstream one", async () => {
+    await review(up, upList);
+    await review(down, downList);
+    await at(up, up.watch + 0.04);
+    await check();
+    const first = (await inForce())[0]!;
+    expect(first.gauge).toBe(up.code);
+    await ageBy(1);
+    await at(down, down.watch + 0.04);
+    await check();
+    const f = await inForce();
+    expect(f).toHaveLength(1);
+    expect(f[0]).toMatchObject({ level: "watch", gauge: down.code, codes: downList });
+    expect(await supersededBy(first.id)).toBe(f[0]!.id);
+  });
+
+  it("downstream first: the upstream gauge inside it publishes nothing", async () => {
+    await review(up, upList);
+    await review(down, downList);
+    await at(down, down.watch + 0.04);
+    await check();
+    await ageBy(1);
+    await at(up, up.watch + 0.04);
+    await check();
+    const f = await inForce();
+    expect(f).toHaveLength(1);
+    expect(f[0]!.gauge).toBe(down.code);
+    expect(await eventsOf(up)).toHaveLength(0);
+  });
+
+  it("both rising in one check: the larger area goes first and one alert is sent", async () => {
+    // Whichever of the two has the larger list, so the order cannot come from the gauges' codes.
+    for (const [large, small] of [
+      [down, up],
+      [up, down],
+    ] as const) {
+      await db.query("savepoint one_way");
+      await review(small, upList);
+      await review(large, downList);
+      await at(large, large.watch + 0.04);
+      await at(small, small.watch + 0.04);
+      await check();
+      const f = await inForce();
+      expect(f).toHaveLength(1);
+      expect(f[0]!.gauge).toBe(large.code);
+      expect(await eventsOf(small)).toHaveLength(0);
+      await db.query("rollback to savepoint one_way");
+    }
+  });
+
+  it("an upstream Warning still goes out inside a downstream Watch, and both stand", async () => {
+    await review(up, upList);
+    await review(down, downList);
+    await at(down, down.watch + 0.04);
+    await check();
+    await ageBy(1);
+    await at(up, up.warning + 0.04);
+    await check();
+    const f = await inForce();
+    expect(f.map((x) => [x.gauge, x.level])).toEqual([
+      [down.code, "watch"],
+      [up.code, "warning"],
+    ]);
+  });
+
+  it("partly overlapping lists: both stay in force", async () => {
+    await review(up, sideList);
+    await review(down, downList);
+    await at(down, down.watch + 0.04);
+    await check();
+    await ageBy(1);
+    await at(up, up.watch + 0.04);
+    await check();
+    const f = await inForce();
+    expect(f.map((x) => x.codes)).toEqual([downList, sideList]);
+  });
+});
+
+describe("a person's alert", () => {
+  it("at the same level over only part of the area does not stop the alarm, and is not superseded", async () => {
+    await review(down, downList);
+    const hand = await byHand("watch", upList);
+    await at(down, down.watch + 0.04);
+    await check();
+    const f = await inForce();
+    expect(f).toHaveLength(2);
+    expect(f.find((x) => x.id !== hand)).toMatchObject({ gauge: down.code, codes: downList });
+    expect(await supersededBy(hand)).toBeNull();
+  });
+
+  it("two alerts that cover the area between them stop the alarm", async () => {
+    await review(down, downList);
+    await byHand("watch", downList.slice(0, 3));
+    await byHand("warning", downList.slice(3));
+    await at(down, down.watch + 0.04);
+    await check();
+    expect(await inForce()).toHaveLength(2);
+    expect(await eventsOf(down)).toHaveLength(0);
+  });
+});
+
+describe("quiet time belongs to the gauge", () => {
+  it("after an admin cancels one gauge's alert, an overlapping gauge above its line publishes within 12 hours", async () => {
+    await review(up, upList);
+    await review(down, downList);
+    await at(down, down.watch + 0.04);
+    await check();
+    await at(up, up.watch + 0.04);
+    await check();
+    const wrong = await inForce();
+    expect(wrong).toHaveLength(1);
+    await ageBy(1);
+    await cancel(wrong[0]!.id);
+    await check();
+    const f = await inForce();
+    expect(f).toHaveLength(1);
+    expect(f[0]).toMatchObject({ gauge: up.code, codes: upList });
+  });
+
+  it("nor is the overlapping gauge silenced when its own alert had been folded into the false one", async () => {
+    await review(up, upList);
+    await review(down, downList);
+    await at(up, up.watch + 0.04);
+    await check();
+    await ageBy(1);
+    await at(down, down.watch + 0.04);
+    await check();
+    const wrong = await inForce();
+    expect(wrong).toHaveLength(1);
+    expect(wrong[0]!.gauge).toBe(down.code);
+    await ageBy(1);
+    await cancel(wrong[0]!.id);
+    await check();
+    const f = await inForce();
+    expect(f).toHaveLength(1);
+    expect(f[0]).toMatchObject({ gauge: up.code, codes: upList });
+  });
+
+  it("the same gauge stays quiet for 12 hours", async () => {
+    await review(up, upList);
+    await at(up, up.watch + 0.04);
+    await check();
+    await cancel((await inForce())[0]!.id);
+    await ageBy(11);
+    await check();
+    expect(await inForce()).toHaveLength(0);
+    await ageBy(2);
+    await check();
+    expect(await inForce()).toHaveLength(1);
+  });
+
+  it("the same gauge stays quiet after its own Warning, which replaced its Watch, is cancelled", async () => {
+    await review(up, upList);
+    await at(up, up.watch + 0.04);
+    await check();
+    await ageBy(1);
+    await at(up, up.warning + 0.04);
+    await check();
+    await cancel((await inForce())[0]!.id);
+    await check();
+    expect(await inForce()).toHaveLength(0);
+    await at(up, up.watch + 0.04);
+    await check();
+    expect(await inForce()).toHaveLength(0);
+  });
+
+  it("the same gauge stays quiet after its own all-clear has closed", async () => {
+    await review(up, upList);
+    await at(up, up.watch + 0.04);
+    await check();
+    await ageBy(7);
+    await at(up, up.watch - 0.5);
+    await check();
+    const back = await inForce();
+    expect(back).toHaveLength(1);
+    expect(back[0]).toMatchObject({ level: "return", codes: upList });
+    // What alert_auto_close() does to an all-clear an hour later.
+    await db.query("update public.alerts set cancelled_at = now() where id = $1", [back[0]!.id]);
+    await at(up, up.watch + 0.04);
+    await check();
+    expect(await inForce()).toHaveLength(0);
+  });
+});
+
+describe("held drafts", () => {
+  it("one gauge's held draft survives another gauge's draft", async () => {
+    await review(up, upList);
+    await review(down, downList);
+    await jumpTo(up, up.watch + 0.04);
+    await check();
+    expect(await eventsOf(up)).toMatchObject([{ status: "pending" }]);
+    await jumpTo(down, down.watch + 0.04);
+    await check();
+    expect(await eventsOf(up)).toMatchObject([{ status: "pending" }]);
+    expect(await eventsOf(down)).toMatchObject([{ status: "pending" }]);
+  });
+
+  it("a held draft is marked sent only when people's alerts cover its whole area", async () => {
+    await review(up, upList);
+    await jumpTo(up, up.watch + 0.04);
+    await check();
+    await byHand("watch", upList.slice(0, 1));
+    await db.query("savepoint held");
+    await endGrace(up);
+    await check();
+    expect(await eventsOf(up)).toMatchObject([{ status: "auto_published" }]);
+    expect(await inForce()).toHaveLength(2);
+
+    await db.query("rollback to savepoint held");
+    await byHand("warning", upList.slice(1));
+    await endGrace(up);
+    await check();
+    expect(await eventsOf(up)).toMatchObject([{ status: "sent" }]);
+    expect(await inForce()).toHaveLength(2);
+  });
+
+  it("a held draft publishes to the gauge's list", async () => {
+    await review(up, upList);
+    await jumpTo(up, up.watch + 0.04);
+    await check();
+    await endGrace(up);
+    await check();
+    expect((await inForce()).map((x) => x.codes)).toEqual([upList]);
+  });
+
+  it("another gauge's held draft does not hold back this gauge's all-clear", async () => {
+    await review(up, upList);
+    await review(down, zoneCodes.slice(5, 8));
+    await at(up, up.watch + 0.04);
+    await check();
+    await ageBy(7);
+    await at(up, up.watch - 0.5);
+    await jumpTo(down, down.watch + 0.04);
+    await check();
+    expect(await eventsOf(down)).toMatchObject([{ status: "pending" }]);
+    expect((await inForce()).map((x) => x.level)).toEqual(["return"]);
+  });
+});
+
+describe("drills", () => {
+  it("a drill in force over the whole area stops the drill-mode alarm, over part of it does not", async () => {
+    await mode("drill");
+    await review(up, upList);
+    await at(up, up.watch + 0.04);
+    await db.query("savepoint part");
+    await byHand("watch", upList, true);
+    await check();
+    expect(await inForce()).toHaveLength(1);
+
+    await db.query("rollback to savepoint part");
+    await byHand("watch", upList.slice(0, 1), true);
+    await check();
+    const f = await inForce();
+    expect(f).toHaveLength(2);
+    expect(f.every((x) => x.is_drill)).toBe(true);
+  });
+});
+
+describe("the rules themselves", () => {
+  const covered = async (codes: string[] | null, level = "watch", drill = false) =>
+    (
+      await rows<{ c: boolean }>(
+        db,
+        "select public.auto_alarm_covered($1::text[], $2, now() - interval '48 hours', $3) as c",
+        [codes, level, drill],
+      )
+    )[0]!.c;
+
+  it("auto_alarm_covered is false for an empty area", async () => {
+    await byHand("evacuate", zoneCodes);
+    expect(await covered([])).toBe(false);
+    expect(await covered(null)).toBe(false);
+  });
+
+  it("auto_alarm_covered counts only alerts in force, recent, high enough and of the right kind", async () => {
+    const real = await byHand("warning", upList);
+    expect(await covered(upList, "watch")).toBe(true);
+    expect(await covered(upList, "warning")).toBe(true);
+    expect(await covered(upList, "evacuate")).toBe(false);
+    expect(await covered(downList, "watch")).toBe(false);
+    await db.query(
+      "update public.alerts set issued_at = now() - interval '49 hours' where id = $1",
+      [real],
+    );
+    expect(await covered(upList)).toBe(false);
+    await db.query(
+      "update public.alerts set issued_at = now(), cancelled_at = now() where id = $1",
+      [real],
+    );
+    expect(await covered(upList)).toBe(false);
+    const drill = await byHand("warning", upList, true);
+    expect(await covered(upList, "warning", false)).toBe(false);
+    expect(await covered(upList, "warning", true)).toBe(true);
+    await db.query("update public.alerts set superseded_by = $2 where id = $1", [drill, real]);
+    expect(await covered(upList, "warning", true)).toBe(false);
+  });
+
+  it("no role may ask them, and the zone-wide chain is gone", async () => {
+    for (const who of ["anon", { uid: w.requester }, { uid: w.admin }] as const) {
+      await as(db, who);
+      await expectDenied(
+        db,
+        "select public.auto_alarm_covered($1::text[], 'watch', now(), false)",
+        [upList],
+      );
+      await expectDenied(
+        db,
+        "select * from public.auto_alarm_chain_area($1::text[], 'warning', false, true)",
+        [upList],
+      );
+      await expectDenied(db, "select public.auto_alarm_folded_into_cancelled($1)", [up.id]);
+      await asOwner(db);
+    }
+    const old = await rows(
+      db,
+      "select 1 from pg_proc where proname in ('auto_alarm_chain', 'auto_alarm_chain_head')",
+    );
+    expect(old).toHaveLength(0);
+  });
+});

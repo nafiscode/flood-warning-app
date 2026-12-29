@@ -328,12 +328,11 @@ describe("a step up carries on from the alert in force", () => {
   it("is the database's own: no role may ask it", async () => {
     for (const who of ["anon", { uid: w.requester }, { uid: w.admin }] as const) {
       await as(db, who);
-      await expectDenied(db, "select * from public.auto_alarm_chain($1, null, 'warning', false)", [
-        zone,
-      ]);
-      await expectDenied(db, "select public.auto_alarm_chain_head($1, null, 'warning', false)", [
-        zone,
-      ]);
+      await expectDenied(
+        db,
+        "select * from public.auto_alarm_chain_area($1::text[], 'warning', false, true)",
+        [zoneCodes],
+      );
       await asOwner(db);
     }
   });
