@@ -320,14 +320,47 @@ describe("another gauge over the same ground", () => {
     expect((await inForce()).map((x) => x.level)).toEqual(["return"]);
   });
 
-  it("holds nothing when it has no Watch line", async () => {
+  it("with no Watch line is judged on the lowest line it has; with none it holds nothing", async () => {
     await upCouldClear();
     await arm(down, false);
     await review(third, downList);
     await arm(third, true);
-    await db.query("delete from public.observations where station_id = $1", [third.id]);
-    await db.query("update public.gauge_levels set watch_m = null where station_id = $1", [
+    await db.query("update public.stations set warning_m = null where id = $1", [third.id]);
+    await db.query(
+      "update public.gauge_levels set watch_m = null, evacuate_m = null where station_id = $1",
+      [third.id],
+    );
+    await at(third, third.warning - 0.2);
+    await check();
+    expect(await levels()).toEqual(["watch"]);
+    expect(await holds()).toEqual([`high:${third.code}`]);
+    await db.query("update public.gauge_levels set warning_m = null where station_id = $1", [
       third.id,
+    ]);
+    await check();
+    expect(await levels()).toEqual(["return"]);
+  });
+
+  it("is not down on one low reading after several above Watch", async () => {
+    await upCouldClear();
+    const w0 = down.watch;
+    await readings(down, [
+      [150, w0 - 0.1],
+      [90, w0 - 0.1],
+      [45, w0 - 0.1],
+      [12, w0 - 1],
+    ]);
+    await check();
+    expect(await levels()).toEqual(["watch"]);
+    expect(await holds()).toEqual([`high:${down.code}`]);
+    // Nor on a single reading with nothing before it: that is too little to go on.
+    await readings(down, [[12, w0 - 1]]);
+    await check();
+    expect(await levels()).toEqual(["watch"]);
+    expect(await holds()).toEqual([`high:${down.code}`, `silent:${down.code}`]);
+    await readings(down, [
+      [30, w0 - 1],
+      [12, w0 - 1],
     ]);
     await check();
     expect(await levels()).toEqual(["return"]);
@@ -343,6 +376,15 @@ describe("another gauge over the same ground", () => {
     );
     expect(await line(down)).toBeCloseTo(down.watch, 6);
     expect(await line(up)).toBeCloseTo(up.watch, 6);
+    // No Watch: the lowest of the lines it could still be graded on.
+    await db.query(
+      "update public.gauge_levels set watch_m = null, warning_m = 20, evacuate_m = 21 where station_id = $1",
+      [up.id],
+    );
+    await db.query("update public.stations set warning_m = 19 where id = $1", [up.id]);
+    expect(await line(up)).toBe(19);
+    await db.query("update public.stations set warning_m = null where id = $1", [up.id]);
+    expect(await line(up)).toBe(20);
   });
 });
 
@@ -398,9 +440,11 @@ describe("the alert's own gauge", () => {
     expect(await levels()).toEqual(["warning"]);
   });
 
-  it("with no Watch line, clears on its Warning as before", async () => {
+  it("with no Watch line, clears on its lowest line, here its Warning", async () => {
     await spread();
     await db.query("update public.gauge_levels set watch_m = null where station_id = $1", [up.id]);
+    // The station's own bank line would be lower than the Warning this test sets.
+    await db.query("update public.stations set warning_m = null where id = $1", [up.id]);
     await straightTo(up, "warning", up.warning + 0.04);
     await at(up, up.warning - 0.4);
     await check();
@@ -427,6 +471,60 @@ describe("what the alert replaced", () => {
     await low(up);
     await check();
     expect(await inForce()).toMatchObject([{ level: "return", codes: downList }]);
+  });
+
+  it("holds while the gauge of a replaced alert is silent, armed or not, or has one low reading", async () => {
+    await review(up, upList);
+    await review(down, downList);
+    await at(up, up.watch + 0.04);
+    await check();
+    await ageBy(1);
+    await at(down, down.watch + 0.04);
+    await check();
+    await ageBy(7);
+    await low(down);
+    await arm(up, false);
+    await db.query("delete from public.observations where station_id = $1", [up.id]);
+    await check();
+    expect(await levels()).toEqual(["watch"]);
+    await readings(up, [
+      [90, up.watch],
+      [45, up.watch],
+      [12, up.watch - 1],
+    ]);
+    await check();
+    expect(await levels()).toEqual(["watch"]);
+    expect(await holds()).toEqual([`silent:${up.code}`, `high:${up.code}`]);
+  });
+
+  it("holds after a dam release notice until its expected end, or a person if it has none", async () => {
+    const release = await byHand("watch", upList);
+    const until = (end: string | null) =>
+      db.query(
+        `update public.alerts set signals_snapshot = jsonb_build_object(
+           'kind', 'dam_release', 'dam_code', 'bang_lang', 'expected_end_at', $2::text)
+          where id = $1`,
+        [release, end],
+      );
+    const hours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
+    await until(hours(5));
+    // Replaced first by something else, so it is found down the chain.
+    const between = await byHand("watch", upList);
+    await db.query("update public.alerts set superseded_by = $2 where id = $1", [release, between]);
+    await upCouldClearOver(between);
+    await check();
+    expect(await levels()).toEqual(["watch"]);
+    expect(await holds()).toEqual(["dam:bang_lang"]);
+    await until(null);
+    await check();
+    expect(await levels()).toEqual(["watch"]);
+    // A time that cannot be read is no end at all, and must not stop the alarm's check.
+    await until("tomorrow-ish");
+    await check();
+    expect(await levels()).toEqual(["watch"]);
+    await until(hours(-1));
+    await check();
+    expect(await levels()).toEqual(["return"]);
   });
 
   it("holds after Watch then Warning while the gauge itself is still near its Watch line", async () => {
@@ -512,6 +610,98 @@ const upCouldClearOver = async (older: string) => {
   await db.query("update public.alerts set superseded_by = $2 where id = $1", [older, alert]);
   return alert;
 };
+
+describe("a reservoir above the same ground", () => {
+  /** The reservoir's own area is these tambons, and its alarm is on or off. */
+  const damOver = async (codes: string[], on = true) => {
+    await db.query("delete from public.dam_tambons where dam_code = $1", [DAM]);
+    await db.query(
+      `insert into public.dam_tambons (dam_code, source, tambon_code, via)
+       select d.code, d.geometry_source, c, (enum_range(null::public.dam_reach_kind))[1]
+         from public.dams d, unnest($2::text[]) c where d.code = $1`,
+      [DAM, codes],
+    );
+    await db.query("update public.auto_alarm_dams set enabled = $2 where dam_code = $1", [DAM, on]);
+  };
+  const damDraft = (due: string) =>
+    db.query(
+      `insert into public.auto_alarm_events (dam_code, level, value, threshold, observed_at,
+                                             deadline, held_reason)
+         values ($1, 'warning', 5.9, 5.7, now(), now() + $2::interval, 'test')`,
+      [DAM, due],
+    );
+  const damReadings = async (before: number, newest: number) => {
+    await damFull(before);
+    await db.query(
+      `update public.dam_readings r set storage_mcm = d.storage_max_mcm * $2
+         from public.dams d where d.code = r.dam_code and r.dam_code = $1
+          and r.observed_at > now() - interval '3 hours'`,
+      [DAM, newest],
+    );
+  };
+
+  it("holds while it is at its alarm share, even steady, and lets go below", async () => {
+    await upCouldClear();
+    await damOver([upList[0]!]);
+    await damFull(0.96);
+    await check();
+    expect(await levels()).toEqual(["watch"]);
+    expect(await holds()).toEqual([`dam:${DAM}`]);
+    // One reading below is not enough.
+    await damReadings(0.96, 0.9);
+    await check();
+    expect(await levels()).toEqual(["watch"]);
+    await damFull(0.94);
+    await check();
+    expect(await levels()).toEqual(["return"]);
+  });
+
+  it("holds nothing when it is not ticked, or its area does not touch the alert's", async () => {
+    await upCouldClear();
+    await damFull(0.96);
+    await damOver([zoneCodes[9]!]);
+    await db.query("savepoint s");
+    await check();
+    expect(await levels()).toEqual(["return"]);
+    await db.query("rollback to savepoint s");
+    await damOver([upList[0]!], false);
+    await check();
+    expect(await levels()).toEqual(["return"]);
+  });
+
+  it("holds while its own alarm is drafted and waiting, whatever it reads now", async () => {
+    await upCouldClear();
+    await damOver([upList[0]!]);
+    await damFull(0.8);
+    await damDraft("20 minutes");
+    await check();
+    expect(await levels()).toEqual(["watch"]);
+    expect(await holds()).toEqual([`dam:${DAM}`]);
+  });
+
+  it("its alarm and a gauge's all-clear due in one check: the all-clear does not go", async () => {
+    await upCouldClear();
+    await drafted(up);
+    await endGrace(up);
+    await damOver([upList[0]!]);
+    await damReadings(0.955, 0.97);
+    await damDraft("-1 minute");
+    await check();
+    expect((await levels()).sort()).toEqual(["warning", "watch"]);
+    expect((await eventsOf(up))[1]).toMatchObject({ level: "return", status: "lapsed" });
+    expect(
+      await rows(db, "select 1 from public.alerts where level = 'return' and not is_drill"),
+    ).toHaveLength(0);
+  });
+
+  it("filling up in the very check the all-clear would be drafted, it is warned of and holds", async () => {
+    await upCouldClear();
+    await damOver([upList[0]!]);
+    await damReadings(0.955, 0.97);
+    await check();
+    expect((await levels()).sort()).toEqual(["warning", "watch"]);
+  });
+});
 
 describe("another alert over the same ground", () => {
   it("a person's Watch on one of its tambons holds it until that is cancelled", async () => {

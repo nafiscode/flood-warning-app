@@ -6,11 +6,12 @@
  * An alert now warns a gauge's own area (20261221090100), so several can lie over the same
  * tambons. Its own river going down is no longer enough to tell those people it is safe to
  * return. A gauge's all-clear now also waits while
- *   - another ARMED gauge whose area touches the alert's is silent, or within the all-clear margin
- *     of its Watch line;
- *   - its own gauge is within that margin of its Watch line, whatever level it was raised at;
- *   - the gauge of an alert this one replaced is that high;
- *   - a reservoir whose alert this one replaced has not gone down;
+ *   - its own gauge, another ARMED gauge whose area touches the alert's, or the gauge of an alert
+ *     this one replaced is not clearly down: the alarm's own two-reading all-clear test, on the
+ *     gauge's Watch line. A silent gauge is not down;
+ *   - a reservoir whose alert this one replaced has not gone down, a ticked reservoir above the
+ *     same tambons is at its alarm share, or its alarm is drafted and waiting;
+ *   - a dam release notice this one replaced has not reached its expected end;
  *   - another alert will stay in force on any of its tambons.
  *
  * Why this cannot become two alerts waiting for each other for ever: an automatic gauge alert that
@@ -46,25 +47,32 @@ begin
 end $$;
 
 -------------------------------------------------------------------------------
--- 1. The Watch line the alarm grades a gauge on: the same choice auto_alarm_reading() makes.
+-- 1. The Watch line the alarm grades a gauge on: the same choice auto_alarm_reading() makes. With
+--    no Watch, the lowest of the lines it could still be graded on.
 -------------------------------------------------------------------------------
 create function public.gauge_watch_line(p_station uuid) returns double precision
 language sql stable security definer set search_path = '' as $$
   select coalesce(
-           case when s.thaiwater_id = (
-                  select (f.value -> 'zones' -> z.basin -> 'gauges' ->> 'key')::bigint
-                    from public.system_settings f where f.key = 'signal_feed')
-                then (select (t.levels ->> 'watch')::double precision from public.thresholds t
-                       where t.zone_id = s.zone_id and t.signal = 'key_level_m') end,
-           (select g.watch_m from public.gauge_levels g where g.station_id = s.id))
+           (k.levels ->> 'watch')::double precision,
+           g.watch_m,
+           least((k.levels ->> 'warning')::double precision,
+                 (k.levels ->> 'evacuate')::double precision,
+                 g.warning_m, g.evacuate_m, s.warning_m))
     from public.stations s
+    left join public.gauge_levels g on g.station_id = s.id
     left join public.warning_zones z on z.id = s.zone_id
+    -- The zone's own lines, for its key gauge only.
+    left join public.thresholds k
+           on k.zone_id = s.zone_id and k.signal = 'key_level_m'
+          and s.thaiwater_id = (select (f.value -> 'zones' -> z.basin -> 'gauges' ->> 'key')::bigint
+                                  from public.system_settings f where f.key = 'signal_feed')
    where s.id = p_station;
 $$;
 revoke all on function public.gauge_watch_line(uuid) from public, anon, authenticated;
 comment on function public.gauge_watch_line(uuid) is
   'The Watch level auto_alarm_reading() grades this gauge on: the zone''s own for its key gauge, '
-  'else gauge_levels. Null when the gauge has none.';
+  'else gauge_levels. Without a Watch, the lowest of its Warning, Evacuate and bank lines. Null '
+  'when it has no line at all.';
 
 -------------------------------------------------------------------------------
 -- 2. Does a river or a dam over the same ground hold this alert's all-clear?
@@ -73,8 +81,10 @@ create function public.auto_alarm_gauges_hold(p_event uuid) returns text
 language plpgsql stable security definer set search_path = '' as $$
 declare
   cfg jsonb := (select s.value from public.system_settings s where s.key = 'auto_alarm');
+  n integer := greatest(coalesce((cfg -> 'clear' ->> 'readings')::integer, 2), 1);
   age double precision := coalesce((cfg ->> 'max_age_h')::double precision, 3);
   margin double precision := coalesce((cfg -> 'clear' ->> 'gauge_margin_m')::double precision, 0.3);
+  share double precision := coalesce((cfg -> 'reservoir' ->> 'pct')::double precision, 95);
   me public.auto_alarm_events;
   v_codes text[];
   v_older uuid[];
@@ -94,40 +104,74 @@ begin
     select o.id from older o);
 
   with gauges as (
-    select g.station_id as id, true as armed
+    select g.station_id as id
       from public.auto_alarm_gauges g
-     where g.enabled and g.station_id is distinct from me.station_id
-       and public.gauge_area(g.station_id) && v_codes
+     where g.enabled and public.gauge_area(g.station_id) && v_codes
     union
     -- The gauges of the alerts it replaced, and always this alert's own, armed or not: falling
     -- clear of the Warning line alone can leave the river above the Watch line.
-    select x.station_id, coalesce(g.enabled, false)
-      from public.auto_alarm_events x
-      left join public.auto_alarm_gauges g on g.station_id = x.station_id
-     where (x.id = me.id or x.alert_id = any (v_older)) and x.station_id is not null),
-  judged as (
-    select s.code, i.armed, public.gauge_watch_line(i.id) as line,
-           (select o.value from public.observations o
-             where o.station_id = i.id and o.variable = 'water_level_msl' and o.value is not null
-               and o.ts >= now() - make_interval(secs => (age * 3600)::integer)
-             order by o.ts desc limit 1) as newest
-      from gauges i join public.stations s on s.id = i.id)
-  select case when j.newest is null then 'silent:' else 'high:' end || j.code into v_found
-    from judged j
-   -- A gauge with no Watch line holds nothing; nor does the silence of one nobody has armed.
-   where j.line is not null
-     and case when j.newest is null then j.armed else j.newest >= j.line - margin end
-   order by j.newest is null, j.code limit 1;
+    select x.station_id from public.auto_alarm_events x
+     where (x.id = me.id or x.alert_id = any (v_older)) and x.station_id is not null)
+  -- "silent" also when there are too few readings to say it is down; "high" when one of them is.
+  select case when l.top >= l.line - margin then 'high:' else 'silent:' end || l.code into v_found
+    from (select s.code, s.id, w.line,
+                 (select max(o.value) from (
+                    select ob.value from public.observations ob
+                     where ob.station_id = s.id and ob.variable = 'water_level_msl'
+                       and ob.value is not null
+                       and ob.ts >= now() - make_interval(secs => (age * 3600)::integer)
+                     order by ob.ts desc limit n) o) as top
+            from gauges i
+            join public.stations s on s.id = i.id
+            cross join lateral (select public.gauge_watch_line(s.id) as line) w) l
+   -- A gauge with no line of any kind cannot be judged and holds nothing. Every other one is down
+   -- only by the all-clear's own test: not on one low reading, and not by saying nothing.
+   where l.line is not null
+     and not exists (select 1 from public.auto_alarm_gauge_cleared(l.id, l.line))
+   order by (l.top >= l.line - margin) desc nulls last, l.code limit 1;
   if v_found is not null then
     return v_found;
   end if;
 
-  -- A dam's alert this one replaced: the dam has to have gone down by its own all-clear's test.
-  select 'dam:' || x.dam_code into v_found
-    from public.auto_alarm_events x
-   where x.alert_id = any (v_older) and x.dam_code is not null
-     and not exists (select 1 from public.auto_alarm_reservoir_cleared(x.dam_code))
-   order by x.dam_code limit 1;
+  select 'dam:' || d.code into v_found
+    from (
+      -- An alert the alarm raised for a reservoir, replaced by this one: it has to have gone down
+      -- by its own all-clear's test.
+      select x.dam_code as code
+        from public.auto_alarm_events x
+       where x.alert_id = any (v_older) and x.dam_code is not null
+         and not exists (select 1 from public.auto_alarm_reservoir_cleared(x.dam_code))
+      union all
+      -- A dam release notice replaced by this one: the gates are open until the end it gave. With
+      -- no end, or one that cannot be read, only a person can say (they cancel or replace this
+      -- alert). Read with care: an error here would stop the whole alarm.
+      select coalesce(a.signals_snapshot ->> 'dam_code', 'unknown')
+        from public.alerts a
+       where a.id = any (v_older) and a.signals_snapshot ->> 'kind' = 'dam_release'
+         and case when pg_catalog.pg_input_is_valid(a.signals_snapshot ->> 'expected_end_at',
+                                                    'timestamptz')
+                  then (a.signals_snapshot ->> 'expected_end_at')::timestamptz > now()
+                  else true end
+      union all
+      -- A reservoir above these tambons whose alarm is drafted and waiting, or which is ticked and
+      -- at its alarm share. Not only while it is still filling, as the alarm asks, and not down on
+      -- one low reading. Its last figures count however old: a full dam gone quiet is still full.
+      select m.code
+        from public.dams m
+       where exists (select 1 from public.dam_tambons t
+                      where t.dam_code = m.code and t.source = m.geometry_source
+                        and t.tambon_code = any (v_codes))
+         and (exists (select 1 from public.auto_alarm_events y
+                       where y.dam_code = m.code and y.status = 'pending' and y.level <> 'return')
+              or (exists (select 1 from public.auto_alarm_dams g
+                           where g.dam_code = m.code and g.enabled)
+                  and m.storage_max_mcm > 0
+                  and (select max(r.storage_mcm) from (
+                         select q.storage_mcm from public.dam_readings q
+                          where q.dam_code = m.code and q.storage_mcm is not null
+                          order by q.observed_at desc limit n) r)
+                      >= m.storage_max_mcm * share / 100))) d
+   order by d.code limit 1;
   return v_found;
 end $$;
 revoke all on function public.auto_alarm_gauges_hold(uuid) from public, anon, authenticated;
@@ -362,7 +406,10 @@ begin
   end loop;
 
   -- Held drafts whose grace time has run out: the old path, unchanged but for the audit word.
-  for e in select * from public.auto_alarm_events where status = 'pending' and deadline <= now() loop
+  -- Alarms before all-clears (29 Dec 2026): when both come due in one check, no all-clear may be
+  -- judged, let alone sent, before the alarms over the same ground have been.
+  for e in select * from public.auto_alarm_events where status = 'pending' and deadline <= now()
+            order by (level = 'return'), deadline, id loop
     -- The whole area was warned meanwhile, by a person or another gauge: that stands. A gauge's
     -- draft with only part of its area warned still goes out.
     if e.level <> 'return' and e.dam_code is null
@@ -663,6 +710,8 @@ begin
        and l.action = 'auto_all_clear_held'
        and l.details ->> 'reason' ~ '^(silent|high|dam|alert):'
      group by a.id
+    -- 70 minutes, not 60: the log is written once an hour by a check that runs every five, so the
+    -- next line can come up to one check late. 60 would drop the queue in between.
     having max(l.ts) > now() - interval '70 minutes')
   select 'heldClear', count(*)::integer,
          (select h.id::text from held h order by h.since desc, h.id limit 1),
