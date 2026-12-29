@@ -144,6 +144,19 @@ describe("the answer to someone asking for their area's status", () => {
     expect(text).toContain("อพยพทันที");
   });
 
+  it("the most severe alert is said first and never falls off the end of the list", () => {
+    const watch = { level: "watch", messages: { th: "เฝ้าดู" }, next_update_at: null };
+    const evacuate = { level: "evacuate", messages: { th: "อพยพทันที" }, next_update_at: null };
+    const text = statusText(
+      { known: true, hasPlaces: true, alerts: [...Array(5).fill(watch), evacuate] },
+      "th",
+      level,
+      words,
+    );
+    expect(text).toContain("อพยพทันที");
+    expect(text.indexOf("อพยพทันที")).toBeLessThan(text.indexOf("เฝ้าดู"));
+  });
+
   it("every language has every line", () => {
     for (const other of [ms.line, en.line]) {
       expect(Object.keys(other).sort()).toEqual(Object.keys(words).sort());

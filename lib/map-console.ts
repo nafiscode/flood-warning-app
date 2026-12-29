@@ -5,7 +5,7 @@ import type { TambonReports } from "@/lib/flood-reports";
 import { gaugeLook, isRising3h, type GaugeLook } from "@/lib/gauge-marks";
 import { gaugesNear, GAUGES_NEAR_KM } from "@/lib/monitoring";
 import type { GaugeReading } from "@/lib/map-data";
-import type { PublicAlert } from "@/lib/public-status";
+import { mostSevereAlert, type PublicAlert } from "@/lib/public-status";
 
 /**
  * The laptop console's readout strip (the owner, 16 Oct 2026): the four figures a GIS or office
@@ -24,19 +24,20 @@ export const CONSOLE_LEVELS: readonly AlertLevel[] = ["evacuate", "warning", "wa
 export type LevelTally = { level: AlertLevel; tambons: number };
 
 /**
- * How many tambons stand at each level. A tambon named by two alerts counts once, at the level of
- * the newest alert that names it - the same answer `alertForTambon` gives, so the strip can never
- * disagree with the map or with the tambon's own card.
+ * How many tambons stand at each level. A tambon named by two alerts counts once, at the most
+ * severe level in force on it - the same answer `alertForTambon` gives, so the strip can never
+ * disagree with the map or with the tambon's own card. The alerts come newest first.
  */
 export function levelTally(
-  alerts: readonly Pick<PublicAlert, "level" | "tambons">[],
+  alerts: readonly Pick<PublicAlert, "level" | "tambons" | "drill">[],
 ): LevelTally[] {
-  const inForce = new Map<string, AlertLevel>();
+  type Naming = (typeof alerts)[number];
+  const naming = new Map<string, Naming[]>();
   for (const alert of alerts) {
     if (!ALERT_LEVELS.includes(alert.level)) continue;
-    for (const code of alert.tambons) if (!inForce.has(code)) inForce.set(code, alert.level);
+    for (const code of alert.tambons) naming.set(code, [...(naming.get(code) ?? []), alert]);
   }
-  const levels = [...inForce.values()];
+  const levels = [...naming.values()].map((named) => mostSevereAlert(named)!.level);
   return CONSOLE_LEVELS.map((level) => ({
     level,
     tambons: levels.filter((l) => l === level).length,

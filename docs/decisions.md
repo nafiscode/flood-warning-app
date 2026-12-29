@@ -2694,3 +2694,8 @@ work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
 ## 2026-12-24: an automatic gauge alert covers its own tambon and downstream only
 - **Decision:** the automated alarm's area, sends, map outline and all-clear follow the gauge's own tambon plus the tambons its water passes through downstream, from a list the owner reviews per gauge. No floodplain-beside or upstream tambons are added by the generator; extras are manual only. Unreviewed gauges stay zone-wide, and a reviewed gauge with no rows falls back to its zone. First lists: X.119A, X.274, X.119. The X.119A alert in force (24 Dec 13:05, 26 tambons) is left as it is. Design: `docs/superpowers/specs/2026-12-24-strict-gauge-area-design.md`, amending the 20 Dec design. Not built yet.
 - **Reason:** the X.119A alert reached all 26 Kolok tambons, upstream ones included; the owner asked for own tambon plus downstream, strictly.
+
+## 2026-12-29: how overlapping alerts behave now that a gauge warns its own area
+- **An alert folded into a later automatic one that a person cancelled no longer counts as its gauge's quiet time.** Reason: the cancelling was about the other gauge, and a river still above its line must not go unwarned for 12 hours.
+- **An automatic gauge alert never replaces a reservoir's alert at the same level.** Reason: the gauge's all-clear would then lift the dam's warning while the dam is still full.
+- **A tambon shows the most severe alert in force on it, not the newest (then the newest among equals).** Reason: safety rule 3, a later and lower alert must never lower the level people see; a person who wants a lower level replaces or cancels the higher alert.

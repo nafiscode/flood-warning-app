@@ -69,13 +69,43 @@ export type PublicStatus = {
 export type AreaStatus =
   { kind: "alert"; alert: PublicAlert } | { kind: "normal" } | { kind: "notInService" };
 
-/** The alert in force for a tambon: the newest one that names it. */
+/** For ordering only ("most severe first"): return sits just above normal. */
+const SEVERITY: Record<AlertLevel, number> = {
+  normal: 0,
+  return: 1,
+  watch: 2,
+  warning: 3,
+  evacuate: 4,
+};
+
+/**
+ * Of several alerts in force on one tambon, the one it shows: the most severe, then the newest. A
+ * later, lower alert never lowers the level (safety rule 3), and one past its next-update time
+ * counts like any other. `tambon_level()` in the database keeps the same rule.
+ *
+ * Whether a drill or a real alert is shown is still decided by the newest of them; only alerts of
+ * that kind are then compared, so an Evacuate drill never outranks a newer real alert.
+ */
+export function mostSevereAlert<T extends { level: AlertLevel; drill?: boolean }>(
+  newestFirst: readonly T[],
+): T | null {
+  let best: T | null = null;
+  for (const a of newestFirst) {
+    if (!best) best = a;
+    else if (!!a.drill === !!best.drill && SEVERITY[a.level] > SEVERITY[best.level]) best = a;
+  }
+  return best;
+}
+
+/** The alert in force that decides what a tambon shows: the most severe naming it. */
 export function alertForTambon(
   status: PublicStatus,
   tambon: string,
   hazard = "flood",
 ): PublicAlert | null {
-  return status.alerts.find((a) => a.hazard === hazard && a.tambons.includes(tambon)) ?? null;
+  return mostSevereAlert(
+    status.alerts.filter((a) => a.hazard === hazard && a.tambons.includes(tambon)),
+  );
 }
 
 export function areaStatus(status: PublicStatus, tambon: string): AreaStatus {
@@ -97,15 +127,6 @@ export function reasonFor(alert: Pick<PublicAlert, "reason" | "messages">, local
 export function isStale(alert: Pick<PublicAlert, "nextUpdateAt">, now: number): boolean {
   return now > Date.parse(alert.nextUpdateAt);
 }
-
-/** For ordering only ("most severe first"): return sits just above normal. */
-const SEVERITY: Record<AlertLevel, number> = {
-  normal: 0,
-  return: 1,
-  watch: 2,
-  warning: 3,
-  evacuate: 4,
-};
 
 export function severity(status: AreaStatus): number {
   return status.kind === "alert" ? SEVERITY[status.alert.level] : 0;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toPublicAlert } from "@/lib/public-status";
+import { alertForTambon, toPublicAlert } from "@/lib/public-status";
 
 const row = {
   alert_id: "a",
@@ -25,5 +25,38 @@ describe("the gauge that set off an alert", () => {
     { kind: "dam_release", gauge: "X.174" },
   ])("has no gauge for %o", (details) => {
     expect(toPublicAlert({ ...row, details })?.gauge).toBeNull();
+  });
+});
+
+describe("the alert a tambon shows", () => {
+  const alert = (id: string, level: string, over: Record<string, unknown> = {}) =>
+    toPublicAlert({ ...row, alert_id: id, level, ...over })!;
+  const shown = (...alerts: ReturnType<typeof alert>[]) =>
+    alertForTambon({ generatedAt: "", inService: true, alerts }, "940101")?.id;
+
+  it("is the most severe in force, not the newest: a level is never lowered by a later alert", () => {
+    expect(shown(alert("new", "watch"), alert("old", "warning"))).toBe("old");
+    expect(shown(alert("new", "return"), alert("old", "watch"))).toBe("old");
+    expect(shown(alert("new", "evacuate"), alert("old", "warning"))).toBe("new");
+  });
+
+  it("is the newest of two at one level", () => {
+    expect(shown(alert("new", "warning"), alert("old", "warning"))).toBe("new");
+  });
+
+  it("does not change because the more severe one is past its next update", () => {
+    const stale = alert("old", "warning", { next_update_at: "2026-12-01T00:00:00Z" });
+    expect(shown(alert("new", "watch"), stale)).toBe("old");
+  });
+
+  it("an older drill never outranks a newer real alert, whatever its level", () => {
+    const drill = alert("drill", "evacuate", { drill: true });
+    expect(shown(alert("real", "watch"), drill)).toBe("real");
+    expect(shown(alert("real", "watch"), drill, alert("older", "warning"))).toBe("older");
+  });
+
+  it("among drills, the most severe", () => {
+    const drill = { drill: true };
+    expect(shown(alert("new", "watch", drill), alert("old", "warning", drill))).toBe("old");
   });
 });

@@ -3585,7 +3585,7 @@
       },
       "quota": "Kuota LINE bulan ini selepas dihantar: {after} daripada {limit}",
       "quotaOver": "Melebihi kuota LINE bulan ini: {after} daripada {limit}",
-      "overlaps": "Sebahagian mukim yang dipilih sudah mempunyai {count} amaran yang berkuat kuasa. Amaran baharu akan dipaparkan di mukim itu, tetapi yang lama masih berkuat kuasa. Untuk menggantikannya, kembali dan tekan “Gantikan dengan amaran baharu” pada amaran lama.",
+      "overlaps": "Sebahagian mukim yang dipilih sudah mempunyai {count} amaran yang berkuat kuasa. Yang lama masih berkuat kuasa, dan setiap mukim memaparkan amaran yang paling teruk, jadi tahap yang lebih rendah atau “Boleh balik rumah” tidak akan dipaparkan di situ. Untuk menggantikannya, kembali dan tekan “Gantikan dengan amaran baharu” pada amaran lama.",
       "evacuate": "Saya mengesahkan amaran “Pindah” untuk {count} mukim",
       "publish": "Keluarkan amaran",
       "publishDrill": "Simpan sebagai amaran latihan",

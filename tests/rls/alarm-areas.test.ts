@@ -469,6 +469,133 @@ describe("held drafts", () => {
   });
 });
 
+describe("a held draft that somebody else's alert answered", () => {
+  it("does not silence its gauge once a person's alert that covered it is cancelled", async () => {
+    await review(up, upList);
+    await jumpTo(up, up.watch + 0.04);
+    await check();
+    const hand = await byHand("watch", upList);
+    await endGrace(up);
+    await check();
+    expect(await eventsOf(up)).toMatchObject([{ status: "sent" }]);
+    await at(up, up.watch + 0.04);
+    // Still covered: nothing more is said while the person's alert stands.
+    await check();
+    expect((await inForce()).map((x) => x.id)).toEqual([hand]);
+    await cancel(hand);
+    await check();
+    expect(await inForce()).toMatchObject([{ gauge: up.code, level: "watch", codes: upList }]);
+  });
+
+  it("does not silence its gauge once another gauge's alert that covered it is cancelled", async () => {
+    await review(up, upList);
+    await review(down, downList);
+    await jumpTo(up, up.watch + 0.04);
+    await check();
+    await at(down, down.watch + 0.04);
+    await check();
+    await endGrace(up);
+    await check();
+    expect(await eventsOf(up)).toMatchObject([{ status: "sent" }]);
+    await at(up, up.watch + 0.04);
+    const wrong = await inForce();
+    expect(wrong).toMatchObject([{ gauge: down.code }]);
+    await cancel(wrong[0]!.id);
+    await check();
+    expect(await inForce()).toMatchObject([{ gauge: up.code, level: "watch", codes: upList }]);
+  });
+
+  it("does not hold back the all-clear of the alert it would have replaced", async () => {
+    await review(up, upList);
+    await at(up, up.watch + 0.04);
+    await check();
+    const watch = (await inForce())[0]!.id;
+    await ageBy(1);
+    await jumpTo(up, up.warning + 0.04);
+    await check();
+    const held = await rows(
+      db,
+      "select 1 from public.auto_alarm_events where status = 'pending' and supersedes = $1",
+      [watch],
+    );
+    expect(held).toHaveLength(1);
+    const hand = await byHand("warning", upList);
+    await endGrace(up);
+    await check();
+    const sent = await rows(
+      db,
+      "select supersedes from public.auto_alarm_events where status = 'sent'",
+    );
+    expect(sent).toEqual([{ supersedes: null }]);
+    await cancel(hand);
+    await ageBy(7);
+    await at(up, up.watch - 0.5);
+    await check();
+    const f = await inForce();
+    expect(f).toMatchObject([{ level: "return", codes: upList }]);
+    expect(await supersededBy(watch)).toBe(f[0]!.id);
+  });
+});
+
+describe("a reservoir's alert", () => {
+  it("is not superseded by a gauge's Warning over a wider area", async () => {
+    await review(down, downList);
+    const dam = await byHand("warning", upList);
+    await db.query(
+      `insert into public.auto_alarm_events (dam_code, level, value, threshold, observed_at,
+                                             deadline, status, alert_id)
+       select code, 'warning', 5, 4, now(), now(), 'auto_published', $1
+         from public.dams order by code limit 1`,
+      [dam],
+    );
+    await at(down, down.warning + 0.04);
+    await check();
+    expect(await supersededBy(dam)).toBeNull();
+    const f = await inForce();
+    expect(f).toHaveLength(2);
+    expect(f.find((x) => x.id !== dam)).toMatchObject({
+      gauge: down.code,
+      level: "warning",
+      codes: downList,
+    });
+  });
+});
+
+describe("the level a tambon shows", () => {
+  const shown = async (code: string) => {
+    await as(db, "anon");
+    const [r] = await rows<{ l: string }>(db, "select public.tambon_level($1)::text as l", [code]);
+    await asOwner(db);
+    return r!.l;
+  };
+
+  it("is not lowered by a later, lower alert from another gauge", async () => {
+    await review(up, upList);
+    await review(down, downList);
+    await at(up, up.warning + 0.04);
+    await check();
+    await ageBy(1);
+    await at(down, down.watch + 0.04);
+    await check();
+    expect(await inForce()).toHaveLength(2);
+    expect(await shown(upList[0]!)).toBe("warning");
+    expect(await shown(downList[0]!)).toBe("watch");
+  });
+
+  it("is the most severe in force, stale or not, and an all-clear never hides one", async () => {
+    const high = await byHand("evacuate", upList);
+    await db.query(
+      `update public.alerts set issued_at = now() - interval '9 hours',
+              next_update_at = now() - interval '3 hours' where id = $1`,
+      [high],
+    );
+    await byHand("return", upList);
+    expect(await shown(upList[0]!)).toBe("evacuate");
+    await cancel(high);
+    expect(await shown(upList[0]!)).toBe("return");
+  });
+});
+
 describe("drills", () => {
   it("a drill in force over the whole area stops the drill-mode alarm, over part of it does not", async () => {
     await mode("drill");

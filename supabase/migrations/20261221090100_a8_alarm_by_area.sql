@@ -11,7 +11,8 @@
  *     under an alert of that level or worse issued in the last 48 hours, whoever issued it.
  *   - Quiet time and the replacing of a held draft belong to the gauge, not the zone.
  *   - A new alert replaces the lower alerts wholly inside its area, as before, and now also the
- *     alarm's own alerts at the SAME level. A person's alert at the same level always stands.
+ *     alarm's own gauge alerts at the SAME level. A person's alert, or a reservoir's, at the same
+ *     level always stands.
  *
  * What does not move: the thresholds, the readings an alarm needs, the sanity check, the rain
  * hold, and a reservoir's own tests, area and all-clear. The alarm is still the only thing that
@@ -79,7 +80,9 @@ returns table (alert uuid, level public.alert_level, by_person boolean, tambons 
 language sql stable security definer set search_path = '' as $$
   with live as (
     select a.id, a.level, a.issued_at,
-           exists (select 1 from public.auto_alarm_events x where x.alert_id = a.id) as automatic
+           exists (select 1 from public.auto_alarm_events x where x.alert_id = a.id) as automatic,
+           exists (select 1 from public.auto_alarm_events x
+                    where x.alert_id = a.id and x.dam_code is null) as by_gauge
       from public.alerts a
      where a.cancelled_at is null and a.superseded_by is null
        and a.is_drill = p_drill
@@ -92,7 +95,8 @@ language sql stable security definer set search_path = '' as $$
           and (l.automatic
                or coalesce((select (s.value ->> 'chain_human')::boolean
                               from public.system_settings s where s.key = 'auto_alarm'), true)))
-      or (p_same and l.automatic
+      -- Never a reservoir's: the gauge's all-clear would then lift the dam's warning too.
+      or (p_same and l.by_gauge
           and public.alert_rank(l.level) = public.alert_rank(p_level))
    group by l.id, l.level, l.issued_at, l.automatic
   having count(*) = count(*) filter (where t.tambon = any (p_area))
@@ -103,7 +107,7 @@ revoke all on function public.auto_alarm_chain_area(text[], public.alert_level, 
 comment on function public.auto_alarm_chain_area(text[], public.alert_level, boolean, boolean) is
   'The alerts in force that a new automatic alert at this level over this area replaces: their '
   'whole area inside it, same drill flag, and lower in level or, with p_same, the alarm''s own '
-  'at the same level. Worst first, then newest.';
+  'for a gauge at the same level. Worst first, then newest.';
 
 -------------------------------------------------------------------------------
 -- 3. Was this alert folded into a later automatic one that somebody then cancelled? Without it,
@@ -171,7 +175,9 @@ begin
        where x.station_id = g.station_id and x.level <> 'return'
          and public.alert_rank(x.level) >= public.alert_rank(r.level)
          and (x.status = 'pending' or x.created_at > now() - make_interval(hours => quiet))
-         and x.status in ('pending', 'sent', 'auto_published', 'dismissed')
+         -- Not 'sent': there the area was warned by somebody else's alert, which the next test sees
+         -- while it stands. Once it is cancelled, nothing has been said for this gauge.
+         and x.status in ('pending', 'auto_published', 'dismissed')
          and not (x.status = 'auto_published'
                   and public.auto_alarm_folded_into_cancelled(x.alert_id)));
     -- Skipped only when every tambon of the area is already warned at this level or worse.
@@ -296,7 +302,9 @@ begin
     if e.level <> 'return' and e.dam_code is null
        and public.auto_alarm_covered(public.gauge_area(e.station_id), e.level, e.created_at,
                                      false) then
-      update public.auto_alarm_events set status = 'sent', decided_at = now() where id = e.id;
+      -- It replaces nothing now, so it must not hold back the all-clear of the alert it named.
+      update public.auto_alarm_events set status = 'sent', decided_at = now(), supersedes = null
+       where id = e.id;
       continue;
     end if;
     if e.level <> 'return' and e.dam_code is not null and exists (
@@ -305,7 +313,9 @@ begin
            join public.dams d on d.code = dt.dam_code and d.geometry_source = dt.source
           where al.issued_at >= e.created_at and al.cancelled_at is null and not al.is_drill
             and public.alert_rank(al.level) >= public.alert_rank(e.level)) then
-      update public.auto_alarm_events set status = 'sent', decided_at = now() where id = e.id;
+      -- It replaces nothing now, so it must not hold back the all-clear of the alert it named.
+      update public.auto_alarm_events set status = 'sent', decided_at = now(), supersedes = null
+       where id = e.id;
       continue;
     end if;
     -- Read again at the end of the grace time. An alarm that is no longer reached, or an
@@ -454,9 +464,9 @@ begin
      * grace period while the ground changes under it. Nothing is ever lost by it: only an alert
      * whose own area is inside this one's is replaced, so everybody who was warned is warned
      * again, at that level or a higher one. A gauge's alert also replaces the alarm's own alerts
-     * at the SAME level inside its area (24 Dec 2026), never a person's. And an upgrade is never
-     * refused for want of its predecessor - if that alert has gone, the link is simply dropped
-     * and this alert goes out alone.
+     * for gauges at the SAME level inside its area (24 Dec 2026), never a person's or a
+     * reservoir's. And an upgrade is never refused for want of its predecessor - if that alert
+     * has gone, the link is simply dropped and this alert goes out alone.
      */
     select coalesce(array_agg(c.alert), '{}'::uuid[]) into v_covered
       from public.auto_alarm_chain_area(codes, e.level, drill, e.dam_code is null) c;

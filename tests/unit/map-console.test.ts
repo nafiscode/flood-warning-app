@@ -79,17 +79,17 @@ describe("the laptop console's readout strip", () => {
     expect([...CONSOLE_LEVELS]).toEqual(["evacuate", "warning", "watch"]);
   });
 
-  it("counts each tambon once, at the level of the newest alert that names it", () => {
-    // Newest first, as the status feed gives them: the evacuate order is the older one, so the
-    // tambon in both counts as a warning and never twice.
+  it("counts each tambon once, at the most severe level in force on it", () => {
+    // Newest first, as the status feed gives them: a later Warning never lowers the Evacuate
+    // still in force (safety rule 3), so the tambon in both counts there and never twice.
     const tally = levelTally([
       { level: "warning", tambons: ["940101", "940102"] },
       { level: "evacuate", tambons: ["940101"] },
       { level: "watch", tambons: ["940103"] },
     ]);
     expect(tally).toEqual([
-      { level: "evacuate", tambons: 0 },
-      { level: "warning", tambons: 2 },
+      { level: "evacuate", tambons: 1 },
+      { level: "warning", tambons: 1 },
       { level: "watch", tambons: 1 },
     ]);
   });

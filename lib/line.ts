@@ -209,7 +209,11 @@ export function statusText(
   if (!status.known) return words.statusUnknown;
   if (!status.hasPlaces) return words.statusNoPlaces;
   if (status.alerts.length === 0) return words.statusNone;
-  const lines = status.alerts.slice(0, 5).map((a) => {
+  // Most severe first, then the newest (the order they come in): five fit, and the one that asks
+  // the most of people is never the one left out.
+  const rank = (level: string) => ["watch", "warning", "evacuate"].indexOf(level);
+  const ordered = [...status.alerts].sort((a, b) => rank(b.level) - rank(a.level));
+  const lines = ordered.slice(0, 5).map((a) => {
     const next = lineTime(a.next_update_at);
     return [
       `【${levelName(a.level)}】`,
