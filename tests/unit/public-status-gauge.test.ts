@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alertForTambon, toPublicAlert } from "@/lib/public-status";
+import { alertForTambon, damReleaseAt, toPublicAlert } from "@/lib/public-status";
 
 const row = {
   alert_id: "a",
@@ -60,5 +60,28 @@ describe("the alert a tambon shows", () => {
   it("among drills, the most severe", () => {
     const drill = { drill: true };
     expect(shown(alert("new", "watch", drill), alert("old", "warning", drill))).toBe("old");
+  });
+});
+
+describe("the release a tambon's arrival time is counted from", () => {
+  const release = (id: string, gatesOpenAt: string, drill = false) =>
+    toPublicAlert({
+      ...row,
+      alert_id: id,
+      drill,
+      details: { kind: "dam_release", damCode: "D", gatesOpenAt },
+    })!;
+  const real = release("real", "2026-12-20T01:00:00Z");
+  const drill = release("drill", "2026-12-20T05:00:00Z", true);
+  const at = (...alerts: (typeof real)[]) =>
+    damReleaseAt({ generatedAt: "", inService: true, alerts }, "D", "940101");
+
+  it("is the real one, however new a drill beside it is", () => {
+    expect(at(drill, real)).toBe(real.release!.gatesOpenAt);
+  });
+
+  it("is a drill's only when there is no real one, and nothing without either", () => {
+    expect(at(drill)).toBe(drill.release!.gatesOpenAt);
+    expect(at()).toBeNull();
   });
 });

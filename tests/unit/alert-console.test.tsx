@@ -213,10 +213,23 @@ describe("the review step", () => {
     const { container } = renderWithIntl(form(), "en");
     fireEvent.click(container.querySelector("[data-review]")!);
     await waitFor(() => expect(container.querySelector("[data-publish]")).not.toBeNull());
-    expect(container.querySelector("[data-review-overlaps='2']")).not.toBeNull();
+    // A drill nobody receives: nothing is said about phones.
+    const silent = container.querySelector("[data-review-overlaps='2']")!.textContent!;
+    expect(silent).not.toMatch(/sent|phones/);
+    expect(silent).toContain("Replace with a new alert");
+    fireEvent.click(container.querySelector("input[name='modeChoice'][value='drillSent']")!);
+    await waitFor(() =>
+      expect(container.querySelector("[data-review-overlaps='2']")?.textContent).toContain(
+        "still sent to the drill’s audience",
+      ),
+    );
     fireEvent.click(container.querySelector("input[name='modeChoice'][value='real']")!);
+    // Leaving a sent drill changes the words, so the review is asked for again.
+    await waitFor(() =>
+      expect(container.querySelector("[data-review-overlaps='1']")).not.toBeNull(),
+    );
     const note = container.querySelector("[data-review-overlaps='1']")!.textContent!;
-    expect(note).toContain("still sent");
+    expect(note).toContain("still sent to people’s phones");
     expect(note).toContain("Replace with a new alert");
   });
 

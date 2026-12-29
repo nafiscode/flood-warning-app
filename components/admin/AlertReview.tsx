@@ -346,7 +346,7 @@ export function AlertReview({ fixedMode }: { fixedMode?: "drill" | "real" }) {
 
           {overlaps > 0 && (
             <p className={errorNotice} data-review-overlaps={overlaps}>
-              {t("overlaps", { count: overlaps })}
+              {t("overlaps", { count: overlaps, mode })}
             </p>
           )}
 

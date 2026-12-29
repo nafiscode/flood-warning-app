@@ -3585,7 +3585,7 @@
       },
       "quota": "LINE quota this month after sending: {after} of {limit}",
       "quotaOver": "Over this month's LINE quota: {after} of {limit}",
-      "overlaps": "{count, plural, one {# alert is} other {# alerts are}} already in force in some of these tambons. The old one stays in force, and each tambon shows the most severe alert, so a lower level or an all-clear will not show there, but it is still sent to people's phones. To lower the level or give the all-clear, go back and use “Replace with a new alert” on the old one.",
+      "overlaps": "{count, plural, one {# alert is} other {# alerts are}} already in force in some of these tambons. The old one stays in force, and each tambon shows the most severe alert, so a lower level or an all-clear will not show there{mode, select, drill {} drillSent {, but it is still sent to the drill’s audience} other {, but it is still sent to people’s phones}}. To lower the level or give the all-clear, go back and use “Replace with a new alert” on the old one.",
       "evacuate": "I confirm an Evacuate alert for {count, plural, one {# tambon} other {# tambons}}",
       "publish": "Publish the alert",
       "publishDrill": "Save as a drill",

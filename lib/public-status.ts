@@ -274,9 +274,11 @@ export function damReleaseAt(
   tambon: string | null,
 ): string | null {
   if (!status || !tambon) return null;
-  const alert = status.alerts.find(
+  const naming = status.alerts.filter(
     (a) => a.release?.damCode === damCode && a.tambons.includes(tambon),
   );
+  // A drill's gates never opened: its clock counts only where there is no real release.
+  const alert = naming.find((a) => !a.drill) ?? naming[0];
   return alert?.release?.gatesOpenAt ?? null;
 }
 
