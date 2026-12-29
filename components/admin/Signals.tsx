@@ -251,6 +251,18 @@ function AreaBox({
   if (!area) return null;
   const count = area.tambons.length;
   const reviewed = !area.zoneWide;
+  const form = areas?.action ? (
+    <form action={areas.action}>
+      <input type="hidden" name="station" value={area.stationId} />
+      {reviewed ? null : <input type="hidden" name="reviewed" value="on" />}
+      {area.tambons.map((x) => (
+        <input key={x.code} type="hidden" name="tambon" value={x.code} />
+      ))}
+      <button type="submit" className={buttonSecondary} disabled={!reviewed && count === 0}>
+        {t(reviewed ? "area.unmark" : "area.mark")}
+      </button>
+    </form>
+  ) : null;
   return (
     <div
       id={`area-${area.stationId}`}
@@ -279,22 +291,13 @@ function AreaBox({
               </li>
             ))}
           </ul>
+          {/* The mark is inside, so the names are on the screen when it is tapped. */}
+          {reviewed ? null : form}
         </details>
       ) : (
         <p className={hint}>{t("area.none")}</p>
       )}
-      {areas?.action ? (
-        <form action={areas.action}>
-          <input type="hidden" name="station" value={area.stationId} />
-          {reviewed ? null : <input type="hidden" name="reviewed" value="on" />}
-          {area.tambons.map((x) => (
-            <input key={x.code} type="hidden" name="tambon" value={x.code} />
-          ))}
-          <button type="submit" className={buttonSecondary} disabled={!reviewed && count === 0}>
-            {t(reviewed ? "area.unmark" : "area.mark")}
-          </button>
-        </form>
-      ) : null}
+      {form && (reviewed || count === 0) ? form : null}
     </div>
   );
 }
@@ -1281,6 +1284,7 @@ function AutoPanel({
   lineAction,
   dismissAction,
   held = [],
+  heldFailed = false,
 }: {
   data: Signals;
   locale: string;
@@ -1290,6 +1294,7 @@ function AutoPanel({
   lineAction?: (form: FormData) => void;
   dismissAction?: (form: FormData) => void;
   held?: HeldClear[];
+  heldFailed?: boolean;
 }) {
   const auto = data.auto ?? {
     graceMinutes: 20,
@@ -1422,14 +1427,21 @@ function AutoPanel({
           ))}
         </div>
       )}
+      {heldFailed ? <p className="font-bold">{t("held.failed")}</p> : null}
       {held.length > 0 && (
         <div className="flex flex-col gap-2" data-signals-held={held.length}>
           <h3 className="font-bold text-jaga-ink">{t("held.title")}</h3>
           <ul className="list-disc ps-5">
             {held.map((h) => (
               <li key={h.alertId} data-held-reason={h.kind}>
-                {t(`level.${h.level}`)} · {h.zoneId ? zoneName(h.zoneId) : ""}:{" "}
-                {t(`held.${h.kind}`, { code: h.code ?? "" })}{" "}
+                {[
+                  h.drill ? t("held.drill") : "",
+                  t(`level.${h.level}`),
+                  h.zoneId ? zoneName(h.zoneId) : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                : {t(`held.${h.kind}`, { code: h.code ?? "" })}{" "}
                 <span className={hint}>{t("held.at", { time: when(locale, h.at) })}</span>
               </li>
             ))}
@@ -1522,8 +1534,10 @@ export function SignalsView({
   refreshMinutes,
   falling = [],
   areas = [],
+  areasFailed = false,
   areaAction,
   held = [],
+  heldFailed = false,
 }: {
   data: Signals;
   /** One row per river mouth (`coastal_gate_reference`); empty until the migration is applied. */
@@ -1544,9 +1558,11 @@ export function SignalsView({
   falling?: ZoneFalling[];
   /** Each gauge's warning area (24 Dec 2026); empty until the migration is applied. */
   areas?: GaugeArea[];
+  areasFailed?: boolean;
   areaAction?: (form: FormData) => void;
   /** Automatic all-clears that are waiting, and why. */
   held?: HeldClear[];
+  heldFailed?: boolean;
   locale: string;
   t: T;
   action?: (form: FormData) => void;
@@ -1630,7 +1646,9 @@ export function SignalsView({
         lineAction={lineAction}
         dismissAction={dismissAction}
         held={held}
+        heldFailed={heldFailed}
       />
+      {areasFailed ? <p className="font-bold">{t("area.failed")}</p> : null}
       {view === "map" ? (
         <SignalsMap
           points={mapPoints(data, locale)}

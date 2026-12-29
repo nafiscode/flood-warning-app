@@ -60,6 +60,8 @@ export type HeldClear = {
   kind: "rain" | "silent" | "high" | "dam" | "alert";
   /** The gauge or dam that holds it. */
   code: string | null;
+  /** A drill's alert, never to be read as a real one. */
+  drill: boolean;
 };
 
 /**
@@ -70,14 +72,15 @@ const HELD_FRESH_MS = 70 * 60_000;
 
 /** The latest auto_all_clear_held line of each alert still in force. */
 export function toHeldClears(log: unknown, inForce: unknown, now: number): HeldClear[] {
-  const levels = new Map(objects(inForce).map((a) => [text(a.id), text(a.level)]));
+  const alerts = new Map(objects(inForce).map((a) => [text(a.id), a]));
   const latest = new Map<string, HeldClear>();
   for (const row of objects(log)) {
     const alertId = text(row.entity_id);
     const details = (row.details ?? {}) as Row;
     const reason = text(details.reason);
     const at = Date.parse(text(row.ts) ?? "");
-    const level = alertId ? levels.get(alertId) : null;
+    const alert = alertId ? alerts.get(alertId) : undefined;
+    const level = text(alert?.level);
     if (!alertId || !level || !reason || !(now - at <= HELD_FRESH_MS)) continue;
     if ((latest.get(alertId)?.at ?? -Infinity) >= at) continue;
     const area = /^(silent|high|dam|alert):(.*)$/.exec(reason);
@@ -90,6 +93,7 @@ export function toHeldClears(log: unknown, inForce: unknown, now: number): HeldC
       kind,
       // An alert's id says nothing to a reader.
       code: area && kind !== "alert" ? area[2]! : null,
+      drill: alert?.is_drill === true,
     });
   }
   return [...latest.values()].sort((a, b) => b.at - a.at);

@@ -4715,7 +4715,8 @@
       "reason": {
         "path": "the water passes through",
         "manual": "added by hand"
-      }
+      },
+      "failed": "Could not load the gauges’ warning areas."
     },
     "held": {
       "title": "Automatic all-clears that are waiting",
@@ -4724,8 +4725,10 @@
       "high": "the water at gauge {code} is still high",
       "dam": "dam {code} is still high, or its release notice still stands",
       "alert": "another alert is still in force over the same places",
-      "at": "(checked {time})",
-      "note": "The alert stays as it is. If needed, extend, replace or cancel it by hand."
+      "at": "(last reason, recorded {time})",
+      "note": "The alert stays as it is. If needed, extend, replace or cancel it by hand.",
+      "drill": "Drill",
+      "failed": "Could not load why all-clears are waiting."
     }
   },
   "lineQuota": {

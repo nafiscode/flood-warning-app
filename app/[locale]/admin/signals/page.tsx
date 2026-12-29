@@ -96,6 +96,7 @@ export default async function SignalsPage({
       .eq("action", "auto_all_clear_held")
       .eq("entity", "alerts")
       .order("ts", { ascending: false })
+      .order("id", { ascending: false })
       .limit(100),
   ]);
   if (error) return <p className={hint}>{t("noZones")}</p>;
@@ -105,7 +106,7 @@ export default async function SignalsPage({
     heldIds.length > 0
       ? await supabase
           .from("alerts")
-          .select("id, level")
+          .select("id, level, is_drill")
           .in("id", heldIds)
           .is("cancelled_at", null)
           .is("superseded_by", null)
@@ -158,8 +159,10 @@ export default async function SignalsPage({
       seasonNotices={toSeasonNotices(notices.data)}
       falling={toZoneFalling(falling.data)}
       areas={toGaugeAreas(areas.data)}
+      areasFailed={!!areas.error}
       areaAction={reviewGaugeArea.bind(null, locale)}
       held={held}
+      heldFailed={!!(heldLog.error || heldAlerts?.error)}
       seasonReviewAction={reviewSeasonNotice.bind(null, locale)}
       locale={locale}
       t={(key, values) => t(key as never, values as never)}

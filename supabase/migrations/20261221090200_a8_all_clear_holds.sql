@@ -285,8 +285,9 @@ comment on function public.auto_alarm_clear_hold(uuid) is
   'stay in force. Null when nothing holds it.';
 
 -------------------------------------------------------------------------------
--- 6. The line in the log. At most once an hour for each reason, so a long wait leaves one legible
---    trail; a rain hold's words carry its figures, so all rain counts as one reason.
+-- 6. The line in the log. The same reason at most once an hour, so a long wait leaves one legible
+--    trail, and the alert's last line is always the reason now: one that comes back after another
+--    is written again. A rain hold's words carry its figures, so all rain counts as one reason.
 -------------------------------------------------------------------------------
 create function public.auto_alarm_log_clear_hold(p_event uuid, p_reason text,
                                                  p_value double precision,
@@ -295,14 +296,17 @@ language plpgsql security definer set search_path = '' as $$
 declare
   area constant text := '^(silent|high|dam|alert):';
   e public.auto_alarm_events;
+  v_last text;
 begin
   select * into e from public.auto_alarm_events where id = p_event;
-  if e.alert_id is null or exists (
-       select 1 from public.audit_log l
-        where l.action = 'auto_all_clear_held' and l.entity = 'alerts'
-          and l.entity_id = e.alert_id::text and l.ts > now() - interval '1 hour'
-          and case when p_reason ~ area then l.details ->> 'reason' = p_reason
-                   else l.details ->> 'reason' !~ area end) then
+  select l.details ->> 'reason' into v_last
+    from public.audit_log l
+   where l.action = 'auto_all_clear_held' and l.entity = 'alerts'
+     and l.entity_id = e.alert_id::text and l.ts > now() - interval '1 hour'
+   order by l.ts desc, l.id desc limit 1;
+  if e.alert_id is null
+     or v_last = p_reason
+     or (v_last !~ area and p_reason !~ area) then
     return;
   end if;
   insert into public.audit_log (actor, action, entity, entity_id, details)
@@ -313,7 +317,7 @@ end $$;
 revoke all on function public.auto_alarm_log_clear_hold(uuid, text, double precision, double precision)
   from public, anon, authenticated;
 comment on function public.auto_alarm_log_clear_hold(uuid, text, double precision, double precision) is
-  'Writes auto_all_clear_held to the audit log, once an hour at most for each alert and reason.';
+  'Writes auto_all_clear_held to the audit log, the same reason for an alert at most once an hour.';
 
 -------------------------------------------------------------------------------
 -- 7. The check itself. Two changes: a gauge's all-clear asks auto_alarm_clear_hold(), when it is

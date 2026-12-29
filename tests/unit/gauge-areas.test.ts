@@ -72,6 +72,7 @@ describe("toHeldClears", () => {
         at: now - 5 * 60_000,
         kind: "silent",
         code: "X.274",
+        drill: false,
       },
     ]);
   });
@@ -93,6 +94,15 @@ describe("toHeldClears", () => {
       ["alert", null],
       ["rain", null],
     ]);
+  });
+
+  it("marks a drill's alert", () => {
+    const [held] = toHeldClears(
+      [row("a", 1, "high:X.1")],
+      [{ id: "a", level: "warning", is_drill: true }],
+      now,
+    );
+    expect(held!.drill).toBe(true);
   });
 
   it("drops a line older than the check would have renewed it", () => {

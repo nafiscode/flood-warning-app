@@ -1012,6 +1012,34 @@ describe("telling the admins", () => {
     expect((await bell()).waiting).toBe(0);
   });
 
+  it("logs a reason again when it comes back after another within the hour", async () => {
+    const alert = await upCouldClear();
+    const event = (
+      await rows<{ id: string }>(
+        db,
+        "select id from public.auto_alarm_events where alert_id = $1",
+        [alert],
+      )
+    )[0]!.id;
+    const log = (reason: string) =>
+      db.query("select public.auto_alarm_log_clear_hold($1, $2, 1, 1)", [event, reason]);
+    for (const reason of ["high:A", "high:A", "silent:B", "high:A", "20 mm", "25 mm", "high:A"])
+      await log(reason);
+    const written = await rows<{ reason: string }>(
+      db,
+      `select details ->> 'reason' as reason from public.audit_log
+        where action = 'auto_all_clear_held' order by id`,
+    );
+    // The last line is always the reason now; rain's changing figures count as one.
+    expect(written.map((r) => r.reason)).toEqual([
+      "high:A",
+      "silent:B",
+      "high:A",
+      "20 mm",
+      "high:A",
+    ]);
+  });
+
   it("counts a silent gauge, another alert and a dam as well, and one alert once", async () => {
     const alert = await upCouldClear();
     for (const reason of ["silent:X", "alert:X", "dam:X", "high:X"]) {

@@ -4715,7 +4715,8 @@
       "reason": {
         "path": "laluan air",
         "manual": "ditambah oleh pentadbir"
-      }
+      },
+      "failed": "Tidak dapat memuatkan kawasan amaran stesen."
     },
     "held": {
       "title": "Pengumuman selamat automatik yang masih menunggu",
@@ -4724,8 +4725,10 @@
       "high": "paras air di stesen {code} masih tinggi",
       "dam": "empangan {code} masih tinggi, atau notis pelepasan airnya masih berkuat kuasa",
       "alert": "amaran lain masih berkuat kuasa di kawasan yang sama",
-      "at": "(disemak {time})",
-      "note": "Amaran kekal seperti sedia ada. Jika perlu, lanjutkan, ganti atau batalkan secara manual."
+      "at": "(sebab terakhir, direkodkan {time})",
+      "note": "Amaran kekal seperti sedia ada. Jika perlu, lanjutkan, ganti atau batalkan secara manual.",
+      "drill": "Latihan",
+      "failed": "Tidak dapat memuatkan sebab pengumuman selamat masih menunggu."
     }
   },
   "lineQuota": {
