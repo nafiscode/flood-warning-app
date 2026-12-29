@@ -2734,3 +2734,7 @@ Choices made while building `pipeline/basins areas`, for the owner to check.
 ## 2026-12-29: the alarm's own all-clear ends a gauge's quiet time
 - **Decision:** a gauge whose alert the alarm has lifted with an automatic all-clear (its own, or the one it was folded into) warns again as soon as its river rises again. A person's all-clear, a cancellation and a dismissed draft still keep the 12 hours. Reservoir quiet time is unchanged, but where a gauge's alert was folded into a reservoir's, the reservoir's all-clear also ends it, so a river still high warns again within minutes. The new alert replaces the alarm's all-clear over the same area. Migration `20261221090400`, not applied.
 - **Reason:** the owner: a river that rose again after "safe to return" raised nothing until 12 hours after the first alert.
+
+## 2026-12-29: the rain and gauge-evidence lines no longer say "Thailand time"
+- **Decision:** the words are removed from those four lines in Thai, Malay and English. The times shown are unchanged.
+- **Reason:** the owner's rule of 13 October: the users are in Thailand, so no clock says whose time it is.
