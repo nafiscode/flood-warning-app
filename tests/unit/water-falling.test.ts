@@ -110,6 +110,11 @@ describe("fallingForZone", () => {
     expect(fallingForZone(list, "44444444-4444-4444-4444-444444444444")).toBeNull();
     expect(fallingForZone(undefined, "11111111-1111-1111-1111-111111111111")).toBeNull();
   });
+
+  it("returns the deepest of two rows for one zone", () => {
+    const two = toZoneFalling([row(), row({ gauge: "X.174", drop_m: 1.4, tambons: ["960103"] })]);
+    expect(fallingForZone(two, "11111111-1111-1111-1111-111111111111")?.gauge).toBe("X.174");
+  });
 });
 
 describe("metres", () => {

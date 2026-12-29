@@ -1342,7 +1342,7 @@
       },
       "gaugeWatch": {
         "title": "Sungai melepasi paras berjaga-jaga",
-        "body": "{count, plural, other {# stesen dengan dua bacaan terakhir melepasi paras berjaga-jaganya sendiri, dan belum ada amaran di kawasan itu. Maklumat untuk pertimbangan anda, bukan cadangan amaran}}"
+        "body": "{count, plural, other {# stesen dengan dua bacaan terakhir melepasi paras berjaga-jaganya sendiri, dan belum ada amaran yang meliputi seluruh kawasannya. Maklumat untuk pertimbangan anda, bukan cadangan amaran}}"
       },
       "heldClear": {
         "title": "Notis selamat pulang belum dihantar",

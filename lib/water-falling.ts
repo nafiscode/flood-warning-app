@@ -3,8 +3,8 @@
  * measurably falling (the owner, 5 Dec 2026).
  *
  * It is a measurement, not a verdict. Everything here is read from `zone_water_falling()`, which
- * compares the newest fresh reading at the gauge that fired the alert against the peak of the
- * last few hours. Nothing in this file, and nothing in the database behind it, can change an
+ * compares the newest fresh reading at a gauge behind the alert against the peak of the last
+ * few hours. Nothing in this file, and nothing in the database behind it, can change an
  * alert's level, cancel it or supersede it - that is the automatic all-clear's job, and its test
  * is far harder (clearly below the line that fired it, for several readings, after six hours, and
  * with the rain asked too). Safety rule 3 is plain that a level is never hidden or downgraded;
@@ -15,11 +15,14 @@
  * all-clear".
  */
 
-/** One zone whose river is falling, as `zone_water_falling()` gives it. */
+/**
+ * One gauge of one zone whose river is falling, as `zone_water_falling()` gives it. A zone may have
+ * several rows; the database gives none where another river over the same ground is not falling.
+ */
 export type ZoneFalling = {
   zoneId: string;
   basin: string;
-  /** The gauge the figures come from: the one that fired the alert, else the zone's key gauge. */
+  /** The gauge the figures come from: one that fired an alert, or the zone's key gauge. */
   gauge: string;
   /** Its newest fresh reading, in metres above mean sea level. */
   value: number;
@@ -31,7 +34,7 @@ export type ZoneFalling = {
   observedAt: string;
   /** When the peak was reached (ISO, UTC). */
   since: string;
-  /** The zone's own tambons, by six-digit DOPA code. */
+  /** The gauge's area (its reviewed list, else its whole zone), by six-digit DOPA code. */
   tambons: string[];
 };
 
@@ -104,7 +107,7 @@ function deepest(found: ZoneFalling[]): ZoneFalling | null {
 }
 
 /**
- * The falling river behind an alert: a zone whose tambons overlap the ones the alert names.
+ * The falling river behind an alert: a gauge whose area overlaps the tambons the alert names.
  *
  * Matching on the alert's own area rather than on the reader's tambon means every screen that
  * holds an alert can show the marker - the home hero, a watched place, the map's alert pager -
@@ -119,7 +122,7 @@ export function fallingForAlert(
   return deepest(falling.filter((f) => f.tambons.some((t) => named.has(t))));
 }
 
-/** The same for one zone on the map, which knows its own id. */
+/** The same for one zone on the map, which knows its own id: the deepest of its rows. */
 export function fallingForZone(
   falling: ZoneFalling[] | undefined,
   zoneId: string,
