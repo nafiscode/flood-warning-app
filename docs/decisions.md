@@ -2694,3 +2694,7 @@ work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
 ## 2026-12-24: an automatic gauge alert covers its own tambon and downstream only
 - **Decision:** the automated alarm's area, sends, map outline and all-clear follow the gauge's own tambon plus the tambons its water passes through downstream, from a list the owner reviews per gauge. No floodplain-beside or upstream tambons are added by the generator; extras are manual only. Unreviewed gauges stay zone-wide, and a reviewed gauge with no rows falls back to its zone. First lists: X.119A, X.274, X.119. The X.119A alert in force (24 Dec 13:05, 26 tambons) is left as it is. Design: `docs/superpowers/specs/2026-12-24-strict-gauge-area-design.md`, amending the 20 Dec design. Not built yet.
 - **Reason:** the X.119A alert reached all 26 Kolok tambons, upstream ones included; the owner asked for own tambon plus downstream, strictly.
+
+## 2026-12-29: the rain and gauge-evidence lines no longer say "Thailand time"
+- **Decision:** the words are removed from those four lines in Thai, Malay and English. The times shown are unchanged.
+- **Reason:** the owner's rule of 13 October: the users are in Thailand, so no clock says whose time it is.
