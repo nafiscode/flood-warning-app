@@ -497,34 +497,33 @@ describe("what the alert replaced", () => {
     expect(await holds()).toEqual([`silent:${up.code}`, `high:${up.code}`]);
   });
 
-  it("holds after a dam release notice until its expected end, or a person if it has none", async () => {
+  it("never lifts a dam release notice it replaced, past its expected end or not", async () => {
     const release = await byHand("watch", upList);
-    const until = (end: string | null) =>
+    const notice = (kind: string, end: string | null) =>
       db.query(
         `update public.alerts set signals_snapshot = jsonb_build_object(
-           'kind', 'dam_release', 'dam_code', 'bang_lang', 'expected_end_at', $2::text)
+           'kind', $2::text, 'dam_code', 'bang_lang', 'expected_end_at', $3::text)
           where id = $1`,
-        [release, end],
+        [release, kind, end],
       );
-    const hours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
-    await until(hours(5));
     // Replaced first by something else, so it is found down the chain.
     const between = await byHand("watch", upList);
     await db.query("update public.alerts set superseded_by = $2 where id = $1", [release, between]);
-    await upCouldClearOver(between);
-    await check();
-    expect(await levels()).toEqual(["watch"]);
+    const alert = await upCouldClearOver(between);
+    const past = new Date(Date.now() - 3600_000).toISOString();
+    for (const [kind, end] of [
+      ["dam_release", past],
+      ["dam_release", null],
+      ["dam_release_end", past],
+    ] as const) {
+      await notice(kind, end);
+      await check();
+      expect(await levels()).toEqual(["watch"]);
+    }
     expect(await holds()).toEqual(["dam:bang_lang"]);
-    await until(null);
-    await check();
-    expect(await levels()).toEqual(["watch"]);
-    // A time that cannot be read is no end at all, and must not stop the alarm's check.
-    await until("tomorrow-ish");
-    await check();
-    expect(await levels()).toEqual(["watch"]);
-    await until(hours(-1));
-    await check();
-    expect(await levels()).toEqual(["return"]);
+    // A person ends it.
+    await cancel(alert);
+    expect(await inForce()).toEqual([]);
   });
 
   it("holds after Watch then Warning while the gauge itself is still near its Watch line", async () => {

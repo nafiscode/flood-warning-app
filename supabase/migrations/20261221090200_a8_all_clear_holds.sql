@@ -11,7 +11,7 @@
  *     gauge's Watch line. A silent gauge is not down;
  *   - a reservoir whose alert this one replaced has not gone down, a ticked reservoir above the
  *     same tambons is at its alarm share, or its alarm is drafted and waiting;
- *   - a dam release notice this one replaced has not reached its expected end;
+ *   - this one replaced a dam release notice: only a person lifts that;
  *   - another alert will stay in force on any of its tambons.
  *
  * Why this cannot become two alerts waiting for each other for ever: an automatic gauge alert that
@@ -142,16 +142,13 @@ begin
        where x.alert_id = any (v_older) and x.dam_code is not null
          and not exists (select 1 from public.auto_alarm_reservoir_cleared(x.dam_code))
       union all
-      -- A dam release notice replaced by this one: the gates are open until the end it gave. With
-      -- no end, or one that cannot be read, only a person can say (they cancel or replace this
-      -- alert). Read with care: an error here would stop the whole alarm.
+      -- A dam release notice replaced by this one, or its "gates closed" notice: never lifted by
+      -- an automatic all-clear, only by a person. The end it gives is when the gates should shut,
+      -- not when the water has passed.
       select coalesce(a.signals_snapshot ->> 'dam_code', 'unknown')
         from public.alerts a
-       where a.id = any (v_older) and a.signals_snapshot ->> 'kind' = 'dam_release'
-         and case when pg_catalog.pg_input_is_valid(a.signals_snapshot ->> 'expected_end_at',
-                                                    'timestamptz')
-                  then (a.signals_snapshot ->> 'expected_end_at')::timestamptz > now()
-                  else true end
+       where a.id = any (v_older)
+         and a.signals_snapshot ->> 'kind' in ('dam_release', 'dam_release_end')
       union all
       -- A reservoir above these tambons whose alarm is drafted and waiting, or which is ticked and
       -- at its alarm share. Not only while it is still filling, as the alarm asks, and not down on
