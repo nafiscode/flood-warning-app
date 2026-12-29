@@ -40,6 +40,17 @@ describe("the warning areas and held all-clears on the signals page", () => {
     expect(form(read).closest("details")).toBeNull();
   });
 
+  it("cannot mark a list with nothing of the gauge's own path in it", () => {
+    const button = (list: typeof area.tambons) =>
+      view({
+        areas: [{ ...area, tambons: list }],
+        areaAction: () => {},
+      }).querySelector<HTMLButtonElement>("[data-signal-area] form button")!;
+    expect(button(area.tambons).disabled).toBe(false);
+    expect(button([{ ...area.tambons[0]!, reason: "manual" }]).disabled).toBe(true);
+    expect(button([]).disabled).toBe(true);
+  });
+
   it("marks a drill and leaves no separator without a zone name", () => {
     const line = view({ held: [held] }).querySelector("[data-held-reason]")!.textContent!;
     expect(line).toContain("held.drill · level.warning:");

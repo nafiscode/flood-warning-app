@@ -37,10 +37,11 @@ def path_cells(pointer: np.ndarray, gauge_rc: tuple[int, int],
 
 def pick_area(own: str, path_km: dict[str, float], manual: dict[str, str],
               min_path_km: float) -> dict[str, str]:
-    """Tambon code -> reason ('path' or 'manual'). Nothing else is ever added."""
-    area = {own: "path"}
+    """Tambon code -> reason ('path' or 'manual'). Nothing else is ever added. A manual entry that
+    repeats a path tambon leaves it 'path': a list needs a path row before it can be reviewed."""
+    area = {c: "manual" for c in manual}
     area.update({c: "path" for c, km in path_km.items() if km >= min_path_km})
-    area.update({c: "manual" for c in manual})
+    area[own] = "path"
     return dict(sorted(area.items()))
 
 

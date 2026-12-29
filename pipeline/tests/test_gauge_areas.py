@@ -51,6 +51,12 @@ def test_pick_area_own_tambon_path_and_manual_only():
     assert got == {"900101": "path", "900103": "path", "900199": "path", "950101": "manual"}
 
 
+def test_pick_area_a_manual_entry_never_relabels_the_path():
+    got = areas.pick_area("900101", {"900102": 2.0, "900103": 0.2},
+                          {"900101": "manual", "900102": "manual", "900103": "manual"}, 0.5)
+    assert got == {"900101": "path", "900102": "path", "900103": "manual"}
+
+
 def test_pick_area_is_never_empty():
     assert areas.pick_area("900101", {}, {}, 0.5) == {"900101": "path"}
 

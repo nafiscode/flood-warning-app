@@ -251,6 +251,8 @@ function AreaBox({
   if (!area) return null;
   const count = area.tambons.length;
   const reviewed = !area.zoneWide;
+  // The database refuses a list with nothing on the gauge's own path, so the button says so first.
+  const canMark = area.tambons.some((x) => x.reason === "path");
   const form = areas?.action ? (
     <form action={areas.action}>
       <input type="hidden" name="station" value={area.stationId} />
@@ -258,7 +260,7 @@ function AreaBox({
       {area.tambons.map((x) => (
         <input key={x.code} type="hidden" name="tambon" value={x.code} />
       ))}
-      <button type="submit" className={buttonSecondary} disabled={!reviewed && count === 0}>
+      <button type="submit" className={buttonSecondary} disabled={!reviewed && !canMark}>
         {t(reviewed ? "area.unmark" : "area.mark")}
       </button>
     </form>
