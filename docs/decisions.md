@@ -2700,3 +2700,12 @@ work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
 - **An automatic gauge alert never replaces a reservoir's alert at the same level.** Reason: the gauge's all-clear would then lift the dam's warning while the dam is still full.
 - **A tambon shows the most severe alert in force on it, not the newest (then the newest among equals).** Reason: safety rule 3, a later and lower alert must never lower the level people see; a person who wants a lower level replaces or cancels the higher alert.
 - **A real alert always comes before a drill, on every screen, whatever their levels and times.** Reason: a drill must never hide a real warning from someone in danger.
+
+## 2026-12-29: the automatic all-clear waits for everything over the same ground
+Migration `20261221090200_a8_all_clear_holds.sql`, not applied to the live database.
+- **A gauge's all-clear waits while another armed gauge whose area touches the alert is silent, or within 0.3 m of its Watch line.** Reason: its own river being down says nothing about the next one, and a wrong all-clear sends people back into flood water. A silent gauge nobody has armed holds nothing.
+- **It also waits for the gauge of any alert it replaced, armed or not, its own earlier Watch included.** Reason: after Watch then Warning, falling 0.3 m under the Warning line can still be above the Watch line.
+- **It also waits for a reservoir whose alert it replaced, until that reservoir passes its own all-clear test.** Reason: a gauge's Evacuate can replace a dam's Warning, and its all-clear would lift the dam's while the dam is still full.
+- **Alerts joined by shared tambons clear together or not at all.** Another alert in force holds the all-clear, unless every alert in the joined group is an automatic gauge alert that could clear now by its own test. Reason: no all-clear may reach a tambon where another alert stays in force, and two automatic alerts must not wait for each other for ever. The cost is an alert standing longer.
+- **All of it is asked when the all-clear is drafted and again when a held draft comes due.** A reservoir's own all-clear is unchanged.
+- **The admins' bell gets a silent line, "All-clear waiting".** Reason: a silent gauge or a person's alert can hold an all-clear for ever, and only a person can end that.

@@ -127,6 +127,7 @@ export const ADMIN_QUEUES = [
   "seasonNotice",
   "silentGauge",
   "gaugeWatch",
+  "heldClear",
 ] as const;
 export type AdminQueue = (typeof ADMIN_QUEUES)[number];
 
@@ -152,6 +153,10 @@ export const ADMIN_QUEUE_HREF: Record<AdminQueue, string> = {
   // A river standing above its own Watch line with nobody warned yet (5 Dec 2026). Advisory: the
   // figures are on the signal dashboard, and only a person issues a Watch (safety rule 2).
   gaugeWatch: "/admin/signals",
+  // An alert whose own river is down, but whose automatic all-clear waits for something over the
+  // same ground (29 Dec 2026): another gauge high or silent, a dam still full, another alert in
+  // force. It may wait for ever on a silent gauge or a person's alert, so somebody has to look.
+  heldClear: "/admin/signals",
 };
 
 /** One queue, as admin_attention() gives it: how many wait, and the newest of them. */

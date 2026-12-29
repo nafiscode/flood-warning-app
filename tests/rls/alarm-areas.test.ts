@@ -402,6 +402,8 @@ describe("quiet time belongs to the gauge", () => {
     await check();
     await ageBy(7);
     await at(up, up.watch - 0.5);
+    // The other armed gauge of the zone has to be reporting, and low, for an all-clear to go.
+    await at(down, down.watch - 1);
     await check();
     const back = await inForce();
     expect(back).toHaveLength(1);
@@ -530,6 +532,8 @@ describe("a held draft that somebody else's alert answered", () => {
     await cancel(hand);
     await ageBy(7);
     await at(up, up.watch - 0.5);
+    // The other armed gauge of the zone has to be reporting, and low, for an all-clear to go.
+    await at(down, down.watch - 1);
     await check();
     const f = await inForce();
     expect(f).toMatchObject([{ level: "return", codes: upList }]);

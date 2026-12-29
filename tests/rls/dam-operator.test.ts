@@ -556,7 +556,7 @@ describe("tying a unit to a dam", () => {
     const actions = await rows<{ action: string }>(
       db,
       `select action from audit_log
-        where action in ('dam_operator_linked', 'dam_operator_unlinked') order by ts`,
+        where action in ('dam_operator_linked', 'dam_operator_unlinked') order by ts, id`,
     );
     expect(actions.map((a) => a.action)).toEqual(["dam_operator_linked", "dam_operator_unlinked"]);
   });

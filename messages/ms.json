@@ -1343,6 +1343,10 @@
       "gaugeWatch": {
         "title": "Sungai melepasi paras berjaga-jaga",
         "body": "{count, plural, other {# stesen dengan dua bacaan terakhir melepasi paras berjaga-jaganya sendiri, dan belum ada amaran di kawasan itu. Maklumat untuk pertimbangan anda, bukan cadangan amaran}}"
+      },
+      "heldClear": {
+        "title": "Notis selamat pulang belum dihantar",
+        "body": "{count, plural, other {# amaran: air di stesennya sudah turun, tetapi “boleh balik rumah” belum dihantar kerana di kawasan yang sama masih ada air tinggi, stesen yang tidak melapor atau amaran lain yang berkuat kuasa. Ia mungkin menunggu lama; anda boleh semak, lanjutkan, ganti atau batalkan}}"
       }
     },
     "teamInstall": {

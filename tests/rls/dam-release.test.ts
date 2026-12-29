@@ -242,7 +242,7 @@ describe("after it has gone out", () => {
     const log = await rows<{ action: string; actor: string }>(
       db,
       `select action, actor from public.audit_log where entity = 'alerts' and entity_id = $1
-        order by ts`,
+        order by ts, id`,
       [id],
     );
     expect(log.map((r) => r.action)).toEqual(["dam_release_sent", "alert_cancelled"]);

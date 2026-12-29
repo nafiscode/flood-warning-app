@@ -1343,6 +1343,10 @@
       "gaugeWatch": {
         "title": "A river is above its Watch line",
         "body": "{count, plural, one {# gauge's last two readings are above its own Watch level, with no alert in force in its area. For your judgement, not a suggestion to publish} other {# gauges' last two readings are above their own Watch levels, with no alert in force in their areas. For your judgement, not a suggestion to publish}}"
+      },
+      "heldClear": {
+        "title": "All-clear waiting",
+        "body": "{count, plural, one {# alert's own water is down, but no “safe to return” has gone out: something over the same ground is still high, silent or in force. It may wait a long time; you can check it, and extend, replace or cancel it} other {# alerts' own water is down, but no “safe to return” has gone out: something over the same ground is still high, silent or in force. They may wait a long time; you can check them, and extend, replace or cancel them}}"
       }
     },
     "teamInstall": {
