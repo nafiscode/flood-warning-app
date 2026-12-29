@@ -93,7 +93,8 @@ export default async function AdminAlerts({
       ? (gaugeRead.data as Record<string, unknown>[])
       : []
   ).map(toGauge);
-  const now = Date.now();
+  // Read once per request: this page is rendered on the server.
+  const now = new Date().getTime();
   const autoAlarms = (
     Array.isArray(autoRead.data) ? (autoRead.data as Record<string, unknown>[]) : []
   )

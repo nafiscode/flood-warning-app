@@ -2730,3 +2730,7 @@ Choices made while building `pipeline/basins areas`, for the owner to check.
 - **A tambon is in when at least 0.5 km of the traced path lies inside it** (`gauge_areas.min_tambon_path_km`); the gauge's own tambon is always in. Reason: a line that clips a corner is noise on a 30 m model. What is left out is named in `areas.md`.
 - **Tambons on the path but outside the gauge's zone are included**, and marked so. Reason: the water does not stop at the zone's edge.
 - **A list needs at least one `path` row before it can be marked reviewed.** A manual entry that repeats a path tambon stays `path`. Reason: manual extras alone must never narrow the alarm.
+
+## 2026-12-29: the rain and gauge-evidence lines no longer say "Thailand time"
+- **Decision:** the words are removed from those four lines in Thai, Malay and English. The times shown are unchanged.
+- **Reason:** the owner's rule of 13 October: the users are in Thailand, so no clock says whose time it is.
