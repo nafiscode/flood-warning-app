@@ -398,7 +398,8 @@ describe("quiet time belongs to the gauge", () => {
     expect(await inForce()).toHaveLength(0);
   });
 
-  it("the same gauge stays quiet after its own all-clear has closed", async () => {
+  /** `up` warns, falls, and the alarm's own all-clear goes out. Returns that all-clear's id. */
+  const warnedThenCleared = async () => {
     await review(up, upList);
     await at(up, up.watch + 0.04);
     await check();
@@ -410,11 +411,55 @@ describe("quiet time belongs to the gauge", () => {
     const back = await inForce();
     expect(back).toHaveLength(1);
     expect(back[0]).toMatchObject({ level: "return", codes: upList });
+    return back[0]!.id;
+  };
+
+  it("the same gauge warns again when its river rises after the alarm's own all-clear", async () => {
+    const allClear = await warnedThenCleared();
     // What alert_auto_close() does to an all-clear an hour later.
-    await db.query("update public.alerts set cancelled_at = now() where id = $1", [back[0]!.id]);
+    await db.query("update public.alerts set cancelled_at = now() where id = $1", [allClear]);
     await at(up, up.watch + 0.04);
     await check();
-    expect(await inForce()).toHaveLength(0);
+    expect(await inForce()).toMatchObject([{ level: "watch", gauge: up.code, codes: upList }]);
+  });
+
+  it("warns again while that all-clear is still showing, and only once", async () => {
+    await warnedThenCleared();
+    await at(up, up.watch + 0.04);
+    await check();
+    await check();
+    expect((await inForce()).map((x) => x.level).sort()).toEqual(["return", "watch"]);
+  });
+
+  it("a gauge whose alert was folded into another's warns again after that one's all-clear", async () => {
+    await review(up, upList);
+    await review(down, downList);
+    await at(up, up.watch + 0.04);
+    await check();
+    await ageBy(1);
+    await at(down, down.watch + 0.04);
+    await check();
+    await ageBy(7);
+    await at(up, up.watch - 0.5);
+    await at(down, down.watch - 1);
+    await check();
+    expect((await inForce()).map((x) => x.level)).toEqual(["return"]);
+    await at(up, up.watch + 0.04);
+    await check();
+    expect((await inForce()).filter((x) => x.level === "watch")).toMatchObject([
+      { gauge: up.code, codes: upList },
+    ]);
+  });
+
+  it("a person's all-clear does not end the gauge's quiet time", async () => {
+    await review(up, upList);
+    await at(up, up.watch + 0.04);
+    await check();
+    const warned = (await inForce())[0]!.id;
+    const byPerson = await byHand("return", upList);
+    await db.query("update public.alerts set superseded_by = $2 where id = $1", [warned, byPerson]);
+    await check();
+    expect(await inForce()).toMatchObject([{ id: byPerson, level: "return" }]);
   });
 });
 

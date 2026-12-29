@@ -2717,7 +2717,7 @@ Migration `20261221090200_a8_all_clear_holds.sql`, not applied to the live datab
 - **Quiet time and dismissals belong to the gauge, not the zone, from the moment of applying.** Only the area an alert reaches waits for a reviewed list. So cancelling one gauge's alert, or dismissing its draft, no longer silences the zone: another ticked gauge of the zone that is above its line publishes at the next check, to the whole zone while its list is unreviewed. To stop a zone, untick its gauges (`docs/runbook.md`). This corrects the earlier wording that nothing changes until a list is reviewed. Reason: a person's word on one river says nothing about another that is still high.
 - **While the alarm is in real mode, a drill it published is not quiet time, for a gauge or a reservoir.** In drill mode a drill counts as before. Reason: a drill in the morning must not silence a real flood that afternoon.
 - **Drafts the old alarm marked "sent" lose their link to the alert they would have replaced** (in `20261221090100`). Reason: the link would hold back that alert's all-clear, and its neighbours', for ever.
-- **Not decided here:** whether a gauge should stay quiet for 12 hours after its own all-clear. It does, as before; that is the owner's call.
+- **Not decided here:** whether a gauge should stay quiet for 12 hours after its own all-clear. It did when this was written; the owner changed it the same day (below).
 
 ## 2026-12-29: the rising-gauge bell and the falling marker follow each gauge's area
 Migration `20261221090300_a8_area_bell_falling.sql`, not applied to the live database.
@@ -2730,3 +2730,7 @@ Choices made while building `pipeline/basins areas`, for the owner to check.
 - **A tambon is in when at least 0.5 km of the traced path lies inside it** (`gauge_areas.min_tambon_path_km`); the gauge's own tambon is always in. Reason: a line that clips a corner is noise on a 30 m model. What is left out is named in `areas.md`.
 - **Tambons on the path but outside the gauge's zone are included**, and marked so. Reason: the water does not stop at the zone's edge.
 - **A list needs at least one `path` row before it can be marked reviewed.** A manual entry that repeats a path tambon stays `path`. Reason: manual extras alone must never narrow the alarm.
+
+## 2026-12-29: the alarm's own all-clear ends a gauge's quiet time
+- **Decision:** a gauge whose alert the alarm has lifted with an automatic all-clear (its own, or the one it was folded into) warns again as soon as its river rises again. A person's all-clear, a cancellation and a dismissed draft still keep the 12 hours. Reservoirs are unchanged. Migration `20261221090400`, not applied.
+- **Reason:** the owner: a river that rose again after "safe to return" raised nothing until 12 hours after the first alert.

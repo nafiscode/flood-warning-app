@@ -174,6 +174,8 @@ What to do when one arrives:
 4. That **gauge** then stays quiet for 12 hours (`quiet_hours`) at that level or lower; a higher
    level publishes again at once. Until the per-gauge area migrations are applied, the whole zone
    stays quiet instead.
+   Once `20261221090400` is applied, the alarm's own all-clear ends that quiet time: if the river
+   rises again, the gauge warns again. A person's all-clear does not end it.
 
 ### To stop a whole zone (once the per-gauge area migrations are applied)
 
@@ -227,7 +229,7 @@ it (no automatic alarm goes out meanwhile). After any push that stopped part way
 cancellations and dismissals: also look at every 5b gauge whose area has no alert at that level in
 force.
 
-Five migrations, `20261221090000` to `20261221090300`, applied with the owner's yes. Each stops by
+Six migrations, `20261221090000` to `20261221090400`, applied with the owner's yes. Each stops by
 itself if a function it replaces is not the one it was written from. From the moment they are in,
 quiet time belongs to each gauge, not the zone.
 
