@@ -201,9 +201,9 @@ Needs the owner, and a machine with the flow-pointer and DEM files `pipeline/bas
 
 - [ ] **Step 1: Open the pull request.** CI runs lint, types, unit, e2e and RLS on a fresh database. Expected: green.
 - [ ] **Step 2: Before merging, list armed gauges with no reading for 3 h** and ask the owner to disarm them or accept that they hold all-clears over their zone (SKN002 has been silent since 3 Dec).
-- [ ] **Step 3: With the owner's yes,** apply the four migrations to `jaga-dev` in order, confirm with `pg_get_functiondef`, then merge. No gauge is reviewed yet, so areas are still whole zones.
+- [ ] **Step 3: With the owner's yes,** run the pre-flight of `docs/runbook.md` ("Applying the per-gauge area migrations"), apply the five migrations (`20261221090000`, `090100`, `090150`, `090200`, `090300`) to `jaga-dev` in order, confirm with `pg_get_functiondef`, then merge. No gauge is reviewed yet, so areas are still whole zones; quiet time and dismissals belong to each gauge at once.
 - [ ] **Step 4: On the pipeline machine:** `node scripts/export-gauge-zones.mjs`; `cd pipeline; uv run python -m basins areas`. Only X.119A, X.274 and X.119 are proposed for review first. Any tambon the owner wants added (a barrage or tidal backwater, the Pattani delta distributaries) goes in `gauge_areas.manual` and is labelled `manual`.
 - [ ] **Step 5: Owner reviews** `areas.md` and the GeoJSON in ArcGIS Pro (UTM 47N), one zone at a time.
 - [ ] **Step 6: With the owner's yes,** load the seed, and the owner marks each gauge reviewed. Review a whole zone in one sitting, so no half-reviewed zone lets a zone-wide neighbour hold narrow all-clears.
-- [ ] **Step 7: One drill per zone** (`auto_alarm.mode`, with the owner's say), check the tambons reached against `areas.md`.
+- [ ] **Step 7: One drill per zone** (`auto_alarm.mode`; never in flood season without the owner's say, because no real automatic alert goes out while the mode is `drill`), check the tambons reached against `areas.md`.
 - [ ] **Step 8: Record** in `docs/decisions.md` and `docs/state.md`; rebuild `areas.md` whenever a gauge is armed or disarmed.
