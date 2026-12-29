@@ -328,7 +328,9 @@ describe("the admin functions", () => {
 
   it("refuses to mark a gauge with no tambons", async () => {
     await as(db, { uid: w.admin });
-    await expectDenied(db, "select public.admin_review_gauge_area($1, true)", [station.id]);
+    expect(
+      await expectDenied(db, "select public.admin_review_gauge_area($1, true)", [station.id]),
+    ).toBe("23514");
     await asOwner(db);
     expect(await rows(db, "select 1 from public.gauge_area_reviews")).toHaveLength(0);
     expect(

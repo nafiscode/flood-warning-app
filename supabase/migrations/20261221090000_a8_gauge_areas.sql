@@ -139,6 +139,8 @@ language plpgsql security definer set search_path = '' as $$
 declare codes text[];
 begin
   perform public.admin_only();
+  -- No list changes between reading it here and marking it; a change waits, then drops the mark.
+  lock table public.gauge_tambons in share mode;
   select array_agg(t.tambon_code order by t.tambon_code) into codes
     from public.gauge_tambons t where t.station_id = p_station;
   if p_reviewed then
