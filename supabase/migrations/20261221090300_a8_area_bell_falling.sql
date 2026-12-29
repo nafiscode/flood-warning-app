@@ -92,7 +92,7 @@ begin
   return query
   -- Alerts in force that ask something of people. The all-clear and Normal are left out: there is
   -- nothing left to mark as improving.
-  with live as (
+  with recursive live as (
     select a.id from public.alerts a
      where a.cancelled_at is null and a.superseded_by is null
        and public.alert_rank(a.level) > 0
@@ -117,17 +117,41 @@ begin
         where s.zone_id = z.zone_id and public.gauge_role(s.id) = 'key'
         limit 1) k
   ),
+  -- What a live alert replaced, down the chain, stopping at an all-clear (as the all-clear's own
+  -- test does). Those rivers may still be up.
+  older as (
+    select a.id from public.alerts a
+      join live l on a.superseded_by = l.id
+     where public.alert_rank(a.level) > 0
+    union
+    select a.id from older o
+      join public.alerts a on a.superseded_by = o.id
+     where public.alert_rank(a.level) > 0
+  ),
+  cand as (
+    select c.zone_id, c.station_id, bool_or(c.own) as own, bool_or(c.raised) as raised,
+           bool_or(c.keyed) as keyed
+      from (select f.zone_id, f.station_id, true as own, true as raised, false as keyed
+              from fired f
+             union all
+            select k.zone_id, k.station_id, true, false, true from keyed k
+             union all
+            -- The gauges of replaced alerts: they can veto, and get no row from this.
+            select e.zone_id, e.station_id, false, true, false
+              from public.auto_alarm_events e
+              join older o on o.id = e.alert_id
+             where e.station_id is not null and e.zone_id is not null) c
+     group by c.zone_id, c.station_id
+  ),
   judged as (
-    select exists (select 1 from fired f where f.station_id = c.station_id) as raised,
+    select c.own, c.raised, c.keyed,
            c.zone_id, w.basin, s.code, l.newest, p.high, l.at, p.at as since,
            public.gauge_area(s.id) as area,
            -- Two fresh readings, not on the way up, and clearly below the window's peak. Anything
            -- else, a silent gauge included, is not falling.
            coalesce(l.k = 2 and l.newest <= l.before and l.newest <= p.high - min_drop, false)
              as down
-      from (select f.zone_id, f.station_id from fired f
-             union
-            select keyed.zone_id, keyed.station_id from keyed) c
+      from cand c
       join public.stations s on s.id = c.station_id
       join public.warning_zones w on w.id = c.zone_id
      cross join lateral (
@@ -153,16 +177,31 @@ begin
   select j.zone_id, j.basin, j.code, j.newest, j.high,
          round((j.high - j.newest)::numeric, 2)::double precision, j.at, j.since, j.area
     from judged j
-   where j.down and cardinality(j.area) > 0
+   where j.own and j.down and cardinality(j.area) > 0
      -- A marker must never read as a reason to stand down: none while another of these rivers in
      -- the same zone is not falling, nor while one that raised an alert over any of the same
-     -- ground is not. (A neighbouring zone's key gauge, brought in by a shared tambon, is not
-     -- enough: it raised nothing.)
+     -- ground is not. A neighbouring zone's key gauge counts too where an alert no gauge raised
+     -- covers this ground and also some of that zone's alone; a shared tambon is not enough.
      and not exists (
        select 1 from judged o
-        where not o.down and (o.zone_id = j.zone_id or (o.raised and o.area && j.area)))
+        where not o.down
+          and (o.zone_id = j.zone_id
+               or (o.raised and o.area && j.area)
+               or (o.keyed and exists (
+                     select 1 from live a
+                      where not exists (select 1 from fired f where f.alert_id = a.id)
+                        and exists (select 1 from public.alert_tambons t
+                                     where t.alert_id = a.id and t.tambon = any (j.area))
+                        and exists (
+                              select 1 from public.alert_tambons t
+                                join public.warning_zone_tambons zt on zt.tambon_code = t.tambon
+                               where t.alert_id = a.id and zt.zone_id = o.zone_id
+                                 and not exists (
+                                       select 1 from public.warning_zone_tambons x
+                                        where x.tambon_code = t.tambon
+                                          and x.zone_id <> o.zone_id))))))
    order by j.zone_id, j.code;
 end $function$;
 
 comment on function public.zone_water_falling() is
-  'Rivers behind an alert in force that are measurably falling, one row per zone and gauge: the gauges of automatic alerts, and the key gauge where another alert is in force, each with its own area. No row while another such river of the zone, or one whose own alert shares the ground, is not falling. A marker for the map, the alert card and the admins - never a level, never an all-clear (safety rule 3).';
+  'Rivers behind an alert in force that are measurably falling, one row per zone and gauge: the gauges of automatic alerts, and the key gauge where another alert is in force, each with its own area. No row while another such river of the zone, one whose own alert (in force or replaced) shares the ground, or one a person''s alert reaches from this ground into its own zone, is not falling. A marker for the map, the alert card and the admins - never a level, never an all-clear (safety rule 3).';

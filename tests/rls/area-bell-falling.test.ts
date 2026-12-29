@@ -224,6 +224,64 @@ describe("the falling marker follows each gauge's area", () => {
     expect(await falling()).toEqual([]);
   });
 
+  it.each([
+    ["flat", 0],
+    ["down by less than the minimum drop", 0.05],
+  ])("a sibling that is only %s takes the marker away", async (_, sag) => {
+    await review(down, downList);
+    await review(up, upList);
+    await gaugeAlert(down, downList);
+    await gaugeAlert(up, upList);
+    await goingDown(down);
+    await readings(up, [
+      [60, up.warning + 0.2],
+      [12, up.warning + 0.2 - sag],
+    ]);
+    expect(await falling()).toEqual([]);
+  });
+
+  it("still judges a replaced alert's gauge, which gets no row of its own", async () => {
+    await review(down, downList);
+    await review(up, upList);
+    const first = await gaugeAlert(up, upList);
+    const second = await gaugeAlert(up, upList);
+    const last = await gaugeAlert(down, downList);
+    // Two replacements deep: up -> up again -> down.
+    for (const [old, by] of [
+      [first, second],
+      [second, last],
+    ])
+      await db.query("update public.alerts set superseded_by = $2 where id = $1", [old, by]);
+    await goingDown(down);
+    await goingDown(up);
+    expect((await falling()).map((r) => r.gauge)).toEqual([down.code]);
+    await goingUp(up);
+    expect(await falling()).toEqual([]);
+  });
+
+  it("a person's alert reaching into another zone lets that zone's river veto", async () => {
+    // A tambon of another zone alone, where that zone has a key gauge (silent here).
+    const [far] = await rows<{ tambon: string; station: string }>(
+      db,
+      `select t.tambon_code as tambon, s.id as station
+         from public.warning_zone_tambons t
+         join public.stations s on s.zone_id = t.zone_id and public.gauge_role(s.id) = 'key'
+        where t.zone_id <> $1
+          and not exists (select 1 from public.warning_zone_tambons o
+                           where o.tambon_code = t.tambon_code and o.zone_id <> t.zone_id)
+        order by 1 limit 1`,
+      [down.zone_id],
+    );
+    await db.query("delete from public.observations where station_id = $1", [far!.station]);
+    await review(down, downList);
+    await gaugeAlert(down, downList);
+    await goingDown(down);
+    await personAlert("watch", [far!.tambon]);
+    expect(await falling()).toHaveLength(1); // not over this ground
+    await personAlert("watch", [downList[0]!, far!.tambon]);
+    expect(await falling()).toEqual([]);
+  });
+
   it("adds the key gauge where a person's alert is also in force", async () => {
     await review(up, upList);
     await gaugeAlert(up, upList);
@@ -231,18 +289,6 @@ describe("the falling marker follows each gauge's area", () => {
     await goingDown(up);
     await goingDown(down);
     const f = await falling();
-    console.log(
-      await rows(
-        db,
-        "select level, superseded_by, cancelled_at, (select count(*) from alert_tambons t where t.alert_id=a.id) n from alerts a where cancelled_at is null",
-      ),
-      await rows(
-        db,
-        "select value, ts, station_id from observations where station_id = any($1) order by 3,2",
-        [[down.id, up.id]],
-      ),
-      down.id,
-    );
     expect(f.map((r) => r.gauge)).toEqual([down.code, up.code].sort());
     expect(f.find((r) => r.gauge === down.code)!.tambons).toEqual(zoneCodes);
   });
