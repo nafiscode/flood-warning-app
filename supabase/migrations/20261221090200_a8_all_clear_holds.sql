@@ -36,7 +36,7 @@ declare
   installed text;
 begin
   for f in select * from (values
-      ('public.auto_alarm_check()', 'b09acee378e60a5d3c78fb70c48f277d'),
+      ('public.auto_alarm_check()', 'af80bb90d8d5ffd4f0deb40d05871484'),
       ('public.admin_attention()', '4354bf067ff96eb992b8b793de5c8c2e')) as v(signature, body) loop
     select md5(replace(p.prosrc, E'\r', '')) into installed
       from pg_proc p where p.oid = to_regprocedure(f.signature);
@@ -371,7 +371,10 @@ begin
          -- while it stands. Once it is cancelled, nothing has been said for this gauge.
          and x.status in ('pending', 'auto_published', 'dismissed')
          and not (x.status = 'auto_published'
-                  and public.auto_alarm_folded_into_cancelled(x.alert_id)));
+                  and public.auto_alarm_folded_into_cancelled(x.alert_id))
+         -- A drill warned nobody, so it never silences a real alarm (29 Dec 2026).
+         and (v_drill or not exists (select 1 from public.alerts d
+                                      where d.id = x.alert_id and d.is_drill)));
     -- Skipped only when every tambon of the area is already warned at this level or worse.
     continue when public.auto_alarm_covered(v_area, r.level, now() - interval '48 hours', v_drill);
     update public.auto_alarm_events set status = 'replaced', decided_at = now()
@@ -403,7 +406,10 @@ begin
        where x.dam_code = g.dam_code and x.level <> 'return'
          and public.alert_rank(x.level) >= public.alert_rank(r.level)
          and (x.status = 'pending' or x.created_at > now() - make_interval(hours => quiet))
-         and x.status in ('pending', 'sent', 'auto_published', 'dismissed'));
+         and x.status in ('pending', 'sent', 'auto_published', 'dismissed')
+         -- A drill warned nobody, so it never silences a real alarm (29 Dec 2026).
+         and (v_drill or not exists (select 1 from public.alerts d
+                                      where d.id = x.alert_id and d.is_drill)));
     continue when exists (
       select 1 from public.alerts al join public.alert_tambons at on at.alert_id = al.id
         join public.dam_tambons dt on dt.tambon_code = at.tambon and dt.dam_code = g.dam_code

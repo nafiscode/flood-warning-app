@@ -8,8 +8,10 @@
  *    warn, and an alert stops a new one only when every tambon of the area is covered;
  *  - a new alert replaces what lies wholly inside it: lower ones, and at the same level only the
  *    alarm's own, never a person's;
- *  - a false alarm an admin cancels takes no other gauge's warning down with it.
+ *  - a false alarm an admin cancels takes no other gauge's warning down with it;
+ *  - a drill never counts as quiet time for a real alarm, a gauge's or a reservoir's.
  */
+import { readFileSync } from "node:fs";
 import type { Client } from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { as, asOwner, connect, expectDenied, rows } from "./db";
@@ -539,6 +541,31 @@ describe("a held draft that somebody else's alert answered", () => {
     expect(f).toMatchObject([{ level: "return", codes: upList }]);
     expect(await supersededBy(watch)).toBe(f[0]!.id);
   });
+
+  it("nor does one the old alarm marked sent, once the migration's repair has run", async () => {
+    await review(up, upList);
+    await at(up, up.watch + 0.04);
+    await check();
+    const watch = (await inForce())[0]!.id;
+    await ageBy(7);
+    // What the alarm before 20261221090100 left behind: 'sent', still naming the alert.
+    await db.query(
+      `insert into public.auto_alarm_events (zone_id, station_id, level, value, threshold,
+                                             observed_at, deadline, status, supersedes)
+         values ($1, $2, 'warning', 1, 1, now(), now(), 'sent', $3)`,
+      [up.zone_id, up.id, watch],
+    );
+    await at(up, up.watch - 0.5);
+    await at(down, down.watch - 1);
+    await check();
+    expect(await inForce()).toMatchObject([{ id: watch }]);
+    const sql = readFileSync("supabase/migrations/20261221090100_a8_alarm_by_area.sql", "utf8");
+    const repair = sql.match(/^update public\.auto_alarm_events set supersedes = null[^;]*;/m);
+    expect(repair).not.toBeNull();
+    await db.query(repair![0]);
+    await check();
+    expect(await inForce()).toMatchObject([{ level: "return", codes: upList }]);
+  });
 });
 
 describe("a reservoir's alert", () => {
@@ -616,6 +643,74 @@ describe("drills", () => {
     const f = await inForce();
     expect(f).toHaveLength(2);
     expect(f.every((x) => x.is_drill)).toBe(true);
+  });
+
+  it("a gauge's drill is not quiet time for its real alarm, but is for its next drill", async () => {
+    await mode("drill");
+    await review(up, upList);
+    await at(up, up.watch + 0.04);
+    await check();
+    const drill = (await inForce())[0]!;
+    expect(drill.is_drill).toBe(true);
+    await cancel(drill.id);
+    await ageBy(1);
+    await check();
+    expect(await inForce()).toHaveLength(0);
+
+    await mode("real");
+    await check();
+    const f = await inForce();
+    expect(f).toMatchObject([{ gauge: up.code, is_drill: false, codes: upList }]);
+    // A real one still is.
+    await cancel(f[0]!.id);
+    await check();
+    expect(await inForce()).toHaveLength(0);
+  });
+
+  it("a drill still in force does not silence the real alarm either", async () => {
+    await mode("drill");
+    await review(up, upList);
+    await at(up, up.watch + 0.04);
+    await check();
+    await mode("real");
+    await check();
+    expect((await inForce()).map((x) => x.is_drill).sort()).toEqual([false, true]);
+  });
+
+  it("a reservoir's drill is not quiet time for its real alarm, but is for its next drill", async () => {
+    const dam = "khlong_chamrai";
+    await db.query("delete from public.dam_tambons where dam_code = $1", [dam]);
+    await db.query(
+      `insert into public.dam_tambons (dam_code, source, tambon_code, via)
+       select d.code, d.geometry_source, c, (enum_range(null::public.dam_reach_kind))[1]
+         from public.dams d, unnest($2::text[]) c where d.code = $1`,
+      [dam, upList],
+    );
+    await as(db, { uid: w.admin });
+    await db.query("select public.admin_set_auto_alarm_dam($1, true)", [dam]);
+    await asOwner(db);
+    await db.query("delete from public.dam_readings where dam_code = $1", [dam]);
+    await db.query(
+      `insert into public.dam_readings (dam_code, observed_at, storage_mcm, window_h)
+       select $1, now() - make_interval(hours => r.h), d.storage_max_mcm * r.share, 24
+         from public.dams d, (values (2, 0.99), (26, 0.97)) r (h, share) where d.code = $1`,
+      [dam],
+    );
+    await mode("drill");
+    await check();
+    const drill = (await inForce())[0]!;
+    expect(drill).toMatchObject({ is_drill: true, level: "warning", codes: upList });
+    await cancel(drill.id);
+    await check();
+    expect(await inForce()).toHaveLength(0);
+
+    await mode("real");
+    await check();
+    const f = await inForce();
+    expect(f).toMatchObject([{ is_drill: false, level: "warning", codes: upList }]);
+    await cancel(f[0]!.id);
+    await check();
+    expect(await inForce()).toHaveLength(0);
   });
 });
 
