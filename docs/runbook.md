@@ -216,6 +216,11 @@ admin's phone rings with a deadline, and the gauge is marked **"Reading looks wr
 
 ### Applying the per-gauge area migrations
 
+**First** run `npm run db:migrations`. `20261221090000` and `20261221090100` must show as not
+applied. An earlier cut of both (21 December, same numbers, different contents) was on this branch;
+if either was ever applied, `db:push` would silently skip the new file. Then stop and rewrite them
+under new numbers.
+
 Safest is to switch the `jaga-auto-alarm` cron job off just before the push and on again just after
 it (no automatic alarm goes out meanwhile). After any push that stopped part way, also check
 `/admin/alerts` for a lower alert published over a higher one. In the check below, 5a lists only
