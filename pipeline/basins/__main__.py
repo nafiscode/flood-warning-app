@@ -8,6 +8,9 @@ Commands
                     should be drafted for. Writes <mouth>.geojson and prints the table
   ridge <CODE>      is the river next door really a separate basin? The highest ground between
   zone <mouth>      the SQL seed for a warning zone over that basin (printed, or --write)
+  areas             each gauge's proposed warning area, its own tambon plus downstream: writes
+                    supabase/seed/66_gauge_tambons.sql, basins/areas.md and out/basins/areas/.
+                    Needs out/basins/zones.json (node scripts/export-gauge-zones.mjs)
 
 Why this module exists: on 4 Dec 2026 X.73 was armed on a warning zone drawn as a district
 outline. The flow network says the water at X.73 leaves that district after 1.3 km and reaches
@@ -34,6 +37,7 @@ import yaml
 from ingest_thaiwater.settings import PIPELINE_DIR, data_dir
 from thresholds import basins as tb_basins
 
+from . import areas as areas_mod
 from . import flow, pick, report as report_mod
 from . import seed as seed_mod
 
@@ -337,6 +341,25 @@ def cmd_zone(cfg: dict, key: str, write: bool) -> int:
     return 0
 
 
+def cmd_areas(cfg: dict) -> int:
+    out = output_dir(cfg)
+    zones_path = out / "zones.json"
+    missing = areas_mod.missing_input(cfg, zones_path)
+    if missing:
+        print(f"missing {missing.name} ({missing}). Nothing written.")
+        return 1
+    zones = json.load(open(zones_path, encoding="utf-8"))
+    g = Grids(cfg)
+    results = areas_mod.build(g, zones, cfg)
+    seed_path = PIPELINE_DIR.parent / "supabase" / "seed" / areas_mod.SEED_NAME
+    report_path = Path(__file__).with_name("areas.md")
+    areas_mod.write(zones, results, g.tambons[1], out, seed_path, report_path)
+    for r in results:
+        print(f"{r['code']:9s} " + (f"{len(r['area'])} tambons" if r["area"] else f"no list: {r['why']}"))
+    print(f"\n{seed_path}\n{report_path}")
+    return 0
+
+
 def main(argv=None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     p = argparse.ArgumentParser(prog="basins", description=__doc__,
@@ -347,6 +370,7 @@ def main(argv=None) -> int:
     bas = sub.add_parser("basin"); bas.add_argument("mouth")
     rid = sub.add_parser("ridge"); rid.add_argument("code")
     zon = sub.add_parser("zone"); zon.add_argument("mouth"); zon.add_argument("--write", action="store_true")
+    sub.add_parser("areas")
     args = p.parse_args(argv)
     cfg = load_config()
     if args.cmd == "gauges":
@@ -359,6 +383,8 @@ def main(argv=None) -> int:
         return cmd_ridge(cfg, args.code)
     if args.cmd == "zone":
         return cmd_zone(cfg, args.mouth, args.write)
+    if args.cmd == "areas":
+        return cmd_areas(cfg)
     return 1
 
 

@@ -103,3 +103,12 @@ gauges:
   # A path shorter than this means the gauge sits at the coast or in the lagoon, where D8 over a
   # flat tidal surface says nothing useful. Reported, but marked, and never zoned from.
   min_path_km: 1.0
+
+# Each river gauge's own warning area (`areas`; the owner, 24 Dec 2026): its own tambon plus the
+# tambons its water passes through downstream, within its zone.
+gauge_areas:
+  # A tambon (other than the gauge's own) needs this much of the traced line inside it; less is a
+  # sliver clipped on the way past. A choice for the owner to check at review.
+  min_tambon_path_km: 0.5
+  # Extras, by hand only, in or outside the zone:  X.119A: {"960101": manual}
+  manual: {}
