@@ -521,7 +521,12 @@ describe("what the alert replaced", () => {
       expect(await levels()).toEqual(["watch"]);
     }
     expect(await holds()).toEqual(["dam:bang_lang"]);
-    // A person ends it.
+    // A notice that had been cancelled is skipped; and a person can always end the alert.
+    await db.query("savepoint s");
+    await db.query("update public.alerts set cancelled_at = now() where id = $1", [release]);
+    await check();
+    expect(await levels()).toEqual(["return"]);
+    await db.query("rollback to savepoint s");
     await cancel(alert);
     expect(await inForce()).toEqual([]);
   });
@@ -890,7 +895,65 @@ describe("a held all-clear draft coming due", () => {
   });
 });
 
-describe("a reservoir's all-clear is unchanged", () => {
+describe("a reservoir's all-clear", () => {
+  /** The reservoir's Warning, seven hours old, which replaced a release notice; and its fall. */
+  const damOverRelease = async () => {
+    const release = await byHand("watch", upList);
+    await db.query(
+      `update public.alerts set signals_snapshot = jsonb_build_object(
+         'kind', 'dam_release', 'dam_code', $2::text) where id = $1`,
+      [release, DAM],
+    );
+    const dam = await damAlert(upList);
+    await db.query("update public.alerts set superseded_by = $2 where id = $1", [release, dam]);
+    await ageBy(7);
+    await damFull(0.8);
+    return { release, dam };
+  };
+  const cancelNotice = (id: string) =>
+    db.query("update public.alerts set cancelled_at = now() where id = $1", [id]);
+
+  it("never lifts a release notice its alert replaced, and the bell says so", async () => {
+    const { release, dam } = await damOverRelease();
+    await check();
+    expect((await inForce()).map((x) => x.id)).toEqual([dam]);
+    expect(await holds()).toEqual([`dam:${DAM}`]);
+    await as(db, { uid: w.admin });
+    expect(
+      await rows(
+        db,
+        "select waiting, newest_id from public.admin_attention() where queue = 'heldClear'",
+      ),
+    ).toEqual([{ waiting: 1, newest_id: dam }]);
+    await asOwner(db);
+    // A notice somebody had cancelled is no longer anything to lift.
+    await cancelNotice(release);
+    await check();
+    expect(await levels()).toEqual(["return"]);
+  });
+
+  it("lapses when a held draft of it comes due over such a notice", async () => {
+    const { release, dam } = await damOverRelease();
+    const draft = () =>
+      db.query(
+        `insert into public.auto_alarm_events (dam_code, level, value, threshold, observed_at,
+                                               deadline, supersedes, held_reason)
+           values ($1, 'return', 4.8, 5.1, now(), now() - interval '1 minute', $2, 'test')`,
+        [DAM, dam],
+      );
+    await draft();
+    await check();
+    expect((await inForce()).map((x) => x.id)).toEqual([dam]);
+    expect(
+      await rows(db, "select status from public.auto_alarm_events where level = 'return'"),
+    ).toEqual([{ status: "lapsed" }]);
+    expect(await holds()).toEqual([`dam:${DAM}`]);
+    await cancelNotice(release);
+    await draft();
+    await check();
+    expect(await levels()).toEqual(["return"]);
+  });
+
   it("goes when the reservoir is down, whatever a gauge or a person says there", async () => {
     await review(down, downList);
     await at(down, down.watch - 0.1);
@@ -1004,6 +1067,7 @@ describe("the helpers", () => {
         "public.gauge_watch_line(gen_random_uuid())",
         "public.auto_alarm_gauges_hold(gen_random_uuid())",
         "public.auto_alarm_clearable(gen_random_uuid())",
+        "public.auto_alarm_release_hold(gen_random_uuid())",
         "public.auto_alarm_clear_hold(gen_random_uuid())",
         "public.auto_alarm_log_clear_hold(gen_random_uuid(), 'x', 1, 1)",
       ]) {

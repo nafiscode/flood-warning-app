@@ -11,7 +11,8 @@
  *     gauge's Watch line. A silent gauge is not down;
  *   - a reservoir whose alert this one replaced has not gone down, a ticked reservoir above the
  *     same tambons is at its alarm share, or its alarm is drafted and waiting;
- *   - this one replaced a dam release notice: only a person lifts that;
+ *   - this one replaced a dam release notice: only a person lifts that. This is the one test a
+ *     reservoir's all-clear asks as well; nothing else in it moves;
  *   - another alert will stay in force on any of its tambons.
  *
  * Why this cannot become two alerts waiting for each other for ever: an automatic gauge alert that
@@ -21,7 +22,7 @@
  * person's alert further along. So the whole group of alerts joined by shared tambons is looked
  * at, and it clears together or not at all.
  *
- * What does not move: the thresholds, the margin, the rain hold, a reservoir's own all-clear, and
+ * What does not move: the thresholds, the margin, the rain hold, and
  * everything that raises an alert. This only ever delays an all-clear (safety rule 2).
  */
 
@@ -75,7 +76,33 @@ comment on function public.gauge_watch_line(uuid) is
   'when it has no line at all.';
 
 -------------------------------------------------------------------------------
--- 2. Does a river or a dam over the same ground hold this alert's all-clear?
+-- 2. Did this alert replace a dam release notice, directly or down the chain?
+-------------------------------------------------------------------------------
+create function public.auto_alarm_release_hold(p_alert uuid) returns text
+language sql stable security definer set search_path = '' as $$
+  -- Stops at an all-clear: what lies beyond one has been answered already. A notice somebody
+  -- cancelled is passed over, but not what it had itself replaced.
+  with recursive older as (
+    select a.id, a.cancelled_at, a.signals_snapshot from public.alerts a
+     where a.superseded_by = p_alert and public.alert_rank(a.level) > 0
+    union
+    select a.id, a.cancelled_at, a.signals_snapshot
+      from older o join public.alerts a on a.superseded_by = o.id
+     where public.alert_rank(a.level) > 0)
+  select 'dam:' || coalesce(o.signals_snapshot ->> 'dam_code', 'unknown')
+    from older o
+   where o.cancelled_at is null
+     and o.signals_snapshot ->> 'kind' in ('dam_release', 'dam_release_end')
+   order by 1 limit 1;
+$$;
+revoke all on function public.auto_alarm_release_hold(uuid) from public, anon, authenticated;
+comment on function public.auto_alarm_release_hold(uuid) is
+  'dam:<dam> when this alert replaced a dam release notice, or its "gates closed" notice, that '
+  'nobody cancelled; else null. No automatic all-clear lifts one, a gauge''s or a reservoir''s: '
+  'the end it gives is when the gates should shut, not when the water has passed.';
+
+-------------------------------------------------------------------------------
+-- 3. Does a river or a dam over the same ground hold this alert's all-clear?
 -------------------------------------------------------------------------------
 create function public.auto_alarm_gauges_hold(p_event uuid) returns text
 language plpgsql stable security definer set search_path = '' as $$
@@ -129,6 +156,9 @@ begin
    where l.line is not null
      and not exists (select 1 from public.auto_alarm_gauge_cleared(l.id, l.line))
    order by (l.top >= l.line - margin) desc nulls last, l.code limit 1;
+  if v_found is null then
+    v_found := public.auto_alarm_release_hold(me.alert_id);
+  end if;
   if v_found is not null then
     return v_found;
   end if;
@@ -141,14 +171,6 @@ begin
         from public.auto_alarm_events x
        where x.alert_id = any (v_older) and x.dam_code is not null
          and not exists (select 1 from public.auto_alarm_reservoir_cleared(x.dam_code))
-      union all
-      -- A dam release notice replaced by this one, or its "gates closed" notice: never lifted by
-      -- an automatic all-clear, only by a person. The end it gives is when the gates should shut,
-      -- not when the water has passed.
-      select coalesce(a.signals_snapshot ->> 'dam_code', 'unknown')
-        from public.alerts a
-       where a.id = any (v_older)
-         and a.signals_snapshot ->> 'kind' in ('dam_release', 'dam_release_end')
       union all
       -- A reservoir above these tambons whose alarm is drafted and waiting, or which is ticked and
       -- at its alarm share. Not only while it is still filling, as the alarm asks, and not down on
@@ -177,7 +199,7 @@ comment on function public.auto_alarm_gauges_hold(uuid) is
   'silent:<gauge>, dam:<dam>, or null.';
 
 -------------------------------------------------------------------------------
--- 3. Could this automatic gauge alert clear now, other alerts aside? It must say yes only where
+-- 4. Could this automatic gauge alert clear now, other alerts aside? It must say yes only where
 --    the all-clear loop of auto_alarm_check() would go on to publish, so the first test repeats
 --    that loop's own conditions: change one, change both.
 -------------------------------------------------------------------------------
@@ -216,7 +238,7 @@ comment on function public.auto_alarm_clearable(uuid) is
   'trusted, no water over the same ground holding it, no draft waiting.';
 
 -------------------------------------------------------------------------------
--- 4. Everything over the same ground that holds a gauge's all-clear, or null.
+-- 5. Everything over the same ground that holds a gauge's all-clear, or null.
 -------------------------------------------------------------------------------
 create function public.auto_alarm_clear_hold(p_event uuid) returns text
 language plpgsql stable security definer set search_path = '' as $$
@@ -263,7 +285,7 @@ comment on function public.auto_alarm_clear_hold(uuid) is
   'stay in force. Null when nothing holds it.';
 
 -------------------------------------------------------------------------------
--- 5. The line in the log. At most once an hour for each reason, so a long wait leaves one legible
+-- 6. The line in the log. At most once an hour for each reason, so a long wait leaves one legible
 --    trail; a rain hold's words carry its figures, so all rain counts as one reason.
 -------------------------------------------------------------------------------
 create function public.auto_alarm_log_clear_hold(p_event uuid, p_reason text,
@@ -294,8 +316,9 @@ comment on function public.auto_alarm_log_clear_hold(uuid, text, double precisio
   'Writes auto_all_clear_held to the audit log, once an hour at most for each alert and reason.';
 
 -------------------------------------------------------------------------------
--- 6. The check itself. Two changes: a gauge's all-clear asks auto_alarm_clear_hold(), when it is
+-- 7. The check itself. Two changes: a gauge's all-clear asks auto_alarm_clear_hold(), when it is
 --    drafted and again when a held draft comes due, and the all-clear loop now runs last.
+--    A reservoir's asks only auto_alarm_release_hold(), at the same two moments.
 --    "create or replace" keeps the grants.
 -------------------------------------------------------------------------------
 create or replace function public.auto_alarm_check()
@@ -447,16 +470,15 @@ begin
       -- the draft was held for the admins, another alert, a river or new rain may have overtaken
       -- it. It lapses rather than publishes, and the all-clear loop is free to draft another the
       -- moment that is over - a lapsed event blocks nothing.
-      if e.dam_code is null then
-        select x.id into v_new from public.auto_alarm_events x
-         where x.alert_id = e.supersedes and x.status = 'auto_published' limit 1;
-        v_wait := public.auto_alarm_clear_hold(v_new);
-        if v_wait is not null then
-          update public.auto_alarm_events set status = 'lapsed', decided_at = now(),
-                 note = 'held by something over the same ground: ' || v_wait where id = e.id;
-          perform public.auto_alarm_log_clear_hold(v_new, v_wait, r.value, r.threshold);
-          continue;
-        end if;
+      select x.id into v_new from public.auto_alarm_events x
+       where x.alert_id = e.supersedes and x.status = 'auto_published' limit 1;
+      v_wait := case when e.dam_code is null then public.auto_alarm_clear_hold(v_new)
+                     else public.auto_alarm_release_hold(e.supersedes) end;
+      if v_wait is not null then
+        update public.auto_alarm_events set status = 'lapsed', decided_at = now(),
+               note = 'held by something over the same ground: ' || v_wait where id = e.id;
+        perform public.auto_alarm_log_clear_hold(v_new, v_wait, r.value, r.threshold);
+        continue;
       end if;
       v_rain := public.auto_alarm_rain_holds(e.zone_id);
       if v_rain is not null then
@@ -515,12 +537,12 @@ begin
 
     -- The water is down here. Is anything over the same ground still high, silent or in force?
     -- (29 Dec 2026.) Asked before the rain, so that a wet spell never hides it from the bell.
-    if e.dam_code is null then
-      v_wait := public.auto_alarm_clear_hold(e.event);
-      if v_wait is not null then
-        perform public.auto_alarm_log_clear_hold(e.event, v_wait, r.value, r.threshold);
-        continue;
-      end if;
+    -- A reservoir's own all-clear waits only for a release notice its alert replaced.
+    v_wait := case when e.dam_code is null then public.auto_alarm_clear_hold(e.event)
+                   else public.auto_alarm_release_hold(e.alert) end;
+    if v_wait is not null then
+      perform public.auto_alarm_log_clear_hold(e.event, v_wait, r.value, r.threshold);
+      continue;
     end if;
 
     -- Is it still raining on the zone? (5 Dec 2026.) A reservoir notice covers the tambons below
@@ -546,7 +568,7 @@ begin
 end $function$;
 
 -------------------------------------------------------------------------------
--- 7. The admins' bell: one more queue, heldClear. Nothing else in it moves.
+-- 8. The admins' bell: one more queue, heldClear. Nothing else in it moves.
 -------------------------------------------------------------------------------
 create or replace function public.admin_attention()
  RETURNS TABLE(queue text, waiting integer, newest_id text, newest_at timestamp with time zone)
