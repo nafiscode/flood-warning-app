@@ -392,6 +392,8 @@ const SEA = "jaga-sea";
 const SEA_LABEL = "jaga-sea-label";
 /** A neutral hollow ring: a reference across the border, never a gauge of ours or a status. */
 const MALAYSIA = "jaga-malaysia";
+/** The ring's light edge: ink alone is lost on the satellite picture. */
+const MALAYSIA_HALO = "jaga-malaysia-halo";
 const MALAYSIA_ATTRIBUTION = "data.gov.my (CC BY 4.0)";
 const GAUGES = "jaga-gauges";
 const GAUGE_LABEL = "jaga-gauge-label";
@@ -1828,6 +1830,24 @@ export function MapView({
             });
           } else if (held.current.get(MALAYSIA) !== malaysiaData) source.setData(malaysiaData);
           held.current.set(MALAYSIA, malaysiaData);
+          // Under our own gauges, so a Thai mark is never covered by a foreign one.
+          const under = m.getLayer(GAUGES) ? GAUGES : undefined;
+          if (!m.getLayer(MALAYSIA_HALO)) {
+            m.addLayer(
+              {
+                id: MALAYSIA_HALO,
+                type: "circle",
+                source: MALAYSIA,
+                paint: {
+                  "circle-radius": 6.5,
+                  "circle-opacity": 0,
+                  "circle-stroke-width": 6,
+                  "circle-stroke-color": halo(),
+                },
+              },
+              under,
+            );
+          }
           if (!m.getLayer(MALAYSIA)) {
             m.addLayer(
               {
@@ -1841,10 +1861,10 @@ export function MapView({
                   "circle-stroke-color": ink(),
                 },
               },
-              // Under our own gauges, so a Thai mark is never covered by a foreign one.
-              m.getLayer(GAUGES) ? GAUGES : undefined,
+              under,
             );
           }
+          m.setPaintProperty(MALAYSIA_HALO, "circle-stroke-color", halo());
           m.setPaintProperty(MALAYSIA, "circle-stroke-color", ink());
         }
         /*

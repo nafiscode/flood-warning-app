@@ -77,6 +77,15 @@ Not built: **no automatic rule uses Malaysian data.**
 `lib/malaysia-candidate-evidence.ts` is a shadow adapter that only its own test
 imports. No SQL, pipeline, threshold, dispatch or notification has changed.
 
+Checked by Friday, 30 Dec 2026: typecheck, lint and unit tests; a local dev
+server at 360 px with the switch on and synthetic readings. Fixed then: the
+"unavailable" message showed while the first answer was still loading, and the
+ring was nearly invisible on the satellite picture. Not run: e2e. Not tried: a
+real phone, or a live feed (the real route answered with no points).
+
+Differs from the request above: no rain stations are drawn. At the zoom of the
+whole area the Rantau Panjang ring sits partly under Thai gauge X.119A.
+
 ## Acceptance gate for using Malaysia in the automatic alert rule
 
 Nafis's aim: a Malaysian observation should eventually add positive

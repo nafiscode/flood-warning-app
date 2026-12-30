@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
 
 import type { MalaysiaPoint } from "@/lib/malaysia-live";
 import { OPEN_DATA_LICENSE, REGIONS, jpsLinks } from "@/lib/malaysia-reference";
@@ -19,22 +20,37 @@ function Ring() {
   );
 }
 
+/** How long to wait for the first answer before saying there is no data (the source has 6 s). */
+const FIRST_ANSWER_MS = 8_000;
+
 /**
  * The switch for the Malaysian river layer, and what it says when on. With no live reading it says
  * so and points at the official sources: it never shows an old value or a remembered mark.
  */
 export function MalaysiaSwitch({
   on,
+  answered = true,
   count,
   onToggle,
   chipClass,
 }: {
   on: boolean;
+  /** False until the route has answered once. */
+  answered?: boolean;
   count: number;
   onToggle: (on: boolean) => void;
   chipClass: string;
 }) {
   const t = useTranslations("map.malaysia");
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const timer = window.setTimeout(() => setWaited(true), FIRST_ANSWER_MS);
+    return () => {
+      window.clearTimeout(timer);
+      setWaited(false);
+    };
+  }, [on]);
   return (
     <div className="flex flex-col gap-1" data-malaysia-switch="true">
       <button
@@ -53,7 +69,7 @@ export function MalaysiaSwitch({
           {t("count", { count })} {t("source")}
         </span>
       )}
-      {on && count === 0 && (
+      {on && count === 0 && (answered || waited) && (
         <div role="status" data-malaysia-state="unavailable" className="flex flex-col gap-1">
           <p className="font-medium">{t("unavailable")}</p>
           <p className={hint}>{t("unavailableNote")}</p>

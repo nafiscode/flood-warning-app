@@ -263,7 +263,12 @@ export type DashboardViewProps = {
    * coverage and never a status. Left out unless switched on for the deployment, and then no
    * switch, layer or card exists. The person has it off until they turn it on.
    */
-  malaysia?: { points: MalaysiaPoint[]; on: boolean; onToggle: (on: boolean) => void };
+  malaysia?: {
+    points: MalaysiaPoint[];
+    answered?: boolean;
+    on: boolean;
+    onToggle: (on: boolean) => void;
+  };
 };
 
 /** A status the server wrote this long before it reached us came out of the phone's cache. */
@@ -2678,6 +2683,7 @@ export function DashboardView(props: DashboardViewProps) {
                 {malaysia && (
                   <MalaysiaSwitch
                     on={malaysia.on}
+                    answered={malaysia.answered}
                     count={malaysiaPoints?.length ?? 0}
                     onToggle={(on) => {
                       malaysia.onToggle(on);

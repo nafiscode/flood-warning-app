@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -216,6 +216,20 @@ describe("switch and card", () => {
   it("says nothing about data while off", () => {
     show("en", en, <MalaysiaSwitch on={false} count={0} onToggle={() => {}} chipClass="" />);
     expect(screen.queryByText(en.map.malaysia.unavailable)).toBeNull();
+  });
+
+  it("does not call the data unavailable while the first answer is still on its way", () => {
+    vi.useFakeTimers();
+    show(
+      "en",
+      en,
+      <MalaysiaSwitch on answered={false} count={0} onToggle={() => {}} chipClass="" />,
+    );
+    expect(screen.queryByText(en.map.malaysia.unavailable)).toBeNull();
+    // No answer at all (offline, a failed request): it says so after the wait, not never.
+    act(() => void vi.advanceTimersByTime(8_000));
+    expect(screen.getByText(en.map.malaysia.unavailable)).toBeTruthy();
+    vi.useRealTimers();
   });
 
   it("names the station, the state and the source on its card", () => {

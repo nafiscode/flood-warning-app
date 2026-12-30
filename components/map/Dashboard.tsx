@@ -182,7 +182,12 @@ export function Dashboard({
       transparency={transparency}
       malaysia={
         malaysia
-          ? { points: foreign.data?.points ?? NO_POINTS, on: malaysiaOn, onToggle: setMalaysiaOn }
+          ? {
+              points: foreign.data?.points ?? NO_POINTS,
+              answered: foreign.askedAt > 0,
+              on: malaysiaOn,
+              onToggle: setMalaysiaOn,
+            }
           : undefined
       }
       openDam={openDam}
