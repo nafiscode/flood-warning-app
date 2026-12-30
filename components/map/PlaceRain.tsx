@@ -13,6 +13,8 @@ import {
   type RainCloud,
   type RainPlace,
 } from "@/lib/place-rain";
+import { useTranslations } from "next-intl";
+import { useNow } from "@/lib/use-public";
 import styles from "./PlaceRain.module.css";
 
 /** A class from the module; a missing one is no class rather than "undefined". */
@@ -127,7 +129,7 @@ export function cloudElement(cloud: RainCloud, strike = 0): HTMLDivElement {
 }
 
 /** What is falling at each place now, asked again every 15 minutes while the page is seen. */
-function usePlaceWeather(places: RainPlace[]): PointWeather[] {
+export function usePlaceWeather(places: RainPlace[]): PointWeather[] {
   const query = useMemo(() => pointsQuery(rainPoints(places)), [places]);
   const [answer, setAnswer] = useState<{ query: string; points: PointWeather[] } | null>(null);
   useEffect(() => {
@@ -183,14 +185,19 @@ export function PlaceRain({
   ) => boolean | void;
 }) {
   const weather = usePlaceWeather(places);
+  const now = useNow();
+  const t = useTranslations("gaugeRain");
+  const gaugeLabel = t("cloud");
   // The newest handler, read when the pointer arrives: the clouds are not redrawn for it.
   const handler = useRef(onCloud);
   useEffect(() => {
     handler.current = onCloud;
   }, [onCloud]);
   const answers = onCloud !== undefined;
-  const clouds = useMemo(() => rainClouds(places, weather), [places, weather]);
-  const key = clouds.map((c) => `${c.id}:${c.kind}:${c.isDay ? 1 : 0}:${c.lat},${c.lon}`).join("|");
+  const clouds = useMemo(() => rainClouds(places, weather, now), [places, weather, now]);
+  const key = clouds
+    .map((c) => `${c.id}:${c.kind}:${c.isDay ? 1 : 0}:${c.lat},${c.lon}:${c.modelAt ?? ""}`)
+    .join("|");
 
   useEffect(() => {
     if (clouds.length === 0) return;
@@ -200,6 +207,13 @@ export function PlaceRain({
       if (cancelled) return;
       markers = clouds.map((cloud, i) => {
         const element = cloudElement(cloud, (i * 1.7) % 4.6);
+        if (cloud.gauge) {
+          element.dataset.gaugeRain = "model";
+          element.title = gaugeLabel;
+          element.removeAttribute("aria-hidden");
+          element.setAttribute("role", "img");
+          element.setAttribute("aria-label", gaugeLabel);
+        }
         if (answers) {
           /*
            * Only the cloud's own body answers the pointer - not the whole 46x58 box (the owner,
@@ -247,7 +261,7 @@ export function PlaceRain({
     };
     // `key` stands for the clouds: a new array with the same clouds must not redraw them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, key, answers]);
+  }, [map, key, answers, gaugeLabel]);
 
   return null;
 }

@@ -1,4 +1,61 @@
 {
+  "downstreamReview": {
+    "title": "Downstream corroboration — shadow review",
+    "urgent": "Urgent operator review: critical conditions, calibrated trend and connected warning scope have not all been established.",
+    "bypass": "Critical warning pathway stays unchanged. Do not delay protective action.",
+    "notSent": "This review has sent no new alert and changes no existing notification or coverage.",
+    "candidate": "Candidate downstream gauge",
+    "verified": "Direction documented by RID for this direct reach; not an operational mapping approval.",
+    "unverified": "Possible downstream station — directional connection has not been verified.",
+    "none": "No reviewed downstream mapping available.",
+    "latest": "Latest reading: {level} m; 3-hour change: {trend} m",
+    "scope": "Full existing warning area retained ({count} subdistricts). No proposed narrowing.",
+    "lag": "Lack of immediate corroboration is not safety: downstream responses can be delayed. Rate and scope require calibration and owner review."
+  },
+  "gaugeRain": {
+    "thaiWaterChecking": "Checking nearby official rainfall readings…",
+    "thaiWater": "Measured rainfall — ThaiWater",
+    "thaiWaterRow": "{name} ({agency}), {distance} km from gauge, ending {time}",
+    "thaiWaterExact": "Matching gauge code and nearby coordinates",
+    "thaiWaterAmounts": "Last 1 hour: {rain1} mm • Last 24 hours: {rain24} mm",
+    "thaiWaterUnavailable": "No valid nearby ThaiWater reading in the last 3 hours.",
+    "thaiWaterCoverage": "Source coverage: {count}/4 province feeds responded. Point data only; coverage is not complete.",
+    "thaiWaterNote": "Nearby stations can measure very different rain. These point totals are not upstream catchment rainfall, and they do not confirm why the river rose.",
+    "notReported": "not reported",
+    "cloud": "Model-estimated current rain near the alert gauge; not a measurement",
+    "title": "Rain and river rise",
+    "point": "Local model estimate — Open-Meteo",
+    "amount": "{mm} mm in the preceding {minutes} minutes, ending {time}",
+    "modelUnavailable": "No fresh, reliable local model rain amount available.",
+    "modelNote": "This is a model grid point near the gauge, not measured rain or a basin average.",
+    "station": "Measured 24-hour rainfall — Thai Meteorological Department",
+    "stationRow": "{name}: {mm} mm in the 24 hours ending {time}, {km} km from gauge.",
+    "stationUnavailable": "No valid station total within 25 km and the last 6 hours. This does not mean no rain.",
+    "stationNote": "The station total applies at that station, not at the gauge or its upstream catchment.",
+    "contribution": "Rainfall contribution: insufficient evidence",
+    "contributionNote": "Local rainfall and rising water can coincide without proving causation. Upstream rainfall may arrive later. Jaga needs validated upstream catchment coverage and synchronized rainfall and river-level history before assessing how much rain contributed. A dry gauge vicinity does not rule out upstream rain or releases."
+  },
+  "autoGaugeEvidence": {
+    "gaugeReason": "Gauge {gauge} recorded {value} m, at or above its {threshold} m alert threshold, on {observed}.",
+    "gaugeUnavailable": "The automatic gauge trigger details are unavailable; review pending.",
+    "gaugeCaution": "This gauge-based alert does not confirm flooding in every subdistrict or predict flooding in 24–48 hours. Follow the protective instructions.",
+    "title": "Automatic gauge evidence (read-only)",
+    "latest": "Latest gauge: {name}",
+    "reading": "Reading: {value} m",
+    "observed": "Observed:",
+    "margin": "Bank minus water level: {value} m (negative means above bank)",
+    "levels": "Current Watch / Warning / Evacuate levels (m): {watch} / {warning} / {evacuate}",
+    "provisional": "Provisional levels — not reviewed",
+    "reviewed": "Reviewed gauge levels",
+    "trend": "Three-hour change: {value} m",
+    "fresh": "Reading within 3 hours",
+    "stale": "Reading older than 3 hours — review needed",
+    "missing": "Latest evidence unavailable — review needed",
+    "due": "Next update not overdue",
+    "overdue": "Next update overdue — review needed",
+    "scope": "{count} affected subdistricts: basin-wide alert scope, not verified inundation.",
+    "unavailable": "Automatic gauge evidence could not be retrieved. The existing alert is unchanged."
+  },
   "cctv": {
     "open": "Official live cameras",
     "title": "Official live cameras",
@@ -856,7 +913,8 @@
         "open": "Watch the river reach its bank",
         "loading": "Opening the river…",
         "unavailable": "Couldn’t open the river. Try again."
-      }
+      },
+      "setOff": "This gauge set off an alert"
     },
     "legendStale": "Grey dashed outline: an alert that was not updated on time",
     "mine": {
@@ -1037,7 +1095,8 @@
       "next": "Next",
       "gauges": "Choose another river gauge",
       "rising": "Choose another rising river",
-      "dams": "Choose another reservoir"
+      "dams": "Choose another reservoir",
+      "alertGauges": "Choose another gauge that set off an alert"
     },
     "join": {
       "title": "Set it up once, and Jaga can do more for you",

@@ -1,3 +1,4 @@
+import { PublicGaugeReason } from "@/components/alerts/PublicGaugeReason";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { AlertBadge } from "@/components/alerts/AlertBadge";
 import { DrillMark } from "@/components/alerts/DrillMark";
@@ -17,7 +18,7 @@ import {
   type PlaceView,
 } from "@/lib/flood-places";
 import { localName } from "@/lib/places";
-import { isStale, reasonFor, type PublicAlert } from "@/lib/public-status";
+import { isStale, type PublicAlert } from "@/lib/public-status";
 import {
   buttonPrimary,
   buttonQuiet,
@@ -73,7 +74,6 @@ const AT_BANGKOK = {
  */
 function AlertCard({ alert, now }: { alert: PublicAlert; now: number }) {
   const t = useTranslations("home");
-  const locale = useLocale();
   const format = useFormatter();
   const at = (iso: string) => format.dateTime(new Date(iso), AT_BANGKOK);
   return (
@@ -89,7 +89,9 @@ function AlertCard({ alert, now }: { alert: PublicAlert; now: number }) {
         <div>
           <dt className="font-medium">{t("reason")}</dt>
           {/* The reviewed template's reason in the reader's language, never a live translation. */}
-          <dd>{reasonFor(alert, locale)}</dd>
+          <dd>
+            <PublicGaugeReason alert={alert} />
+          </dd>
         </div>
         <div>
           <dt className="font-medium">{t("issuedBy")}</dt>

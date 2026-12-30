@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactN
 import { PanelIcon } from "@/components/icons";
 import { areaLabels } from "@/lib/area-labels";
 import { AlertBadge } from "@/components/alerts/AlertBadge";
+import { DrillMark } from "@/components/alerts/DrillMark";
 import { AlertPager } from "./AlertPager";
 import { AlertHero } from "@/components/home/AlertHero";
 import { heroStatusFor, NORMAL_NEEDS_CHECK_WITHIN_MS } from "@/components/home/HomeView";
@@ -76,6 +77,8 @@ import {
   gaugeRun,
   gaugesLit,
   risingWalk,
+  triggeredGauges,
+  type Trigger,
   levelTally,
   litFrame,
   type DamContext,
@@ -90,7 +93,7 @@ import {
 } from "@/lib/public-status";
 import { BANGKOK_DATE_TIME } from "@/lib/time";
 import { buttonQuiet, buttonSecondary, card, hint, notice } from "@/lib/ui";
-import type { LoadState } from "@/lib/use-public";
+import { useSignedIn, type LoadState } from "@/lib/use-public";
 import { ConsoleSky, ConsoleWeather } from "./ConsoleSky";
 import { ConsoleTiles } from "./ConsoleTiles";
 import { MapBoundary } from "./MapBoundary";
@@ -111,6 +114,8 @@ import {
 } from "./MapView";
 import { SeaGradeIcon, SeaPeek, SeaSection } from "./Sea";
 import { RainPeek, RainSection } from "./RainCard";
+import { GaugeRainEvidence } from "./GaugeRainEvidence";
+import { gaugeRainCode, gaugeRainPlaces, gaugeRainId } from "@/lib/gauge-rain";
 import {
   coastBox,
   withCoast,
@@ -126,6 +131,7 @@ import {
 import { MineGlyph } from "./MineGlyph";
 import { GaugeGlyph, LiveDot } from "./GaugeGlyph";
 import { GaugeSection } from "./GaugeSection";
+import { useAlertGauge } from "./useAlertGauge";
 import { GaugeWeek } from "./GaugeWeek";
 import { MapFeatureChips } from "./MapFeatures";
 import { InstallCard } from "@/components/InstallCard";
@@ -251,6 +257,9 @@ export type DashboardViewProps = {
   reports?: TambonReports[] | null;
   userAgent?: string;
 };
+
+/** A status the server wrote this long before it reached us came out of the phone's cache. */
+const SAVED_COPY_AFTER_MS = 5 * 60_000;
 
 const chip =
   "inline-flex min-h-tap items-center gap-2 rounded-full border-2 px-4 py-1 font-medium active:translate-y-px";
@@ -1056,7 +1065,10 @@ export function DashboardView(props: DashboardViewProps) {
    * ordinary run: so far only the rising rivers (`risingWalk`). Held as ids, because the feed is
    * refetched while they read and the objects are replaced. Null means the ordinary run.
    */
-  const [walk, setWalk] = useState<readonly string[] | null>(null);
+  const [walk, setWalk] = useState<{
+    ids: readonly string[];
+    kind: "rising" | "alert";
+  } | null>(null);
   /*
    * Which reservoirs are theirs: the ones whose release path reaches their own area or a place
    * they watch (the same test the quiet dam notice uses). The reservoirs' readout names one only
@@ -1186,7 +1198,7 @@ export function DashboardView(props: DashboardViewProps) {
      * make the marks say something the sentence beside the link does not.
      */
     const order = risingWalk(gaugeOrder, myPoints);
-    setWalk(order.map((gauge) => gauge.id));
+    setWalk({ ids: order.map((gauge) => gauge.id), kind: "rising" });
     lightGauges(order[0] ?? lit[0]!, lit, "panel", true);
   };
   /*
@@ -1212,6 +1224,43 @@ export function DashboardView(props: DashboardViewProps) {
     const gauge = gaugeOrder.find((g) => g.id === id);
     if (gauge) lightGauges(gauge, [gauge], "stay");
   };
+  /*
+   * The gauge that set off an alert opens by itself (the owner, 20 Dec 2026). Stepping walks only
+   * the triggering gauges when there is more than one.
+   */
+  /*
+   * Only a status fetched on this visit opens anything: the one kept on the phone may name an
+   * alert since cancelled. The service worker can also hand back a saved copy as if it had just
+   * been fetched, so the server's own time on it is checked too.
+   */
+  const [visitStart] = useState(() => Date.now());
+  const statusFromThisVisit =
+    !failed &&
+    checkedAt !== null &&
+    checkedAt >= visitStart &&
+    !!status &&
+    Date.parse(status.generatedAt) >= checkedAt - SAVED_COPY_AFTER_MS;
+  // A signed-in reader's home decides the province; wait for it rather than open another's gauge.
+  const awaitingPlaces = useSignedIn() && !props.me;
+  const triggers = triggeredGauges(status?.alerts ?? [], data?.gauges ?? [], "", myTambons);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useAlertGauge({
+    ready: statusFromThisVisit && !awaitingPlaces && (data?.gauges.length ?? 0) > 0,
+    seenNow: triggers.map((x) => x.alert.id),
+    here: triggeredGauges(status?.alerts ?? [], data?.gauges ?? [], province, myTambons),
+    linked: !!(props.openDam || props.openFocus || props.openLit || props.openReports),
+    root: rootRef,
+    open: (found: readonly Trigger[], first: Trigger, scroll: boolean) => {
+      const lit = found
+        .map((x) => gaugeOrder.find((g) => g.id === x.gaugeId))
+        .filter((g): g is (typeof gaugeOrder)[number] => !!g);
+      const gauge = lit.find((g) => g.id === first.gaugeId);
+      if (!gauge) return;
+      setWalk(lit.length > 1 ? { ids: lit.map((g) => g.id), kind: "alert" } : null);
+      setTab("map");
+      lightGauges(gauge, lit, scroll ? "panel" : "stay", true);
+    },
+  });
   const stepDam = (code: string) => {
     const dam = damOrder.find((d) => d.code === code);
     if (dam) lightDams(dam, [dam], "stay");
@@ -1370,7 +1419,30 @@ export function DashboardView(props: DashboardViewProps) {
    */
   const rainSpot = (
     id: string,
-  ): { name: string; lat: number; lon: number; reservoir: boolean } | null => {
+  ): {
+    name: string;
+    lat: number;
+    lon: number;
+    reservoir: boolean;
+    gauge?: boolean;
+    gaugeId?: string;
+    gaugeCode?: string;
+  } | null => {
+    const gaugeId = gaugeRainCode(id);
+    if (gaugeId !== null) {
+      const gauge = data?.gauges.find((g) => g.id === gaugeId);
+      return gauge && gaugeRainPlaces(fresh ? status : null, [gauge], now).length
+        ? {
+            name: localName(gauge.name, locale),
+            lat: gauge.lat,
+            lon: gauge.lon,
+            reservoir: false,
+            gauge: true,
+            gaugeId,
+            gaugeCode: gauge.code,
+          }
+        : null;
+    }
     const code = damRainCode(id);
     if (code !== null) {
       const dam = dams.find((d) => d.code === code);
@@ -1407,7 +1479,15 @@ export function DashboardView(props: DashboardViewProps) {
     if (target.kind === "rain") {
       const spot = rainSpot(target.id);
       return spot ? (
-        <RainPeek name={spot.name} kind={target.rain} reservoir={spot.reservoir} onMore={more} />
+        <RainPeek
+          name={spot.name}
+          kind={target.rain}
+          reservoir={spot.reservoir}
+          gauge={spot.gauge}
+          modelAt={target.modelAt}
+          now={now}
+          onMore={more}
+        />
       ) : null;
     }
     const dam = dams.find((d) => d.code === target.code);
@@ -1768,16 +1848,26 @@ export function DashboardView(props: DashboardViewProps) {
      * what is falling into the lake.
      */
     const spot = rainSpot(selection.id);
-    selected = spot ? (
-      <RainSection
-        name={spot.name}
-        lat={spot.lat}
-        lon={spot.lon}
-        kind={selection.rain}
-        reservoir={spot.reservoir}
-        now={now}
-      />
-    ) : null;
+    selected =
+      spot?.gauge && spot.gaugeId ? (
+        <GaugeRainEvidence
+          name={spot.name}
+          id={spot.gaugeId}
+          code={spot.gaugeCode}
+          lat={spot.lat}
+          lon={spot.lon}
+          now={now}
+        />
+      ) : spot ? (
+        <RainSection
+          name={spot.name}
+          lat={spot.lat}
+          lon={spot.lon}
+          kind={selection.rain}
+          reservoir={spot.reservoir}
+          now={now}
+        />
+      ) : null;
   } else if (selection?.kind === "sea") {
     selected = (
       <SeaSection
@@ -1790,9 +1880,10 @@ export function DashboardView(props: DashboardViewProps) {
     );
   } else if (selection?.kind === "gauge") {
     const gauge = data?.gauges.find((g) => g.id === selection.id);
-    const onWalk = !!gauge && !!walk && walk.includes(gauge.id);
+    const setOff = triggers.find((x) => x.gaugeId === gauge?.id)?.alert;
+    const onWalk = !!gauge && !!walk && walk.ids.includes(gauge.id);
     const gaugeWalk = onWalk
-      ? walk!
+      ? walk!.ids
           .map((id) => gaugeOrder.find((g) => g.id === id))
           .filter((g): g is (typeof gaugeOrder)[number] => !!g)
       : gaugeOrder;
@@ -1805,6 +1896,14 @@ export function DashboardView(props: DashboardViewProps) {
             {gauge.code && <p className={hint}>{t("gauge.code", { code: gauge.code })}</p>}
           </div>
         </div>
+        {/* Why this gauge matters now: it set off the alert, however the card was opened. */}
+        {setOff && (
+          <div data-gauge-trigger={setOff.id} className="flex flex-col items-start gap-2">
+            {setOff.drill && <DrillMark />}
+            <p className="font-bold">{t("gauge.setOff")}</p>
+            <AlertBadge level={setOff.level} />
+          </div>
+        )}
         {/*
          * Through the other stations, in the order the readout opened on (the owner, 20 Oct) -
          * or, when the reader came in asking which rivers are rising, through those alone, worst
@@ -1816,7 +1915,13 @@ export function DashboardView(props: DashboardViewProps) {
           items={gaugeWalk.map((g) => ({ id: g.id, name: localName(g.name, locale) }))}
           currentId={gauge.id}
           onPick={stepGauge}
-          label={t(onWalk ? "steps.rising" : "steps.gauges")}
+          label={t(
+            !onWalk
+              ? "steps.gauges"
+              : walk!.kind === "alert"
+                ? "steps.alertGauges"
+                : "steps.rising",
+          )}
         />
         <p className="font-medium" data-gauge-state={gauge.status}>
           {t(`gauge.${gauge.status}`)}
@@ -1902,6 +2007,16 @@ export function DashboardView(props: DashboardViewProps) {
           </div>
         )}
         <p className={hint}>{t("gauge.notAlert")}</p>
+        {rainSpot(gaugeRainId(gauge.id)) && (
+          <GaugeRainEvidence
+            name={localName(gauge.name, locale)}
+            id={gauge.id}
+            code={gauge.code}
+            lat={gauge.lat}
+            lon={gauge.lon}
+            now={now}
+          />
+        )}
       </section>
     ) : null;
   }
@@ -2050,6 +2165,7 @@ export function DashboardView(props: DashboardViewProps) {
 
   return (
     <div
+      ref={rootRef}
       className="flex flex-col gap-4"
       data-map-console={consoleOn ? "true" : undefined}
       data-console-page={consoleOn ? "map" : undefined}

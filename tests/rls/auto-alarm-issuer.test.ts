@@ -1,7 +1,7 @@
 /**
  * An alert the automated alarm published by itself is marked as such in the public answer, so no
- * screen says an admin issued it; nothing else from the admins' snapshot (gauge, value, event) is
- * passed on.
+ * screen says an admin issued it. The station code of the gauge that set it off is passed on, so the
+ * map can open that gauge; nothing else from the admins' snapshot (value, event) is.
  */
 import type { Client } from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -26,7 +26,7 @@ afterEach(async () => {
 });
 
 describe("who issued an alert, in the public answer", () => {
-  it("an auto-published alert says auto_alarm and nothing more; an admin's says nothing", async () => {
+  it("an auto-published alert says auto_alarm and its gauge; an admin's says nothing", async () => {
     await asOwner(db);
     await db.query("delete from alerts");
     const [auto] = await rows<{ id: string }>(
@@ -54,7 +54,10 @@ describe("who issued an alert, in the public answer", () => {
       db,
       "select alert_id, details from public_alert_status()",
     );
-    expect(got.find((r) => r.alert_id === auto!.id)?.details).toEqual({ kind: "auto_alarm" });
+    expect(got.find((r) => r.alert_id === auto!.id)?.details).toEqual({
+      kind: "auto_alarm",
+      gauge: "X.40A",
+    });
     expect(got.find((r) => r.alert_id === manual!.id)?.details).toBeNull();
   });
 });
