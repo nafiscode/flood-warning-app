@@ -17,6 +17,7 @@ export function homeMessages(messages: AbstractIntlMessages): AbstractIntlMessag
     ...pick(messages, [
       "home",
       "alert",
+      "autoGaugeEvidence",
       "sos",
       "places",
       "hotlines",
@@ -131,6 +132,7 @@ export function mapMessages(messages: AbstractIntlMessages): AbstractIntlMessage
       "map",
       "home",
       "alert",
+      "autoGaugeEvidence",
       "sos",
       "places",
       "hotlines",
@@ -148,6 +150,7 @@ export function mapMessages(messages: AbstractIntlMessages): AbstractIntlMessage
       "attribution",
       // The rain over the person's own places, opened from a cloud (15 Oct).
       "mapRain",
+      "gaugeRain",
       // "What the monitoring shows now", inside the summary above the map (17 Oct).
       "monitoring",
       // The three ways in, in the rail: sign in, put Jaga on this device, register a team

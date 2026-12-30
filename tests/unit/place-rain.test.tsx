@@ -68,7 +68,7 @@ describe("rain over the person's own places (owner, 15 Oct)", () => {
     expect(readPointsQuery(null)).toEqual([]);
     const url = new URL(nowUrl(points));
     expect(url.searchParams.get("latitude")).toBe("6.87,6.54");
-    expect(url.searchParams.get("current")).toBe("weather_code,is_day");
+    expect(url.searchParams.get("current")).toBe("weather_code,is_day,precipitation");
   });
 
   it("reads one point or many, and never guesses for a point with no answer", () => {

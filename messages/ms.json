@@ -1,4 +1,61 @@
 {
+  "downstreamReview": {
+    "title": "Pengesahan hilir — semakan bayangan",
+    "urgent": "Semakan pengendali segera: keadaan kritikal, trend ditentukur dan kawasan amaran bersambung belum semuanya disahkan.",
+    "bypass": "Laluan amaran kritikal tidak berubah. Jangan tangguhkan tindakan perlindungan.",
+    "notSent": "Semakan ini tidak menghantar amaran baharu atau mengubah pemberitahuan atau liputan sedia ada.",
+    "candidate": "Calon tolok hilir",
+    "verified": "Arah aliran bagi laluan langsung ini didokumenkan oleh RID; bukan kelulusan operasi.",
+    "unverified": "Stesen mungkin di hilir — sambungan berarah belum disahkan.",
+    "none": "Tiada pemetaan hilir yang disemak.",
+    "latest": "Bacaan terkini: {level} m; perubahan 3 jam: {trend} m",
+    "scope": "Kawasan amaran sedia ada dikekalkan ({count} mukim). Tiada cadangan pengecilan.",
+    "lag": "Tiada pengesahan segera tidak bermakna selamat: tindak balas hilir boleh tertangguh. Kadar dan liputan perlu ditentukur dan disemak."
+  },
+  "gaugeRain": {
+    "thaiWaterChecking": "Menyemak bacaan hujan rasmi berdekatan…",
+    "thaiWater": "Hujan yang diukur — ThaiWater",
+    "thaiWaterRow": "{name} ({agency}), {distance} km dari tolok, berakhir {time}",
+    "thaiWaterExact": "Kod tolok sepadan dan koordinat berdekatan",
+    "thaiWaterAmounts": "1 jam terakhir: {rain1} mm • 24 jam terakhir: {rain24} mm",
+    "thaiWaterUnavailable": "Tiada bacaan ThaiWater berdekatan yang sah dalam 3 jam terakhir.",
+    "thaiWaterCoverage": "Liputan sumber: {count}/4 suapan wilayah memberikan respons. Data titik sahaja; liputan tidak lengkap.",
+    "thaiWaterNote": "Stesen berdekatan boleh mengukur hujan yang sangat berbeza. Jumlah titik ini bukan hujan tadahan hulu dan tidak mengesahkan sebab paras sungai naik.",
+    "notReported": "tidak dilaporkan",
+    "cloud": "Anggaran model hujan semasa berhampiran tolok amaran; bukan ukuran",
+    "title": "Hujan dan kenaikan paras sungai",
+    "point": "Anggaran model setempat — Open-Meteo",
+    "amount": "{mm} mm dalam {minutes} minit sebelumnya, berakhir {time}",
+    "modelUnavailable": "Tiada anggaran jumlah hujan setempat yang terkini dan boleh dipercayai.",
+    "modelNote": "Ini titik grid model berhampiran tolok, bukan hujan yang diukur atau purata lembangan.",
+    "station": "Jumlah hujan 24 jam diukur — Jabatan Meteorologi Thailand",
+    "stationRow": "{name}: {mm} mm dalam 24 jam berakhir {time}, {km} km dari tolok.",
+    "stationUnavailable": "Tiada jumlah sah dari stesen dalam 25 km dan 6 jam terakhir. Ini tidak bermakna tiada hujan.",
+    "stationNote": "Jumlah stesen hanya untuk stesen tersebut, bukan di tolok atau kawasan tadahan hulu.",
+    "contribution": "Sumbangan hujan: bukti tidak mencukupi",
+    "contributionNote": "Hujan setempat dan kenaikan air boleh berlaku serentak tanpa membuktikan sebab. Hujan di hulu mungkin tiba kemudian. Jaga memerlukan liputan kawasan tadahan hulu yang disahkan serta sejarah hujan dan paras air yang diselaraskan sebelum menilai sumbangan hujan. Kawasan tolok yang kering tidak menolak hujan di hulu atau pelepasan air."
+  },
+  "autoGaugeEvidence": {
+    "gaugeReason": "Tolok {gauge} merekodkan {value} m, pada atau melebihi ambang amaran {threshold} m, pada {observed}.",
+    "gaugeUnavailable": "Butiran pencetus tolok automatik tidak tersedia; semakan belum selesai.",
+    "gaugeCaution": "Amaran berdasarkan tolok ini tidak mengesahkan banjir di setiap mukim atau meramalkan banjir dalam 24–48 jam. Ikuti arahan keselamatan.",
+    "title": "Bukti tolok automatik (baca sahaja)",
+    "latest": "Tolok terkini: {name}",
+    "reading": "Bacaan: {value} m",
+    "observed": "Masa bacaan:",
+    "margin": "Paras tebing tolak paras air: {value} m (negatif bermaksud melebihi tebing)",
+    "levels": "Paras Waspada / Amaran / Pindah (m): {watch} / {warning} / {evacuate}",
+    "provisional": "Paras sementara — belum disemak",
+    "reviewed": "Paras tolok disemak",
+    "trend": "Perubahan tiga jam: {value} m",
+    "fresh": "Bacaan dalam 3 jam",
+    "stale": "Bacaan melebihi 3 jam — perlu semakan",
+    "missing": "Bukti terkini tidak tersedia — perlu semakan",
+    "due": "Kemas kini belum lewat",
+    "overdue": "Kemas kini lewat — perlu semakan",
+    "scope": "{count} mukim terlibat: liputan amaran lembangan, bukan kawasan banjir yang disahkan.",
+    "unavailable": "Bukti tolok automatik tidak dapat diperoleh. Amaran sedia ada tidak berubah."
+  },
   "cctv": {
     "open": "Kamera langsung rasmi",
     "title": "Kamera langsung rasmi",
@@ -856,7 +913,8 @@
         "open": "Lihat air sampai tebing",
         "loading": "Membuka paparan sungai…",
         "unavailable": "Tidak dapat membuka paparan sungai. Cuba lagi."
-      }
+      },
+      "setOff": "Stesen ini mencetuskan amaran"
     },
     "legendStale": "Garis putus-putus kelabu: amaran yang tidak dikemas kini pada masanya",
     "mine": {
@@ -1037,7 +1095,8 @@
       "next": "Seterusnya",
       "gauges": "Pilih stesen paras air lain",
       "rising": "Pilih sungai lain yang airnya naik",
-      "dams": "Pilih empangan lain"
+      "dams": "Pilih empangan lain",
+      "alertGauges": "Pilih stesen lain yang mencetuskan amaran"
     },
     "join": {
       "title": "Tetapkan sekali, Jaga boleh bantu anda lebih",

@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { exampleAlert } from "@/lib/dev-examples";
+import type { AlertLevel } from "@/lib/brand/tokens";
 import {
   ageMinutes,
   CONSOLE_LEVELS,
@@ -28,6 +30,7 @@ import {
   litFrame,
   reportsAlarm,
   risingWalk,
+  triggeredGauges,
   ROSE_DAYS_MIN,
   weekRise,
   worthNaming,
@@ -1172,5 +1175,56 @@ describe("the walk through the rivers that are rising", () => {
     ];
     expect(risingWalk(pool).map((g) => g.id)).toEqual(["a", "b", "c"]);
     expect(risingWalk([...pool].reverse()).map((g) => g.id)).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("which gauges set off the alerts in force", () => {
+  const gauges = [
+    { id: "a", code: "A" },
+    { id: "b", code: "B" },
+    { id: "c", code: "C" },
+  ];
+  const set = (level: AlertLevel, gauge: string | null, tambon = "940101", minutesAgo = 60) =>
+    exampleAlert(level, [tambon], {
+      id: `${level}-${gauge}-${tambon}`,
+      gauge,
+      issuedAt: new Date(Date.UTC(2026, 11, 20, 12) - minutesAgo * 60_000).toISOString(),
+    });
+  const ids = (got: { gaugeId: string }[]) => got.map((x) => x.gaugeId);
+
+  it("puts the most severe first", () => {
+    const got = triggeredGauges(
+      [set("watch", "A"), set("evacuate", "B"), set("warning", "C")],
+      gauges,
+      "",
+      [],
+    );
+    expect(ids(got)).toEqual(["b", "c", "a"]);
+  });
+
+  it("at one level takes my own area first, else the newest", () => {
+    const alerts = [set("warning", "A", "940101", 90), set("warning", "B", "940102", 30)];
+    expect(ids(triggeredGauges(alerts, gauges, "", ["940101"]))).toEqual(["a", "b"]);
+    expect(ids(triggeredGauges(alerts, gauges, "", []))).toEqual(["b", "a"]);
+  });
+
+  it("leaves out what has no gauge to open", () => {
+    const alerts = [
+      set("return", "A"),
+      set("warning", null),
+      set("warning", "NOPE"),
+      set("warning", "B", "950101"),
+    ];
+    expect(triggeredGauges(alerts, gauges, "94", [])).toEqual([]);
+  });
+
+  it("names a gauge once, at its higher level", () => {
+    const got = triggeredGauges(
+      [set("watch", "A", "940101"), set("evacuate", "A", "940102")],
+      gauges,
+      "",
+      [],
+    );
+    expect(got.map((x) => x.alert.level)).toEqual(["evacuate"]);
   });
 });

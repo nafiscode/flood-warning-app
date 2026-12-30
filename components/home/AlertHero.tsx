@@ -1,3 +1,4 @@
+import { PublicGaugeReason } from "@/components/alerts/PublicGaugeReason";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { AlertBadge } from "@/components/alerts/AlertBadge";
@@ -5,7 +6,7 @@ import { AlertBand } from "@/components/alerts/AlertBand";
 import { DrillMark } from "@/components/alerts/DrillMark";
 import { ClockIcon } from "@/components/icons";
 import type { AlertLevel } from "@/lib/brand/tokens";
-import { alertWords, reasonFor, type AreaStatus, type PublicAlert } from "@/lib/public-status";
+import { alertWords, type AreaStatus, type PublicAlert } from "@/lib/public-status";
 import { BANGKOK_DATE_TIME } from "@/lib/time";
 import { hint } from "@/lib/ui";
 import { fallingForAlert, metres, type ZoneFalling } from "@/lib/water-falling";
@@ -120,7 +121,9 @@ export function AlertDetails({
         </div>
       )}
       <dl className="flex flex-col gap-2">
-        <Row term={t("reason")}>{reasonFor(alert, locale)}</Row>
+        <Row term={t("reason")}>
+          <PublicGaugeReason alert={alert} />
+        </Row>
         <Row term={t("issuedBy")}>{t(alert.auto ? "issuerAuto" : "issuer")}</Row>
         {alert.source && <Row term={t("source")}>{alert.source}</Row>}
         <div className="grid grid-cols-2 gap-2">

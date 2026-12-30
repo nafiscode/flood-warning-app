@@ -166,10 +166,24 @@ export type RainPlace = {
   lon: number;
   home: boolean;
   reservoir?: boolean;
+  gauge?: boolean;
 };
 
 /** What the weather route says about one point. */
-export type PointWeather = { lat: number; lon: number; code: number | null; isDay: boolean };
+export type CurrentRainModel = {
+  at: string;
+  intervalSeconds: number;
+  mm: number;
+  gridLat: number;
+  gridLon: number;
+};
+export type PointWeather = {
+  lat: number;
+  lon: number;
+  code: number | null;
+  isDay: boolean;
+  model?: CurrentRainModel;
+};
 
 /**
  * At most this many points in one request: a home and ten watched places, the six reservoirs,
@@ -223,13 +237,51 @@ export function nowUrl(points: { lat: number; lon: number }[]): string {
   const query = new URLSearchParams({
     latitude: points.map((p) => String(p.lat)).join(","),
     longitude: points.map((p) => String(p.lon)).join(","),
-    current: "weather_code,is_day",
+    current: "weather_code,is_day,precipitation",
     timezone: "GMT",
   });
   return `${FORECAST_API}?${query}`;
 }
 
-type RawPoint = { current?: { weather_code?: unknown; is_day?: unknown } };
+type RawPoint = {
+  latitude?: unknown;
+  longitude?: unknown;
+  utc_offset_seconds?: unknown;
+  current_units?: { precipitation?: unknown };
+  current?: {
+    weather_code?: unknown;
+    is_day?: unknown;
+    time?: unknown;
+    interval?: unknown;
+    precipitation?: unknown;
+  };
+};
+const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+export function modelRain(point: PointWeather | undefined, now: number): CurrentRainModel | null {
+  const m = point?.model;
+  if (
+    !m ||
+    !point ||
+    !finite(m.mm) ||
+    m.mm < 0 ||
+    !finite(m.intervalSeconds) ||
+    m.intervalSeconds <= 0 ||
+    m.intervalSeconds > 3600 ||
+    m.intervalSeconds % 60 !== 0 ||
+    !finite(m.gridLat) ||
+    !finite(m.gridLon) ||
+    !finite(point.lat) ||
+    !finite(point.lon)
+  )
+    return null;
+  const at = Date.parse(m.at);
+  if (!Number.isFinite(at) || at > now || now - at > 60 * 60_000) return null;
+  const km = Math.hypot(
+    (point.lat - m.gridLat) * 111.2,
+    (point.lon - m.gridLon) * 111.2 * Math.cos((point.lat * Math.PI) / 180),
+  );
+  return km <= 15 ? m : null;
+}
 
 /**
  * Open-Meteo's answer, in the order the points were asked. One point comes back as an object,
@@ -247,7 +299,28 @@ export function toPointWeather(
   return points.map((p, i) => {
     const current = list[i]?.current;
     const code = typeof current?.weather_code === "number" ? current.weather_code : null;
-    return { lat: p.lat, lon: p.lon, code, isDay: current?.is_day !== 0 };
+    const answer = list[i];
+    const result: PointWeather = { lat: p.lat, lon: p.lon, code, isDay: current?.is_day !== 0 };
+    if (
+      list.length === points.length &&
+      answer?.utc_offset_seconds === 0 &&
+      answer.current_units?.precipitation === "mm" &&
+      typeof current?.time === "string" &&
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(current.time) &&
+      finite(current.interval) &&
+      finite(current.precipitation) &&
+      finite(answer.latitude) &&
+      finite(answer.longitude)
+    ) {
+      result.model = {
+        at: current.time + "Z",
+        intervalSeconds: current.interval,
+        mm: current.precipitation,
+        gridLat: answer.latitude,
+        gridLon: answer.longitude,
+      };
+    }
+    return result;
   });
 }
 
@@ -259,24 +332,33 @@ export type RainCloud = {
   home: boolean;
   /** A dam's reservoir rather than a place of the person's own. */
   reservoir: boolean;
+  gauge?: boolean;
+  modelAt?: string;
   kind: RainKind;
   isDay: boolean;
 };
 
 /** The clouds for these places, given what the route said; places without rain get none. */
-export function rainClouds(places: RainPlace[], weather: PointWeather[]): RainCloud[] {
+export function rainClouds(
+  places: RainPlace[],
+  weather: PointWeather[],
+  now = Date.now(),
+): RainCloud[] {
   const byPoint = new Map(weather.map((w) => [`${w.lat},${w.lon}`, w]));
   const clouds: RainCloud[] = [];
   for (const place of places) {
     const w = byPoint.get(`${roundCoord(place.lat)},${roundCoord(place.lon)}`);
     const kind = rainKind(w?.code);
     if (!w || !kind) continue;
+    const model = place.gauge ? modelRain(w, now) : null;
+    if (place.gauge && (!model || model.mm < 0.1)) continue;
     clouds.push({
       id: place.id,
       lat: place.lat,
       lon: place.lon,
       home: place.home,
       reservoir: place.reservoir === true,
+      ...(place.gauge && model ? { gauge: true, modelAt: model.at } : {}),
       kind,
       isDay: w.isDay,
     });
@@ -293,7 +375,9 @@ export function rainClouds(places: RainPlace[], weather: PointWeather[]): RainCl
  * A reservoir has no pin: the cloud sits on the lake itself, so the rain is seen falling into
  * the water it fills.
  */
-export function cloudLift(spot: { home: boolean; reservoir?: boolean }): number {
+export function cloudLift(spot: { home: boolean; reservoir?: boolean; gauge?: boolean }): number {
+  // Gauge sprite is 64 CSS px at up to 1.1x zoom: clear the whole 35.2 px half-height.
+  if (spot.gauge) return 40;
   if (spot.reservoir === true) return 0;
   return spot.home ? 32 : 10;
 }
