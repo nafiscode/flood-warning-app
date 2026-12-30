@@ -25,22 +25,26 @@ language sql stable security definer set search_path = '' as $$
       join public.auto_alarm_events x on x.alert_id = c.id
      where x.level = 'return' and x.status = 'auto_published'
        -- Not if a person has had a say since that still counts against this reading: their own
-       -- all-clear, or an alert of theirs at this level or worse that they cancelled. A lower
-       -- alert of theirs never holds back a higher one; one still in force is judged by what it
-       -- covers, as any alert is.
+       -- all-clear put straight over that automatic one, or an alert of theirs at this level or
+       -- worse that they cancelled. A lower alert of theirs never holds back a higher one; one
+       -- still in force is judged by what it covers, as any alert is. Only the person's own
+       -- alerts after it are followed: at the next automatic alert the alarm has spoken again, and
+       -- what a person does to that one is judged on its own event.
        and not exists (
          with recursive later as (
            select a.id, a.superseded_by, a.level, a.cancelled_at
-             from public.alerts a where a.id = c.superseded_by
+             from public.alerts a
+            where a.id = c.superseded_by
+              and not exists (select 1 from public.auto_alarm_events y where y.alert_id = a.id)
            union
            select a.id, a.superseded_by, a.level, a.cancelled_at from public.alerts a
              join later l on a.id = l.superseded_by
+            where not exists (select 1 from public.auto_alarm_events y where y.alert_id = a.id)
          )
          select 1 from later l
-          where not exists (select 1 from public.auto_alarm_events y where y.alert_id = l.id)
-            and (l.level = 'return'
-                 or (l.cancelled_at is not null
-                     and public.alert_rank(l.level) >= public.alert_rank(p_level)))));
+          where (l.id = c.superseded_by and l.level = 'return')
+             or (l.cancelled_at is not null
+                 and public.alert_rank(l.level) >= public.alert_rank(p_level))));
 $$;
 revoke all on function public.auto_alarm_all_cleared(uuid, public.alert_level) from public, anon, authenticated;
 

@@ -466,6 +466,45 @@ describe("quiet time belongs to the gauge", () => {
     },
   );
 
+  const supersede = (old: string, by: string) =>
+    db.query("update public.alerts set superseded_by = $2 where id = $1", [old, by]);
+  /** `up` publishes a Warning, its river falls, the alarm says all clear. */
+  const warningThenCleared = async () => {
+    await review(up, upList);
+    await at(up, up.warning + 0.04);
+    await check();
+    await ageBy(6);
+    await at(up, up.watch - 0.5);
+    await at(down, down.watch - 1);
+    await check();
+    const back = await inForce();
+    expect(back).toMatchObject([{ level: "return", codes: upList }]);
+    return back[0]!.id;
+  };
+  const warnings = async () => (await inForce()).filter((x) => x.level === "warning");
+
+  it("a person's all-clear over a later automatic Watch does not hold back a Warning", async () => {
+    await warningThenCleared();
+    await at(up, up.watch + 0.04);
+    await check();
+    const watch = (await inForce())[0]!;
+    expect(watch.level).toBe("watch");
+    await supersede(watch.id, await byHand("return", upList));
+    await at(up, up.warning + 0.04);
+    await check();
+    expect(await warnings()).toMatchObject([{ gauge: up.code, codes: upList }]);
+  });
+
+  it("an all-clear for a person's Watch does not hold back a Warning", async () => {
+    const allClear = await warningThenCleared();
+    const theirs = await byHand("watch", upList);
+    await supersede(allClear, theirs);
+    await supersede(theirs, await byHand("return", upList));
+    await at(up, up.warning + 0.04);
+    await check();
+    expect(await warnings()).toMatchObject([{ gauge: up.code, codes: upList }]);
+  });
+
   it.each(["return", "watch"])(
     "a person's %s after the alarm's all-clear keeps the quiet time",
     async (level) => {
