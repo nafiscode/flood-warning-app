@@ -2710,7 +2710,7 @@ Migration `20261221090200_a8_all_clear_holds.sql`, not applied to the live datab
 - **It waits too for a ticked reservoir above the same tambons that is at its alarm share, filling or not, and for any reservoir there whose alarm is drafted and waiting.** When an alarm and an all-clear come due in one check, the alarm goes first. Reason: people must not be sent home minutes before a dam's warning. The reservoir's last figures count however old they are.
 - **No automatic all-clear, a gauge's or a reservoir's, lifts a dam release notice.** An alert that replaced one, directly or down the chain, stands until a person acts, whatever end time the notice gave. A notice somebody cancelled no longer counts. Reason: that time is when the gates should shut, not when the water has passed, and Jaga does not invent a travel time.
 - **Alerts joined by shared tambons clear together or not at all.** Another alert in force holds the all-clear, unless every alert in the joined group is an automatic gauge alert that could clear now by its own test. Reason: no all-clear may reach a tambon where another alert stays in force, and two automatic alerts must not wait for each other for ever. The cost is an alert standing longer.
-- **All of it is asked when the all-clear is drafted and again when a held draft comes due.** A reservoir's own all-clear waits only for a release notice its alert replaced; otherwise it is as before.
+- **All of it is asked when the all-clear is drafted and again when a held draft comes due.** A reservoir's own all-clear waits only for a release notice its alert replaced; otherwise it is as before. (Changed 30 December: it also waits for rivers, below.) (Changed 30 December: it also waits for rivers, below.)
 - **The admins' bell gets a silent line, "All-clear waiting".** Reason: a silent gauge or a person's alert can hold an all-clear for ever, and only a person can end that.
 
 ## 2026-12-29: what changes the moment the area migrations are applied, before any list is reviewed
@@ -2740,5 +2740,5 @@ Choices made while building `pipeline/basins areas`, for the owner to check.
 - **Reason:** the owner's rule of 13 October: the users are in Thailand, so no clock says whose time it is.
 
 ## 2026-12-30: a reservoir's all-clear waits for the rivers it covers
-- **Decision:** the automatic "safe to return" of a reservoir also waits for every armed river gauge over its tambons, and every gauge whose alert it replaced, to be down and reporting, by the same test as a gauge's own all-clear. Migration `20261221090350`, not applied.
+- **Decision:** the automatic "safe to return" of a reservoir also waits for every armed river gauge over its tambons, every gauge whose alert it replaced, and the gauge of any automatic river alert still in force there (ticked or not), to be down and reporting, by the same test as a gauge's own all-clear. Migration `20261221090350`, not applied.
 - **Reason:** a river alert folded into a reservoir's Warning was lifted with it while the river was still high. A silent gauge holds too, since nobody knows its river is down; unticking it releases the hold.

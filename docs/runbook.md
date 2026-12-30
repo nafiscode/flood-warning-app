@@ -201,7 +201,8 @@ reservoir releases the all-clears it holds, for example one that has gone silent
 river first**: the hold is there because nobody knows it is down. Unticking does not release
 the alert's own gauge, nor a gauge or reservoir whose alert this one replaced; those hold it ticked
 or not, and so does a dam release notice it replaced. A reservoir's all-clear waits the same way for
-a river gauge over its tambons that is high or silent (`20261221090350`). Then a person publishes the all-clear, or
+a river gauge over its tambons that is high or silent (`20261221090350`). Unticking a gauge does
+not release it while that gauge's automatic alert is still in force there. Then a person publishes the all-clear, or
 replaces or cancels the alert.
 
 ### A draft that is waiting for you

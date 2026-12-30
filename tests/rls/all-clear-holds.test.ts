@@ -1024,6 +1024,27 @@ describe("a reservoir's all-clear", () => {
     expect(await holds()).toEqual([`silent:${up.code}`]);
   });
 
+  it("waits for a river whose automatic alert is in force, though its gauge was unticked", async () => {
+    await review(up, upList);
+    await review(down, downList);
+    await low(down);
+    await at(up, up.watch + 0.04);
+    await check();
+    const dam = await damAlert(upList);
+    await arm(up, false);
+    await ageBy(7);
+    await damFull(0.8);
+    await check();
+    expect((await inForce()).map((x) => x.id)).toContain(dam);
+    expect(await levels()).not.toContain("return");
+    expect(await holds()).toContain(`high:${up.code}`);
+    // Once that river is down, both go: nothing waits for ever.
+    await low(up);
+    await check();
+    await check();
+    expect(await levels()).toEqual(["return", "return"]);
+  });
+
   it("goes when the reservoir and the rivers are down, whatever a person says there", async () => {
     await review(down, downList);
     await low(down);
