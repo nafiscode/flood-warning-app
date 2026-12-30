@@ -200,7 +200,8 @@ The bell says "All-clear waiting" and `/admin/signals` says what holds it. Untic
 reservoir releases the all-clears it holds, for example one that has gone silent. **Look at the
 river first**: the hold is there because nobody knows it is down. Unticking does not release
 the alert's own gauge, nor a gauge or reservoir whose alert this one replaced; those hold it ticked
-or not, and so does a dam release notice it replaced. Then a person publishes the all-clear, or
+or not, and so does a dam release notice it replaced. A reservoir's all-clear waits the same way for
+a river gauge over its tambons that is high or silent (`20261221090350`). Then a person publishes the all-clear, or
 replaces or cancels the alert.
 
 ### A draft that is waiting for you
@@ -232,7 +233,7 @@ it (no automatic alarm goes out meanwhile). After any push that stopped part way
 cancellations and dismissals: also look at every 5b gauge whose area has no alert at that level in
 force.
 
-Six migrations, `20261221090000` to `20261221090400`, applied with the owner's yes. Each stops by
+Seven migrations, `20261221090000` to `20261221090400`, applied with the owner's yes. Each stops by
 itself if a function it replaces is not the one it was written from. From the moment they are in,
 quiet time belongs to each gauge, not the zone.
 
@@ -331,8 +332,8 @@ select cron.alter_job(
 **There are no automatic alarms, for rivers or reservoirs, while it is off**: tell every admin, and
 have somebody watch the gauges and publish by hand. The same statement with `active := true` turns
 it back on; check with `select jobname, active from cron.job where jobname = 'jaga-auto-alarm';`.
-If only `20261221090300` is missing, the alarm is complete and can stay on; the rising-gauge bell and
-the falling marker still go by zone.
+If only `20261221090300` and later are missing, the alarm can stay on; the rising-gauge bell and the
+falling marker still go by zone, and a reservoir's all-clear does not yet wait for rivers.
 
 **Do not run the zone drills of the plan (Task 7, step 7) in flood season without the owner's say.**
 While the mode is `drill`, no real automatic alert goes out anywhere.

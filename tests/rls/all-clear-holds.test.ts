@@ -906,6 +906,8 @@ describe("a reservoir's all-clear", () => {
     );
     const dam = await damAlert(upList);
     await db.query("update public.alerts set superseded_by = $2 where id = $1", [release, dam]);
+    await low(down);
+    await low(up);
     await ageBy(7);
     await damFull(0.8);
     return { release, dam };
@@ -954,9 +956,78 @@ describe("a reservoir's all-clear", () => {
     expect(await levels()).toEqual(["return"]);
   });
 
-  it("goes when the reservoir is down, whatever a gauge or a person says there", async () => {
+  /** An armed river's automatic Watch, folded into the reservoir's Warning; both seven hours old. */
+  const damOverRiver = async () => {
+    await review(up, upList);
+    await review(down, downList);
+    await low(down);
+    await at(up, up.watch + 0.04);
+    await check();
+    const river = (await inForce())[0]!;
+    const dam = await damAlert(upList);
+    await db.query("update public.alerts set superseded_by = $2 where id = $1", [river.id, dam]);
+    await ageBy(7);
+    await damFull(0.8);
+    return dam;
+  };
+
+  it("waits while a river folded into it is still high, and goes once it is down", async () => {
+    const dam = await damOverRiver();
+    await check();
+    expect((await inForce()).map((x) => x.id)).toEqual([dam]);
+    expect(await holds()).toEqual([`high:${up.code}`]);
+    await low(up);
+    await check();
+    expect(await levels()).toEqual(["return"]);
+  });
+
+  it("waits for an armed river over its area that never had an alert of its own", async () => {
     await review(down, downList);
     await at(down, down.watch - 0.1);
+    await low(up);
+    const dam = await damAlert(upList);
+    await ageBy(7);
+    await damFull(0.8);
+    await check();
+    expect((await inForce()).map((x) => x.id)).toEqual([dam]);
+    expect(await holds()).toEqual([`high:${down.code}`]);
+    await low(down);
+    await check();
+    expect(await levels()).toEqual(["return"]);
+  });
+
+  it("lapses when a held draft of it comes due with such a river up", async () => {
+    const dam = await damOverRiver();
+    await db.query(
+      `insert into public.auto_alarm_events (dam_code, level, value, threshold, observed_at,
+                                             deadline, supersedes, held_reason)
+         values ($1, 'return', 4.8, 5.1, now(), now() - interval '1 minute', $2, 'test')`,
+      [DAM, dam],
+    );
+    await check();
+    expect((await inForce()).map((x) => x.id)).toEqual([dam]);
+    expect(
+      await rows(
+        db,
+        "select status from public.auto_alarm_events where dam_code is not null and level = 'return'",
+      ),
+    ).toEqual([{ status: "lapsed" }]);
+  });
+
+  it("waits while an armed river over its area is silent", async () => {
+    await low(down);
+    const dam = await damAlert(upList);
+    await ageBy(7);
+    await damFull(0.8);
+    await check();
+    expect((await inForce()).map((x) => x.id)).toEqual([dam]);
+    expect(await holds()).toEqual([`silent:${up.code}`]);
+  });
+
+  it("goes when the reservoir and the rivers are down, whatever a person says there", async () => {
+    await review(down, downList);
+    await low(down);
+    await low(up);
     const dam = await damAlert(upList);
     await byHand("watch", upList);
     await ageBy(7);
