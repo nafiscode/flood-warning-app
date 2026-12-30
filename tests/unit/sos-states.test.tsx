@@ -1,8 +1,9 @@
 /**
  * The three states a person sees after pressing SOS, each tied to the app's own signal:
  *
- *  - Not sent yet: the request is in the phone's queue (SendSOS phase "queued"). Nothing reached
- *    the server, so nothing may say it was sent or that anyone can see it.
+ *  - Not sent yet: the request is in the phone's queue (SendSOS phase "queued", and the food and
+ *    water form's own "queued", which uses the same words). Nothing reached the server, so
+ *    nothing may say it was sent or that anyone can see it.
  *  - Sent to Jaga: the server answered with a case (CaseStatus, status "received", no team).
  *  - Accepted by a rescue team: the case says a team holds it (team.searching false, status
  *    "assigned").
@@ -16,6 +17,7 @@ import { act, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CaseStatus } from "@/components/sos/CaseStatus";
 import { SendSOS } from "@/components/sos/SendSOS";
+import { SendSupplies } from "@/components/sos/SendSupplies";
 import { rememberCase } from "@/lib/sos";
 import type { SosTeam, SosTimeline } from "@/lib/sos";
 import en from "@/messages/en.json";
@@ -127,6 +129,29 @@ describe("not sent yet", () => {
     hotlines();
     expect(document.querySelector("[data-sos-sms]")).not.toBeNull();
   });
+
+  it("shows the same Not sent yet words on the food and water form, with the hotlines", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    await act(async () => {
+      renderWithIntl(<SendSupplies />);
+    });
+    fireEvent.click(document.querySelector('[data-need="water"]')!);
+    await act(async () => {
+      fireEvent.click(document.querySelector("[data-supplies-send]")!);
+    });
+    await waitFor(() =>
+      expect(
+        document.querySelector("[data-supplies-state]")?.getAttribute("data-supplies-state"),
+      ).toBe("queued"),
+    );
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    const text = document.body.textContent ?? "";
+    expect(text).toContain(th.sos.sent.queuedTitle);
+    expect(text).toContain(th.sos.sent.queuedBody);
+    expect(text).not.toContain(th.sos.status.received);
+    expect(text).not.toContain(th.sos.supplies.status.accepted);
+    hotlines();
+  });
 });
 
 describe("after the server has answered", () => {
@@ -192,7 +217,7 @@ describe("after the server has answered", () => {
     hotlines();
   });
 
-  it("says no team has accepted yet where the case carries no team relay", async () => {
+  it("says no team has accepted yet, and to call, where the team lookup gave nothing", async () => {
     await open(timeline({ team: null }));
     expect(document.querySelector("[data-case-status]")!.textContent).toBe(th.sos.status.received);
     const text = document.body.textContent ?? "";

@@ -471,7 +471,7 @@
       "rescued": "Rescued",
       "safe_cancelled": "You said you are safe",
       "dismissed": "This request was closed",
-      "waiting": "No rescue team has accepted it yet. It is being offered to teams in your area, and Jaga's admins can see it.",
+      "waiting": "No rescue team has accepted it yet. If it is urgent, call 1784 or 1669.",
       "repeat_merged": "A repeat request was added to this case",
       "details_added": "Details added",
       "unit": "Unit responsible: {unit}",
