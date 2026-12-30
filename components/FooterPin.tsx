@@ -18,7 +18,11 @@ export function FooterPin() {
     const bar = document.querySelector("footer");
     if (!bar) return;
     const root = document.documentElement;
-    const measure = () => root.style.setProperty("--jaga-footer", `${Math.round(bar.getBoundingClientRect().height)}px`);
+    const measure = () =>
+      root.style.setProperty(
+        "--jaga-footer",
+        `${Math.round(bar.getBoundingClientRect().height)}px`,
+      );
     measure();
     const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     watch?.observe(bar);
