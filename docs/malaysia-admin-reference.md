@@ -11,7 +11,7 @@ flood-warning/evaluation/return logic. No additional cron.
   Latest water observations respectively 23 Feb 2024 14:45, 14:45 and 14:30 MYT;
   latest rainfall in Perlis and Kedah 23 Feb 2024 14:45 MYT. No live values
   from these snapshots. Some thresholds were inconsistent. A reading older
-  than 3 hours, future, offline, duplicate, invalid or missing is withheld;
+  than 1 hour, future, offline, duplicate, invalid or missing is withheld;
   no source threshold or severity is displayed. Hourly rain is a separate
   observation, never inferred dry from missing or stale data. Do not compare
   absolute levels across station datums.

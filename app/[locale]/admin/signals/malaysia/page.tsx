@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { MalaysiaReference } from "@/components/admin/MalaysiaReference";
+import { MalaysiaConfidence } from "@/components/admin/MalaysiaConfidence";
+import { crossBorderReview } from "@/lib/malaysia-confidence";
+import { readThaiGolok } from "@/lib/malaysia-confidence-server";
 import { Link } from "@/i18n/navigation";
 import { isAdminHere } from "@/lib/admin-guard";
 import { malaysiaRegion, readMalaysiaReference, REGIONS } from "@/lib/malaysia-reference";
@@ -23,7 +26,12 @@ export default async function MalaysiaPage({
   if (!(await isAdminHere())) return null;
   const t = await getTranslations("malaysiaReference");
   const region = malaysiaRegion((await searchParams).region);
-  const data = await readMalaysiaReference(locale, region);
+  const [data, thai] = await Promise.all([
+    readMalaysiaReference(locale, region),
+    region === "kelantan" ? readThaiGolok() : Promise.resolve(null),
+  ]);
+  const now = data.checkedAt;
+  const review = crossBorderReview(region, thai, data.rantau, now);
   return (
     <div className="flex flex-col gap-4">
       <Link href="/admin/signals" className={buttonSecondary}>
@@ -43,6 +51,7 @@ export default async function MalaysiaPage({
           </Link>
         ))}
       </nav>
+      <MalaysiaConfidence review={review} locale={locale} now={now} />
       <MalaysiaReference {...data} locale={locale} region={region} />
     </div>
   );

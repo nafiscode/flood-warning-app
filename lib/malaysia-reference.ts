@@ -145,9 +145,37 @@ export function waterReferences(
       row.water_level_current <= -999
     )
       return { ...base, status: "unavailable" };
-    if (now - at > 3 * 3_600_000) return { ...base, status: "stale" };
+    if (now - at > 3_600_000) return { ...base, status: "stale" };
     return { ...base, status: "fresh", metres: row.water_level_current };
   });
+}
+
+export type RantauReference = { reading: WaterReference; thresholdsMatch: boolean };
+
+/** Cross-check the open JSON station identity and three independent station thresholds
+ * against the official Rantau Panjang JPS reference checked 30 Dec 2026 (7/8/9m).
+ * A site change, stale or contradictory JSON, or missing station identity fails closed.
+ * This is not a common datum conversion, and no website data is scraped into the app. */
+export function rantauReference(raw: unknown, now: number): RantauReference | null {
+  const candidates = waterReferences(raw, now, "kelantan").filter((r) => r.id === "_DPMS0003");
+  const reading = candidates.length === 1 ? candidates[0]! : null;
+  if (!reading) return null;
+  const matches = Array.isArray(raw)
+    ? raw
+        .map(record)
+        .filter((r) => r !== null && r.station_id === "_DPMS0003" && r.state === "KELANTAN")
+    : [];
+  const row = matches.length === 1 ? matches[0] : null;
+  return {
+    reading,
+    thresholdsMatch:
+      !!row &&
+      row.station_code === "DPMS0003" &&
+      row.main_basin === "Sungai Golok" &&
+      row.water_level_alert_level === 7 &&
+      row.water_level_warning_level === 8 &&
+      row.water_level_danger_level === 9,
+  };
 }
 
 export type RainReference = Omit<WaterReference, "metres"> & { millimetres: number | null };
@@ -177,7 +205,7 @@ export function rainReferences(
       row.rainfall_latest_1hr > 500
     )
       return { ...base, status: "unavailable" };
-    if (now - at > 3 * 3_600_000) return { ...base, status: "stale" };
+    if (now - at > 3_600_000) return { ...base, status: "stale" };
     return { ...base, status: "fresh", millimetres: row.rainfall_latest_1hr };
   });
 }
@@ -255,6 +283,7 @@ export async function readMalaysiaReference(
   const now = Date.now();
   return {
     water: waterReferences(water, now, region),
+    rantau: region === "kelantan" ? rantauReference(water, now) : null,
     rain: rainReferences(water, now, region),
     weather: weatherReferences(weather, now, locale, region),
     checkedAt: now,
