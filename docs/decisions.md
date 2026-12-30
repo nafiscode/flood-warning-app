@@ -2734,3 +2734,7 @@ Choices made while building `pipeline/basins areas`, for the owner to check.
 ## 2026-12-29: the rain and gauge-evidence lines no longer say "Thailand time"
 - **Decision:** the words are removed from those four lines in Thai, Malay and English. The times shown are unchanged.
 - **Reason:** the owner's rule of 13 October: the users are in Thailand, so no clock says whose time it is.
+
+## 2026-12-30: a reservoir's all-clear waits for the rivers it covers
+- **Decision:** the automatic "safe to return" of a reservoir also waits for every armed river gauge over its tambons, and every gauge whose alert it replaced, to be down and reporting, by the same test as a gauge's own all-clear. Migration `20261221090350`, not applied.
+- **Reason:** a river alert folded into a reservoir's Warning was lifted with it while the river was still high. A silent gauge holds too, since nobody knows its river is down; unticking it releases the hold.
