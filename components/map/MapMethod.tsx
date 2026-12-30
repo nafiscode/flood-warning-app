@@ -28,8 +28,10 @@ const POINTS = [
  * nothing; the line under its title says the two things that matter most. It ends with the limits
  * (safety rules 8 and 10) and the sources the data comes from.
  */
-export function MapMethod() {
+export function MapMethod({ malaysia = false }: { malaysia?: boolean }) {
   const t = useTranslations("mapMethod");
+  // Told only where the layer exists (lib/features.ts).
+  const points = malaysia ? [...POINTS, "malaysia" as const] : POINTS;
   return (
     <details
       data-map-method="true"
@@ -49,7 +51,7 @@ export function MapMethod() {
       </summary>
       <div className="flex flex-col gap-3 pb-4">
         <ul className="flex flex-col gap-2">
-          {POINTS.map((p) => (
+          {points.map((p) => (
             <li key={p} className="border-s-4 border-jaga-teal-ink ps-3" data-method-point={p}>
               <p className="font-bold text-jaga-ink">{t(`${p}.lead`)}</p>
               <p className="text-small">{t(`${p}.text`)}</p>

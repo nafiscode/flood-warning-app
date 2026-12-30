@@ -815,6 +815,23 @@
       "risk": "Risiko",
       "live": "Keadaan sekarang"
     },
+    "malaysia": {
+      "show": "Malaysia · stesen rujukan",
+      "note": "Sungai di seberang sempadan, untuk rujukan sahaja. Bukan kawasan liputan Jaga dan bukan amaran banjir Thailand.",
+      "count": "Bacaan terkini dipaparkan: {count}.",
+      "unavailable": "Data langsung Malaysia tiada",
+      "unavailableNote": "Ini tidak bermakna keadaan selamat. Semak sumber rasmi:",
+      "link": "Paras air rasmi: {state}",
+      "state": { "kelantan": "Kelantan", "perlis": "Perlis", "kedah": "Kedah" },
+      "place": "{state}, Malaysia",
+      "kind": "Stesen paras air sungai",
+      "level": "{metres} m mengikut datum stesen ini sendiri. Jangan bandingkan dengan stesen Thailand.",
+      "observed": "Dicerap {time}",
+      "fresh": "Bacaan terkini, kurang daripada sejam",
+      "source": "Sumber: data terbuka Kerajaan Malaysia, data.gov.my (CC BY 4.0), ditapis oleh Jaga.",
+      "licence": "Syarat penggunaan data",
+      "more": "Butiran"
+    },
     "coverage": {
       "show": "Liputan pasukan",
       "note": "Ungu: ada pasukan menyelamat berdaftar ({covered} tambon). Tambon tanpa warna belum ada pasukan berdaftar ({gaps}); ini tidak bermakna tiada siapa akan membantu.",
@@ -5123,6 +5140,10 @@
   "mapMethod": {
     "title": "Bagaimana peta ini dibuat",
     "teaser": "Radar satelit 9 musim hujan · diuji dengan banjir sebenar 2025",
+    "malaysia": {
+      "lead": "Sungai di seberang sempadan Malaysia",
+      "text": "Pilihan, untuk rujukan: paras air daripada data terbuka kerajaan Malaysia, dipaparkan hanya jika kurang daripada sejam, mengikut datum stesen masing-masing. Ia tidak mengubah sebarang amaran Thailand."
+    },
     "radar": {
       "lead": "Radar satelit nampak banjir walaupun berawan",
       "text": "Kira-kira 400 imej Sentinel-1 dalam 9 musim hujan (2017–2025), termasuk banjir besar 2024 dan 2025, menunjukkan tanah mana pernah banjir dan seberapa kerap."

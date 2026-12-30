@@ -46,3 +46,13 @@ export function sosSendingEnabled(): boolean {
 export function donationsEnabled(): boolean {
   return process.env.JAGA_DONATIONS === "1";
 }
+
+/**
+ * The public map's Malaysian river layer and its source route. Off unless switched on, and only to
+ * be switched on once a licensed, current feed is confirmed
+ * (docs/malaysia-live-map-friday-handoff.md). The map page is prerendered, so a change needs a
+ * new deployment.
+ */
+export function malaysiaLayerEnabled(): boolean {
+  return process.env.JAGA_MALAYSIA_LIVE === "1";
+}

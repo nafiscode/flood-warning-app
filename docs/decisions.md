@@ -2698,3 +2698,11 @@ work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
 ## 2026-12-29: the rain and gauge-evidence lines no longer say "Thailand time"
 - **Decision:** the words are removed from those four lines in Thai, Malay and English. The times shown are unchanged.
 - **Reason:** the owner's rule of 13 October: the users are in Thailand, so no clock says whose time it is.
+
+## 2026-12-30: a Malaysian river layer on the public map, built and switched off
+- **Decision:** river gauges from data.gov.my (Kelantan, Perlis, Kedah) can be shown on the public map as a neutral cross-border reference, only readings at most 60 minutes old at the source's own coordinates. Off unless `JAGA_MALAYSIA_LIVE=1`, and off for each person until they switch it on. To be switched on only once the licensed feed is current (it was stale since 23 Feb 2024 when last checked).
+- **Reason:** the owner wants live readings only; an old mark on a flood map is worse than none.
+
+## 2026-12-30: Malaysian readings may one day add positive evidence to the automatic alert, and nothing else
+- **Decision:** the owner's aim is corroboration for the corresponding Thai zone when the Thai signal is already eligible by itself. Never required, never a trigger, never a threshold, level, area, delay, hold, cancel or Return; X.119A with Rantau Panjang only. No automatic rule uses it today: the acceptance gate is in `docs/malaysia-live-map-friday-handoff.md`.
+- **Reason:** a foreign feed that is down or quiet must not be able to hold back a Thai warning.

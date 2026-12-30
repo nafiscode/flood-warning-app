@@ -129,6 +129,7 @@ import {
 import type { MapData } from "@/lib/map-data";
 import { alertFillColor, STALE_COLOR, staleTambons } from "@/lib/map-style";
 import type { PublicStatus } from "@/lib/public-status";
+import type { MalaysiaPoint } from "@/lib/malaysia-live";
 
 export type MapSelection =
   | { kind: "tambon"; code: string; nameTh: string; nameEn: string }
@@ -140,12 +141,13 @@ export type MapSelection =
   | { kind: "dam"; code: string }
   | { kind: "hazard"; value: number }
   | { kind: "sea"; id: string }
+  | { kind: "malaysia"; id: string }
   | { kind: "rain"; id: string; rain: RainKind; modelAt?: string };
 
 /** What can say how it stands in a pop-up on the map itself (the owner, 14 Oct). */
 export type PeekTarget = Extract<
   MapSelection,
-  { kind: "gauge" | "place" | "dam" | "sea" | "rain" }
+  { kind: "gauge" | "place" | "dam" | "sea" | "rain" | "malaysia" }
 >;
 
 /**
@@ -356,6 +358,12 @@ type Props = {
    * camera work is in the way of the thing being previewed (the owner, 4 Dec 2026).
    */
   intro?: boolean;
+  /**
+   * Live Malaysian river points (lib/malaysia-live.ts), already filtered to those still live.
+   * Left out entirely where the layer is not switched on for the deployment, so no source or
+   * layer is made; an empty list once it is, when the person has it off or nothing is live.
+   */
+  malaysia?: MalaysiaPoint[];
 };
 
 /*
@@ -382,6 +390,9 @@ const SATELLITE = "jaga-satellite";
 const SATELLITE_LINE = "jaga-satellite-line";
 const SEA = "jaga-sea";
 const SEA_LABEL = "jaga-sea-label";
+/** A neutral hollow ring: a reference across the border, never a gauge of ours or a status. */
+const MALAYSIA = "jaga-malaysia";
+const MALAYSIA_ATTRIBUTION = "data.gov.my (CC BY 4.0)";
 const GAUGES = "jaga-gauges";
 const GAUGE_LABEL = "jaga-gauge-label";
 const MINE = "jaga-mine";
@@ -614,7 +625,21 @@ export function MapView({
   peek,
   cardInSight = false,
   intro = false,
+  malaysia,
 }: Props) {
+  const malaysiaData = useMemo(
+    () =>
+      malaysia
+        ? collection(
+            malaysia.map((p) => ({
+              type: "Feature" as const,
+              geometry: { type: "Point" as const, coordinates: [p.lon, p.lat] },
+              properties: { id: p.id },
+            })) as GeoJSON.Feature[],
+          )
+        : null,
+    [malaysia],
+  );
   const { near: nearWord, over: overWord, seaShut: seaShutWord } = gaugeWords;
   // One object for as long as the sea's marks are the same.
   const seaData = useMemo(
@@ -976,7 +1001,13 @@ export function MapView({
   }, [cardInSight]);
 
   // A pop-up for something no longer drawn would point at nothing.
-  const drawnKey = `${layers.join(",")}|${showMine}`;
+  // The Malaysian point identities too: a mark that ages out or is switched off takes its pop-up with it.
+  const drawnKey = `${layers.join(",")}|${showMine}|${
+    malaysia
+      ?.map((p) => p.id)
+      .sort()
+      .join(",") ?? ""
+  }`;
   useEffect(() => {
     closePeek.current();
   }, [drawnKey]);
@@ -1787,6 +1818,35 @@ export function MapView({
         m.setPaintProperty(SEA_LABEL, "text-color", sp.water);
         m.setPaintProperty(SEA_LABEL, "text-halo-color", sp.halo);
         m.setPaintProperty(SEA_LABEL, "text-halo-width", 1.8);
+        if (malaysiaData) {
+          const source = m.getSource(MALAYSIA) as GeoJSONSource | undefined;
+          if (!source) {
+            m.addSource(MALAYSIA, {
+              type: "geojson",
+              data: malaysiaData,
+              attribution: MALAYSIA_ATTRIBUTION,
+            });
+          } else if (held.current.get(MALAYSIA) !== malaysiaData) source.setData(malaysiaData);
+          held.current.set(MALAYSIA, malaysiaData);
+          if (!m.getLayer(MALAYSIA)) {
+            m.addLayer(
+              {
+                id: MALAYSIA,
+                type: "circle",
+                source: MALAYSIA,
+                paint: {
+                  "circle-radius": 8,
+                  "circle-opacity": 0,
+                  "circle-stroke-width": 2.5,
+                  "circle-stroke-color": ink(),
+                },
+              },
+              // Under our own gauges, so a Thai mark is never covered by a foreign one.
+              m.getLayer(GAUGES) ? GAUGES : undefined,
+            );
+          }
+          m.setPaintProperty(MALAYSIA, "circle-stroke-color", ink());
+        }
         /*
          * The person's own places: a pin with a house for their home, and focus brackets around
          * a dot for each watched place, each moving slowly (lib/mine-marks.ts). Their own shapes,
@@ -2048,6 +2108,7 @@ export function MapView({
     spot,
     satelliteData,
     seaData,
+    malaysiaData,
     areaNameData,
     nearWord,
     overWord,
@@ -2308,9 +2369,10 @@ export function MapView({
           });
         };
         const hitAt = (where: Parameters<typeof created.queryRenderedFeatures>[0]): Hit | null => {
-          const ids = [MINE, ...(hasPeek.current ? [GAUGES, SEA, PLACES, DAM_MARKS] : [])].filter(
-            (id) => created.getLayer(id),
-          );
+          const ids = [
+            MINE,
+            ...(hasPeek.current ? [GAUGES, SEA, PLACES, DAM_MARKS, MALAYSIA] : []),
+          ].filter((id) => created.getLayer(id));
           if (ids.length === 0) return null;
           const hit = created.queryRenderedFeatures(where, { layers: ids })[0];
           const p = hit?.properties;
@@ -2342,7 +2404,8 @@ export function MapView({
               offset: 22,
             };
           }
-          const kind = hit.layer.id === GAUGES ? "gauge" : "place";
+          const kind =
+            hit.layer.id === GAUGES ? "gauge" : hit.layer.id === MALAYSIA ? "malaysia" : "place";
           const id = String(p.id);
           return { key: `${kind}:${id}`, lngLat: [lon, lat], target: { kind, id }, own: null };
         };
@@ -2424,6 +2487,7 @@ export function MapView({
             DAM_MAIN,
             DAM_TRIBUTARY,
             DAM_RESERVOIR_FILL,
+            MALAYSIA,
             HAZARD_FILL,
             TAMBON_FILL_LAYER,
           ].filter((id) => created.getLayer(id));
@@ -2455,6 +2519,8 @@ export function MapView({
           } else if (hit.layer.id === GAUGES) select.current({ kind: "gauge", id: String(p.id) });
           else if (hit.layer.id === SEA) select.current({ kind: "sea", id: String(p.id) });
           else if (hit.layer.id === PLACES) select.current({ kind: "place", id: String(p.id) });
+          else if (hit.layer.id === MALAYSIA)
+            select.current({ kind: "malaysia", id: String(p.id) });
           else if (hit.layer.id === MARKS_CORE) {
             // The reporter's own spot (index -1) has no card of its own: it is what they came to see.
             if (Number(p.index) >= 0) select.current({ kind: "mark", index: Number(p.index) });

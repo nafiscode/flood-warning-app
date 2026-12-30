@@ -81,6 +81,12 @@ const REGIONAL = {
   },
 } as const;
 
+/** The state name the source uses and its fixed open-data address. */
+export function regionSource(region: MalaysiaRegion): { state: string; url: string } {
+  const { state, url } = REGIONAL[region];
+  return { state, url };
+}
+
 export function jpsLinks(region: MalaysiaRegion) {
   return REGIONAL[region].links;
 }

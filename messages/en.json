@@ -815,6 +815,23 @@
       "risk": "Risk",
       "live": "Now"
     },
+    "malaysia": {
+      "show": "Malaysia · reference stations",
+      "note": "Rivers across the border, for reference only. Not Jaga coverage and not a Thai flood warning.",
+      "count": "Live readings shown: {count}.",
+      "unavailable": "Live Malaysian data unavailable",
+      "unavailableNote": "This is not an all-clear. Check the official sources:",
+      "link": "Official water levels: {state}",
+      "state": { "kelantan": "Kelantan", "perlis": "Perlis", "kedah": "Kedah" },
+      "place": "{state}, Malaysia",
+      "kind": "River water level station",
+      "level": "{metres} m on this station's own datum. Do not compare it with Thai gauges.",
+      "observed": "Observed {time}",
+      "fresh": "Recent reading, less than an hour old",
+      "source": "Source: Government of Malaysia open data, data.gov.my (CC BY 4.0), filtered by Jaga.",
+      "licence": "Terms of the data",
+      "more": "Details"
+    },
     "coverage": {
       "show": "Team coverage",
       "note": "Violet: a registered rescue team covers it ({covered} tambons). Tambons left plain have no team registered yet ({gaps}); that does not mean nobody will help.",
@@ -5123,6 +5140,10 @@
   "mapMethod": {
     "title": "How this map was made",
     "teaser": "9 rainy seasons of satellite radar · tested on the real 2025 flood",
+    "malaysia": {
+      "lead": "Rivers across the Malaysian border",
+      "text": "Optional, for reference: water levels from the Malaysian government's open data, shown only while under an hour old, each on its station's own datum. It changes no Thai warning."
+    },
     "radar": {
       "lead": "Satellite radar sees floods through cloud",
       "text": "About 400 Sentinel-1 passes over nine rainy seasons (2017–2025), including the great floods of 2024 and 2025, show which land has flooded and how often."

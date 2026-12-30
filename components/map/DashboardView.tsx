@@ -128,6 +128,8 @@ import {
   type CoastId,
   type SeaData,
 } from "@/lib/sea";
+import { stillLive, type MalaysiaPoint } from "@/lib/malaysia-live";
+import { MalaysiaCard, MalaysiaPeek, MalaysiaSwitch } from "./MalaysiaReferenceLayer";
 import { MineGlyph } from "./MineGlyph";
 import { GaugeGlyph, LiveDot } from "./GaugeGlyph";
 import { GaugeSection } from "./GaugeSection";
@@ -256,6 +258,12 @@ export type DashboardViewProps = {
   /** Tambons with a standing flood report from residents. Null while loading or unavailable. */
   reports?: TambonReports[] | null;
   userAgent?: string;
+  /**
+   * Malaysian river gauges across the border (lib/malaysia-live.ts): a reference only, never
+   * coverage and never a status. Left out unless switched on for the deployment, and then no
+   * switch, layer or card exists. The person has it off until they turn it on.
+   */
+  malaysia?: { points: MalaysiaPoint[]; on: boolean; onToggle: (on: boolean) => void };
 };
 
 /** A status the server wrote this long before it reached us came out of the phone's cache. */
@@ -873,6 +881,14 @@ export function DashboardView(props: DashboardViewProps) {
   const [coverageOn, setCoverageOn] = useState(false);
   const sosCodes = useMemo(() => pulseCodes(props.sosPulse), [props.sosPulse]);
   const coverageOffered = (props.coverage?.length ?? 0) > 0;
+  const malaysia = props.malaysia;
+  // Judged again on every tick, so a reading leaves the open map when it turns an hour old.
+  const foreignPoints = malaysia?.points;
+  const foreignOn = malaysia?.on;
+  const malaysiaPoints = useMemo(
+    () => (foreignPoints ? (foreignOn ? stillLive(foreignPoints, now) : []) : undefined),
+    [foreignPoints, foreignOn, now],
+  );
   const coverageCovered = useMemo(
     () => (props.coverage ?? []).filter((r) => !isGap(r)).map((r) => r.tambon),
     [props.coverage],
@@ -1490,6 +1506,10 @@ export function DashboardView(props: DashboardViewProps) {
         />
       ) : null;
     }
+    if (target.kind === "malaysia") {
+      const point = malaysiaPoints?.find((p) => p.id === target.id);
+      return point ? <MalaysiaPeek point={point} onMore={more} /> : null;
+    }
     const dam = dams.find((d) => d.code === target.code);
     return dam ? <DamPeek dam={dam} time={time} onMore={more} /> : null;
   };
@@ -1729,7 +1749,11 @@ export function DashboardView(props: DashboardViewProps) {
       : null;
 
   let selected: React.ReactNode = null;
-  if (selection?.kind === "tambon" && layers.includes("alerts")) {
+  if (selection?.kind === "malaysia") {
+    // Looked up among the live points only, so the card closes itself when the reading ages out.
+    const point = malaysiaPoints?.find((p) => p.id === selection.id);
+    if (point) selected = <MalaysiaCard point={point} />;
+  } else if (selection?.kind === "tambon" && layers.includes("alerts")) {
     selected = (
       <AlertHero
         status={heroStatusFor(status, selection.code, fresh)}
@@ -2651,6 +2675,17 @@ export function DashboardView(props: DashboardViewProps) {
                     </span>
                   </div>
                 )}
+                {malaysia && (
+                  <MalaysiaSwitch
+                    on={malaysia.on}
+                    count={malaysiaPoints?.length ?? 0}
+                    onToggle={(on) => {
+                      malaysia.onToggle(on);
+                      if (!on && selection?.kind === "malaysia") setSelection(null);
+                    }}
+                    chipClass={`${chip} ${malaysia.on ? chipOn : chipOff}`}
+                  />
+                )}
                 <div className="flex flex-wrap items-center gap-2" data-mode-row="true">
                   <p className="font-medium" id="mode-label">
                     {t("mode.label")}
@@ -2673,7 +2708,7 @@ export function DashboardView(props: DashboardViewProps) {
                     ))}
                   </div>
                 </div>
-                <MapMethod />
+                <MapMethod malaysia={!!malaysia} />
               </div>
 
               {/*
@@ -3012,6 +3047,7 @@ export function DashboardView(props: DashboardViewProps) {
                       markWord={t("reports.markWord")}
                       spot={reportSpot}
                       sea={seaMarks}
+                      malaysia={malaysiaPoints}
                       satellite={
                         props.satelliteDays && props.satellite?.days === props.satelliteDays
                           ? props.satellite.features

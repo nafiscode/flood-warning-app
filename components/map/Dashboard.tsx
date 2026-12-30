@@ -9,6 +9,7 @@ import type { Area, AreaDirectory } from "@/lib/area";
 import { DAM_URL, DAM_ZONE_URL, type DamData, type DamZoneData } from "@/lib/dam";
 import { REPORTS_NEAR_URL, type ReportsNear } from "@/lib/flood-reports";
 import type { Hazard } from "@/lib/hazards";
+import { MALAYSIA_LIVE_URL, MALAYSIA_POLL_MS, type MalaysiaLiveData } from "@/lib/malaysia-live";
 import { readFocus, readLit } from "@/lib/map-focus";
 import type { MapData } from "@/lib/map-data";
 import { useOnPhone, useStored } from "@/lib/phone-store";
@@ -27,14 +28,29 @@ import {
 } from "@/lib/use-public";
 import { DashboardView } from "./DashboardView";
 
+const NO_POINTS: MalaysiaLiveData["points"] = [];
+
 /**
  * The live map dashboard: the same public, edge-cached answers for everyone (alert status, map
  * data, hazards, area names). The one personal thing is the person's own places, asked for with
  * their session only when this browser holds one (/api/me/places, never cached, never public);
  * they are drawn on the map for them alone.
  */
-export function Dashboard({ transparency }: { transparency: boolean }) {
+export function Dashboard({
+  transparency,
+  malaysia = false,
+}: {
+  transparency: boolean;
+  /** The Malaysian river layer is switched on for this deployment (lib/features.ts). */
+  malaysia?: boolean;
+}) {
   const ready = useOnPhone();
+  // Off until the person switches it on, and nothing is asked for before then.
+  const [malaysiaOn, setMalaysiaOn] = useState(false);
+  const foreign = useLivePolled<MalaysiaLiveData>(
+    malaysia && malaysiaOn ? MALAYSIA_LIVE_URL : null,
+    MALAYSIA_POLL_MS,
+  );
   /*
    * "?dam=bang_lang" from the home screen's button: the map opens with that dam's whole report
    * and travels to it. Read here rather than on the server so the page stays prerendered and is
@@ -164,6 +180,11 @@ export function Dashboard({ transparency }: { transparency: boolean }) {
       area={area}
       now={now}
       transparency={transparency}
+      malaysia={
+        malaysia
+          ? { points: foreign.data?.points ?? NO_POINTS, on: malaysiaOn, onToggle: setMalaysiaOn }
+          : undefined
+      }
       openDam={openDam}
       openReports={openReports}
       openFocus={openFocus}

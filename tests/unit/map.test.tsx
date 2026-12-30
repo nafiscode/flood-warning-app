@@ -2,6 +2,7 @@ import { fireEvent } from "@testing-library/react";
 import { useState } from "react";
 import { withCoast } from "@/lib/sea";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { MalaysiaPoint } from "@/lib/malaysia-live";
 import { DashboardView, type DashboardViewProps } from "@/components/map/DashboardView";
 import { ProvinceSelect } from "@/components/ProvinceSelect";
 import { alert as alertColors_ } from "@/lib/brand/tokens";
@@ -55,8 +56,10 @@ vi.mock("@/components/map/MapView", () => ({
     flashDam = null,
     onView,
     cardInSight = false,
+    malaysia = [],
   }: {
     cardInSight?: boolean;
+    malaysia?: MalaysiaPoint[];
     flashDam?: { kind: string; codes: string[] } | null;
     satellite?: { properties: { m2: number } }[] | null;
     flashSatellite?: number;
@@ -65,7 +68,7 @@ vi.mock("@/components/map/MapView", () => ({
     showDam?: boolean;
     showDamZone?: boolean;
     tambonLines?: boolean;
-    onSelect?: (s: { kind: "mine"; id: string }) => void;
+    onSelect?: (s: { kind: "mine" | "malaysia"; id: string }) => void;
     bounds?: [number, number, number, number];
     layers: string[];
     mine?: {
@@ -80,6 +83,7 @@ vi.mock("@/components/map/MapView", () => ({
   }) => (
     <div
       data-map="true"
+      data-malaysia-count={malaysia.length}
       data-basemap={basemap}
       data-mine={showMine ? mine.map((p) => p.id).join(",") : ""}
       data-mine-count={mine.length}
@@ -96,6 +100,13 @@ vi.mock("@/components/map/MapView", () => ({
       data-flash-codes={(flashDam?.codes ?? []).join(",")}
       data-card-in-sight={cardInSight ? "1" : "0"}
     >
+      {malaysia[0] && (
+        <button
+          type="button"
+          data-select-malaysia="true"
+          onClick={() => onSelect?.({ kind: "malaysia", id: malaysia[0]!.id })}
+        />
+      )}
       {/* Stands in for the reader panning the map, which the real one reports on moveend. */}
       <button type="button" data-panned="true" onClick={() => onView?.([100.1, 6.1, 100.3, 6.3])} />
       {layers.join(",")}
@@ -1801,5 +1812,64 @@ describe("what the rivers' and the reservoirs' readouts open (20 Oct)", () => {
         "สถานีนี้ยังบอกแนวโน้ม 1 สัปดาห์ไม่ได้ เพราะน้ำทะเลหรือการระบายน้ำจากเขื่อนมีผลต่อค่าที่วัด หรือข้อมูลยังไม่ครบ 8 วัน",
       );
     });
+  });
+});
+
+describe("the separate Malaysia river reference layer", () => {
+  const current = {
+    id: "_DPMS0003",
+    region: "kelantan" as const,
+    name: "Synthetic Rantau Panjang",
+    lat: 6.02289,
+    lon: 101.9764,
+    metres: 8.42,
+    observedAt: EXAMPLE_NOW - 10 * 60_000,
+  };
+  function Toggle() {
+    const [on, setOn] = useState(false);
+    return (
+      <DashboardView
+        status={exampleStatus([exampleAlert("warning", [BANA.code])])}
+        checkedAt={EXAMPLE_NOW - 60_000}
+        failed={false}
+        hazards={EXAMPLE_HAZARDS}
+        hazardsState="ok"
+        directory={EXAMPLE_DIRECTORY}
+        directoryState="ok"
+        data={EXAMPLE_MAP}
+        dataState="ok"
+        now={EXAMPLE_NOW}
+        transparency={false}
+        malaysia={{
+          points: [
+            current,
+            { ...current, id: "old", observedAt: EXAMPLE_NOW - 3_600_001 },
+            { ...current, id: "future", observedAt: EXAMPLE_NOW + 1 },
+          ],
+          on,
+          onToggle: setOn,
+        }}
+      />
+    );
+  }
+  it("is absent unless deployment flag is offered", () => {
+    const el = dashboard();
+    expect(el.querySelector("[data-malaysia-switch]")).toBeNull();
+    expect(el.querySelector("[data-map]")?.getAttribute("data-malaysia-count")).toBe("0");
+  });
+  it("only draws fresh foreign points when opted in and leaves the Thai layers unchanged", () => {
+    const el = renderWithIntl(<Toggle />).container;
+    const layersBefore = el.querySelector("[data-map]")?.textContent;
+    expect(el.querySelector("[data-map]")?.getAttribute("data-malaysia-count")).toBe("0");
+    fireEvent.click(el.querySelector("[data-malaysia-toggle]")!);
+    expect(el.querySelector("[data-map]")?.getAttribute("data-malaysia-count")).toBe("1");
+    expect(el.querySelector("[data-map]")?.textContent).toBe(layersBefore);
+    fireEvent.click(el.querySelector("[data-select-malaysia]")!);
+    expect(el.querySelector("[data-selected='malaysia']")?.textContent).toContain(
+      "Synthetic Rantau Panjang",
+    );
+    fireEvent.click(el.querySelector("[data-malaysia-toggle]")!);
+    expect(el.querySelector("[data-map]")?.getAttribute("data-malaysia-count")).toBe("0");
+    expect(el.querySelector("[data-selected='malaysia']")).toBeNull();
   });
 });

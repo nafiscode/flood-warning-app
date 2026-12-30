@@ -63,3 +63,62 @@ production public points only when a verified licensed live feed is available.
 DID's official data access procedure:
 https://www.water.gov.my/index.php/pages/view/857
 Do not contact the department on Nafis's behalf without authorization.
+
+## What is built (30 Dec 2026) and what is not
+
+Built, and **off**: a river-gauge layer on the public map, behind
+`JAGA_MALAYSIA_LIVE=1`. Off, its route (`/api/malaysia/stations`) answers 404
+and asks nobody. On, the person still has it off until they switch it on.
+River gauges only; rain and MET advisories stay on the admin page. Switch it on
+only after someone has confirmed that the licensed feed is publishing current
+readings with usable `latitude`/`longitude`.
+
+Not built: **no automatic rule uses Malaysian data.**
+`lib/malaysia-candidate-evidence.ts` is a shadow adapter that only its own test
+imports. No SQL, pipeline, threshold, dispatch or notification has changed.
+
+## Acceptance gate for using Malaysia in the automatic alert rule
+
+Nafis's aim: a Malaysian observation should eventually add positive
+corroboration to the automatic rule for the corresponding Thai zone. All of the
+following must hold before any production change is written.
+
+Fixed rules, which no evidence can change:
+
+1. The Thai signal is eligible on Thai readings alone, first.
+2. Malaysian evidence is positive or neutral, nothing else. Missing, stale,
+   low or contradictory is neutral.
+3. It never triggers by itself, never lowers a threshold, raises a level or
+   widens an area, and never delays, holds, suppresses, cancels or returns.
+4. The Thai critical (bank-reached) path and the authority paths do not read it.
+5. Pair: Thai X.119A in the `kolok` zone with Rantau Panjang (`_DPMS0003`)
+   only. Perlis and Kedah are context until a matching catchment is verified.
+
+To be shown, and recorded in `docs/decisions.md`:
+
+- [ ] A feed that is licensed for this use and current, observed for at least
+      two weeks with its gaps, lateness and outages counted.
+- [ ] Station identity and the 7 / 8 / 9 m lines confirmed against DID.
+- [ ] Thai X.119A levels reviewed (not provisional, bank not suspect).
+- [ ] Replay of past floods AND of long wet periods with no flood: how often
+      evidence was positive, neutral, or positive with no flood, and the timing
+      between the two gauges.
+- [ ] What "positive" then changes in practice (for example a line in the
+      reason, or a note to admins), written down and approved by Nafis. By
+      itself it changes no level and no timing.
+- [ ] The read is bounded so a slow or failing source cannot delay the Thai
+      rule: the value is taken from a stored copy, never fetched inside the
+      alarm.
+- [ ] SQL migration with policy tests for every rule above, run in CI, and the
+      owner's yes before it is applied.
+## Jarvis independent verification
+
+Friday resumed the original Jaga session and wrote the candidate. Jarvis
+checked the diff, strengthened client future/invalid-point exclusion,
+five-minute source caching, and the marker-identity expiry behavior; added
+enabled/disabled API route tests and DashboardView opt-in/card/Thai-layer
+regression. Full offline result: 2,427 unit tests passed, 13 skipped;
+TypeScript, ESLint and Prettier passed. No production database, source
+scraper, alert execution or actual deployment was tested. The public map
+flag remains off. The actual WebGL preview and authorized live feed
+integration remain release checks, not verified production functions.

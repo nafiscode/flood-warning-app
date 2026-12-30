@@ -112,8 +112,25 @@ export function HomeExample({ scenario }: { scenario: HomeScenario }) {
  */
 export function MapExample() {
   const { data } = useFetched<DamData>(DAM_URL);
+  const [malaysiaOn, setMalaysiaOn] = useState(false);
   return (
     <DashboardView
+      // Made up, and named so: this page is a dev preview and asks no Malaysian source.
+      malaysia={{
+        points: [
+          {
+            id: "SYNTHETIC",
+            region: "kelantan",
+            name: "SYNTHETIC example station (not real data)",
+            lat: 6.0,
+            lon: 102.0,
+            metres: 1.23,
+            observedAt: EXAMPLE_NOW - 10 * 60_000,
+          },
+        ],
+        on: malaysiaOn,
+        onToggle: setMalaysiaOn,
+      }}
       dams={data?.dams ?? []}
       status={exampleStatus([
         exampleAlert("evacuate", ["940111", "940112"]),

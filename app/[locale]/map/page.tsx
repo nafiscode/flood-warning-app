@@ -4,7 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { Dashboard } from "@/components/map/Dashboard";
 import { SeasonOutlook } from "@/components/map/SeasonOutlook";
-import { donationsEnabled } from "@/lib/features";
+import { donationsEnabled, malaysiaLayerEnabled } from "@/lib/features";
 import { mapMessages } from "@/lib/messages";
 import { alternates } from "@/lib/seo";
 
@@ -29,7 +29,7 @@ export default async function MapPage({ params }: PageProps<"/[locale]/map">) {
        * to stay prerendered - which the offline shell depends on (safety rule 7).
        */}
       <Suspense>
-        <Dashboard transparency={donationsEnabled()} />
+        <Dashboard transparency={donationsEnabled()} malaysia={malaysiaLayerEnabled()} />
       </Suspense>
       {/*
        * The season outlook (science plan Module 9; the owner chose to show it, 14 Oct 2026): below
