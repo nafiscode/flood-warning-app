@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import { ReservoirLevels } from "@/components/admin/ReservoirLevels";
 import { SignalsView } from "@/components/admin/Signals";
 import { isAdminHere } from "@/lib/admin-guard";
@@ -9,7 +10,7 @@ import { toSeasonNotices, toSeasonReferences, toSeasonStates } from "@/lib/seaso
 import { toSignals, withGaugeLevels, withRecession, withWettest } from "@/lib/signals";
 import { createClient } from "@/lib/supabase/server";
 import { toZoneFalling } from "@/lib/water-falling";
-import { hint } from "@/lib/ui";
+import { buttonSecondary, hint } from "@/lib/ui";
 import {
   dismissAutoAlarm,
   clearGaugeSuspect,
@@ -51,6 +52,7 @@ export default async function SignalsPage({
   const query = await searchParams;
   if (!(await isAdminHere())) return null;
   const t = await getTranslations("signals");
+  const malaysia = await getTranslations("malaysiaReference");
   const supabase = await createClient();
   const [
     { data, error },
@@ -84,7 +86,20 @@ export default async function SignalsPage({
     // migration is applied, and then the mapper simply returns nothing.
     supabase.rpc("zone_water_falling"),
   ]);
-  if (error) return <p className={hint}>{t("noZones")}</p>;
+  const malaysiaLink = (
+    <div>
+      <Link href="/admin/signals/malaysia" prefetch={false} className={buttonSecondary}>
+        {malaysia("open")}
+      </Link>
+    </div>
+  );
+  if (error)
+    return (
+      <div className="flex flex-col gap-4">
+        {malaysiaLink}
+        <p className={hint}>{t("noZones")}</p>
+      </div>
+    );
   const saved = typeof query.saved === "string" ? query.saved : null;
   const autoNotice =
     query.autosaved === "1"
@@ -112,40 +127,43 @@ export default async function SignalsPage({
     autoNotice ??
     (saved ? t("thresholds.saved") : query.error === "threshold" ? t("thresholds.error") : null);
   return (
-    <SignalsView
-      data={withRecession(
-        withWettest(withGaugeLevels(toSignals(data), levels.data), wettest.data),
-        recession.data,
-      )}
-      gates={toReferences(gates.data)}
-      seasons={toSeasonStates(season.data)}
-      seasonReferences={toSeasonReferences(seasonRef.data)}
-      seasonNotices={toSeasonNotices(notices.data)}
-      falling={toZoneFalling(falling.data)}
-      seasonReviewAction={reviewSeasonNotice.bind(null, locale)}
-      locale={locale}
-      t={(key, values) => t(key as never, values as never)}
-      action={setThreshold.bind(null, locale)}
-      notice={notice}
-      savedZone={saved}
-      view={query.view === "map" ? "map" : "cards"}
-      autoAction={setAutoAlarm.bind(null, locale)}
-      clearSuspectAction={clearGaugeSuspect.bind(null, locale)}
-      allAction={setAutoAlarm.bind(null, locale)}
-      modeAction={setAutoMode.bind(null, locale)}
-      lineAction={setAutoLine.bind(null, locale)}
-      dismissAction={dismissAutoAlarm.bind(null, locale)}
-      levelsAction={setGaugeLevels.bind(null, locale)}
-      reservoirs={
-        <ReservoirLevels
-          dams={toDamLevelsList(dams.data)}
-          t={(key, values) => t(key as never, values as never)}
-          locale={locale}
-          levelsAction={setDamLevels.bind(null, locale)}
-          autoAction={setAutoAlarmDam.bind(null, locale)}
-        />
-      }
-      refreshMinutes={REFRESH_MINUTES}
-    />
+    <div className="flex flex-col gap-4">
+      {malaysiaLink}
+      <SignalsView
+        data={withRecession(
+          withWettest(withGaugeLevels(toSignals(data), levels.data), wettest.data),
+          recession.data,
+        )}
+        gates={toReferences(gates.data)}
+        seasons={toSeasonStates(season.data)}
+        seasonReferences={toSeasonReferences(seasonRef.data)}
+        seasonNotices={toSeasonNotices(notices.data)}
+        falling={toZoneFalling(falling.data)}
+        seasonReviewAction={reviewSeasonNotice.bind(null, locale)}
+        locale={locale}
+        t={(key, values) => t(key as never, values as never)}
+        action={setThreshold.bind(null, locale)}
+        notice={notice}
+        savedZone={saved}
+        view={query.view === "map" ? "map" : "cards"}
+        autoAction={setAutoAlarm.bind(null, locale)}
+        clearSuspectAction={clearGaugeSuspect.bind(null, locale)}
+        allAction={setAutoAlarm.bind(null, locale)}
+        modeAction={setAutoMode.bind(null, locale)}
+        lineAction={setAutoLine.bind(null, locale)}
+        dismissAction={dismissAutoAlarm.bind(null, locale)}
+        levelsAction={setGaugeLevels.bind(null, locale)}
+        reservoirs={
+          <ReservoirLevels
+            dams={toDamLevelsList(dams.data)}
+            t={(key, values) => t(key as never, values as never)}
+            locale={locale}
+            levelsAction={setDamLevels.bind(null, locale)}
+            autoAction={setAutoAlarmDam.bind(null, locale)}
+          />
+        }
+        refreshMinutes={REFRESH_MINUTES}
+      />
+    </div>
   );
 }
