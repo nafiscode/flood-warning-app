@@ -26,24 +26,22 @@ create function public.auto_alarm_quiet_ended(
   p_alert uuid, p_station uuid, p_dam text, p_level public.alert_level, p_value double precision
 ) returns boolean
 language sql stable security definer set search_path = '' as $$
-  -- The alert and whatever it was folded into or replaced by, however many steps on. `auto` is
-  -- the alarm's own, and `old` marks which of them were.
+  -- The alert and whatever it was folded into or replaced by, however many steps on.
+  -- `auto_return` marks the alarm's own all-clears.
   with recursive chain as (
     select a.id, a.superseded_by, a.level,
-           exists (select 1 from public.auto_alarm_events x where x.alert_id = a.id) as auto,
            exists (select 1 from public.auto_alarm_events x
                     where x.alert_id = a.id and x.level = 'return') as auto_return
       from public.alerts a where a.id = p_alert
     union
     select a.id, a.superseded_by, a.level,
-           exists (select 1 from public.auto_alarm_events x where x.alert_id = a.id),
            exists (select 1 from public.auto_alarm_events x
                     where x.alert_id = a.id and x.level = 'return')
       from public.alerts a join chain c on a.id = c.superseded_by
   ),
-  -- Each place where a person replaced one of them.
+  -- Each place where a person replaced one of them, their own earlier replacement included.
   person as (
-    select c.level as was, c.auto as was_auto, c.auto_return, a.id, a.level, a.issued_at
+    select c.level as was, a.id, a.level, a.issued_at
       from chain c join public.alerts a on a.id = c.superseded_by
      where not exists (select 1 from public.auto_alarm_events x where x.alert_id = a.id)
   )
@@ -51,7 +49,8 @@ language sql stable security definer set search_path = '' as $$
     -- A person's all-clear over something other than the automatic all-clear.
     exists (select 1 from person p
              where p.level = 'return' and p.was <> 'return')
-    -- A person lowered an automatic alert, and the water has since risen by the margin above
+    -- A person lowered the alert (the automatic one, or their own that replaced it, say to
+    -- reword it), and the water has since risen by the margin above
     -- where it stood then. A level above the lowered one never gets here: the quiet test only
     -- counts events at the new reading's level or higher.
     or exists (
@@ -79,7 +78,7 @@ language sql stable security definer set search_path = '' as $$
                      else coalesce((c.cfg -> 'lowered' ->> 'reservoir_pct')::double precision, 1)
                           / 100 * (select d.storage_max_mcm::double precision from public.dams d
                                     where d.code = p_dam) end as margin) m
-       where p.was_auto and p.level <> 'return'
+       where p.level <> 'return'
          and public.alert_rank(p.level) < public.alert_rank(p.was)
          -- No reading then: it warns again. Rounded, so that a rise of exactly the margin counts.
          and coalesce(round((p_value - m.was_at)::numeric, 4) >= round(m.margin::numeric, 4), true))

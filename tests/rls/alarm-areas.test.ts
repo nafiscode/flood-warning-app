@@ -641,6 +641,35 @@ describe("quiet time belongs to the gauge", () => {
     expect(await automatic("warning")).toHaveLength(1);
   });
 
+  /** The same, with the admin's own Warning (a rewording, say) put in first. */
+  const reworded = async (then: number) => {
+    const first = await warned();
+    const own = await byHand("warning", upList);
+    await supersede(first, own);
+    const theirs = await byHand("watch", upList);
+    await db.query("update public.alerts set issued_at = now() - interval '1 hour' where id = $1", [
+      theirs,
+    ]);
+    await supersede(own, theirs);
+    return async (now: number) => {
+      await readings(up, [
+        [100, up.warning + then],
+        [70, up.warning + then],
+        [20, up.warning + now],
+        [8, up.warning + now],
+      ]);
+      await check();
+    };
+  };
+
+  it("counts a lowering with the admin's own alert in between, with the same margin", async () => {
+    const river = await reworded(0.1);
+    await river(0.19);
+    expect(await automatic("warning")).toHaveLength(0);
+    await river(0.2);
+    expect(await automatic("warning")).toMatchObject([{ codes: upList }]);
+  });
+
   it("warns again where the river had no reading to compare with", async () => {
     const first = await warned();
     const theirs = await byHand("watch", upList);
@@ -1112,6 +1141,24 @@ describe("a reservoir, and what a person does to its alert", () => {
       await stored(hoursAgo, share);
       await check();
     }
+    expect(await warnings()).toHaveLength(0);
+    await stored(2, 0.97);
+    await check();
+    expect(await warnings()).toMatchObject([{ codes: area }]);
+  });
+
+  it("counts a lowering with the admin's own alert in between", async () => {
+    const first = await warned();
+    const own = await byHand("warning", area);
+    await supersede(first, own);
+    const theirs = await byHand("watch", area);
+    await db.query(
+      "update public.alerts set issued_at = now() - interval '10 hours' where id = $1",
+      [theirs],
+    );
+    await supersede(own, theirs);
+    await stored(8, 0.969);
+    await check();
     expect(await warnings()).toHaveLength(0);
     await stored(2, 0.97);
     await check();
