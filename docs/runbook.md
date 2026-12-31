@@ -174,14 +174,21 @@ What to do when one arrives:
 4. That **gauge** then stays quiet for 12 hours (`quiet_hours`) at that level or lower; a higher
    level publishes again at once. Until the per-gauge area migrations are applied, the whole zone
    stays quiet instead.
-   Once `20261221090400` is applied, that quiet time also ends, and the gauge can warn again:
+   Once `20261221090400` is applied, that quiet time also ends, for a gauge or a reservoir, and it
+   can warn again:
    - after the alarm's own all-clear;
-   - after **your** all-clear, so if the river is still high the alarm warns again within about five
-     minutes. The one exception: your all-clear put straight over the automatic all-clear, for the
-     gauge's whole area (possible for about an hour, until that closes);
-   - after you lower it (a Watch over a Warning), once the river rises above where it stood then.
-   **To stop a faulty gauge: untick it first**, then cancel or all-clear its alert. An all-clear
-   alone no longer stops it. A river hovering at its
+   - after **your** all-clear, so if the water is still high the alarm warns again within about five
+     minutes (a reservoir only while it is still filling). The one exception: your all-clear put
+     straight over the automatic all-clear, for the whole area (possible for about an hour, until
+     that closes);
+   - after you lower it (a Watch over a Warning), once the water rises 10 cm (river) or 1% of
+     capacity (reservoir) above where it stood then. A higher level is never held back.
+   **To stop a faulty gauge or reservoir reading: untick it first**, then cancel or all-clear its
+   alert. An all-clear alone no longer stops it. The two margins are `lowered.river_m` and
+   `lowered.reservoir_pct` in `system_settings.auto_alarm`; to change one, for example the river's
+   to 15 cm:
+   `update system_settings set value = jsonb_set(value, '{lowered,river_m}', '0.15') where key = 'auto_alarm';`
+   A river hovering at its
    line can then send about four alerts and four all-clears a day; with `watch_line` on, each uses
    LINE messages. The levers are `clear.min_hours`, `clear.gauge_margin_m` and `watch_line`.
 
