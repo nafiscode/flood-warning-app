@@ -60,7 +60,7 @@ declare
 begin
   if (select md5(replace(p.prosrc, E'\r', '')) from pg_proc p
        where p.oid = 'public.auto_alarm_check()'::regprocedure)
-     <> '3b8c9cd26a9fba7515308bd556072081' then
+     <> '197614431e074593fd127e9cb532c115' then
     raise exception 'auto_alarm_check() is not the one this migration was written from';
   end if;
   found := (length(def) - length(replace(def, anchor, ''))) / length(anchor);
