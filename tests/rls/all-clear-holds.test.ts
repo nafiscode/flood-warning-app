@@ -1037,7 +1037,7 @@ describe("a reservoir's all-clear", () => {
     await check();
     expect((await inForce()).map((x) => x.id)).toContain(dam);
     expect(await levels()).not.toContain("return");
-    expect(await holds()).toContain(`high:${up.code}`);
+    expect((await holds()).join()).toMatch(/^alert:/);
     // Once that river is down, both go: nothing waits for ever.
     await low(up);
     await check();
@@ -1045,20 +1045,169 @@ describe("a reservoir's all-clear", () => {
     expect(await levels()).toEqual(["return", "return"]);
   });
 
-  it("goes when the reservoir and the rivers are down, whatever a person says there", async () => {
-    await review(down, downList);
+  /** Heavy rain, just now, on the zone of both gauges. */
+  const rain = async () => {
+    for (let h = -2; h <= 0; h++)
+      await db.query(
+        `insert into public.forecasts (source, zone_id, variable, issued_at, valid_at, value)
+         values ('open_meteo', $1, 'rain_1h_mm', now(),
+                 date_trunc('hour', now()) + make_interval(hours => $2), 30)`,
+        [down.zone_id, h],
+      );
+  };
+  const dry = () => db.query("delete from public.forecasts where zone_id = $1", [down.zone_id]);
+  /** The reservoir's Warning, seven hours old and down again, every river low. */
+  const damDown = async (codes = upList) => {
     await low(down);
     await low(up);
-    const dam = await damAlert(upList);
-    await byHand("watch", upList);
+    const dam = await damAlert(codes);
     await ageBy(7);
-    await damFull(0.9);
-    await check();
-    expect(await supersededBy(dam)).toBeNull();
     await damFull(0.8);
+    return dam;
+  };
+  const inForceIds = async () => (await inForce()).map((x) => x.id);
+
+  it("goes when the reservoir and the rivers are down and nothing else stands there", async () => {
+    const dam = await damDown();
     await check();
     expect(await supersededBy(dam)).not.toBeNull();
     expect(await holds()).toEqual([]);
+  });
+
+  it("waits while rain is still falling on its area", async () => {
+    const dam = await damDown();
+    await rain();
+    await check();
+    expect(await inForceIds()).toEqual([dam]);
+    expect((await holds())[0]).toMatch(/rain/);
+    await dry();
+    await check();
+    expect(await levels()).toEqual(["return"]);
+  });
+
+  it("does not say safe while the river alert beside it waits for the rain", async () => {
+    await upCouldClear();
+    await damAlert(upList);
+    await ageBy(7);
+    await damFull(0.8);
+    await rain();
+    await check();
+    expect(await levels()).not.toContain("return");
+    await dry();
+    await check();
+    await check();
+    expect(await levels()).toEqual(["return", "return"]);
+  });
+
+  it("waits while a Warning a person issued stands there", async () => {
+    await low(down);
+    await low(up);
+    const dam = await damAlert(upList);
+    const theirs = await byHand("warning", upList);
+    await ageBy(7);
+    await damFull(0.8);
+    await check();
+    expect(await supersededBy(dam)).toBeNull();
+    expect(await holds()).toEqual([`alert:${theirs}`]);
+    await cancel(theirs);
+    await check();
+    expect(await supersededBy(dam)).not.toBeNull();
+  });
+
+  it("waits while a release notice it did not replace stands there", async () => {
+    await low(down);
+    await low(up);
+    const dam = await damAlert(upList);
+    const notice = await byHand("watch", upList);
+    await db.query(
+      `update public.alerts set signals_snapshot = jsonb_build_object(
+         'kind', 'dam_release', 'dam_code', $2::text) where id = $1`,
+      [notice, DAM],
+    );
+    await ageBy(7);
+    await damFull(0.8);
+    await check();
+    expect(await supersededBy(dam)).toBeNull();
+    expect(await holds()).toEqual([`alert:${notice}`]);
+  });
+
+  it("is held for the admins when a river reading there drops faster than a river can", async () => {
+    const dam = await damAlert(upList);
+    await low(down);
+    await ageBy(7);
+    await damFull(0.8);
+    await readings(up, [
+      [150, up.watch + 4],
+      [100, up.watch - 1],
+      [12, up.watch - 1],
+    ]);
+    await check();
+    expect(await inForceIds()).toEqual([dam]);
+    expect(
+      await rows(
+        db,
+        `select status, held_reason like 'gauge %' as by_river from public.auto_alarm_events
+          where dam_code is not null and level = 'return'`,
+      ),
+    ).toEqual([{ status: "pending", by_river: true }]);
+    await db.query(
+      `update public.auto_alarm_events set deadline = now() - interval '1 minute'
+        where status = 'pending'`,
+    );
+    await check();
+    expect(await levels()).toEqual(["return"]);
+  });
+
+  it("lapses when a held draft of it comes due in the rain", async () => {
+    const dam = await damDown();
+    await db.query(
+      `insert into public.auto_alarm_events (dam_code, level, value, threshold, observed_at,
+                                             deadline, supersedes, held_reason)
+         values ($1, 'return', 4.8, 5.1, now(), now() - interval '1 minute', $2, 'test')`,
+      [DAM, dam],
+    );
+    await rain();
+    await check();
+    expect(await inForceIds()).toEqual([dam]);
+  });
+
+  it("its draft and a river's, due together, do not wait for ever", async () => {
+    await upCouldClear();
+    await damAlert(upList);
+    await ageBy(7);
+    await damFull(0.8);
+    await db.query(
+      `insert into public.auto_alarm_events (zone_id, station_id, dam_code, level, value,
+                                             threshold, observed_at, deadline, supersedes,
+                                             held_reason)
+       select zone_id, station_id, dam_code, 'return', 1, threshold - 0.3, now(),
+              now() - interval '1 minute', alert_id, 'test'
+         from public.auto_alarm_events where status = 'auto_published'`,
+    );
+    for (let i = 0; i < 3; i++) await check();
+    expect(await levels()).toEqual(["return", "return"]);
+  });
+
+  it("two overlapping reservoir alerts, both down, do not wait for each other", async () => {
+    await low(down);
+    await low(up);
+    await damAlert(upList);
+    await damAlert(upList.slice(0, 1));
+    await db.query(
+      `update public.auto_alarm_events set dam_code = 'ban_baik'
+        where id = (select id from public.auto_alarm_events order by ctid desc limit 1)`,
+    );
+    await ageBy(7);
+    await damFull(0.8);
+    await db.query("delete from public.dam_readings where dam_code = 'ban_baik'");
+    await db.query(
+      `insert into public.dam_readings (dam_code, observed_at, storage_mcm, window_h)
+       select d.code, now() - make_interval(hours => h), d.storage_max_mcm * 0.8, 24
+         from public.dams d, unnest(array[2, 26]) h where d.code = 'ban_baik'`,
+    );
+    await check();
+    await check();
+    expect(await levels()).toEqual(["return", "return"]);
   });
 });
 

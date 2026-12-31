@@ -196,14 +196,18 @@ or not any list has been reviewed. If the whole zone must stop:
 
 ### An all-clear that is waiting
 
-The bell says "All-clear waiting" and `/admin/signals` says what holds it. Unticking a gauge or a
-reservoir releases the all-clears it holds, for example one that has gone silent. **Look at the
-river first**: the hold is there because nobody knows it is down. Unticking does not release
-the alert's own gauge, nor a gauge or reservoir whose alert this one replaced; those hold it ticked
-or not, and so does a dam release notice it replaced. A reservoir's all-clear waits the same way for
-a river gauge over its tambons that is high or silent (`20261221090350`). Unticking a gauge does
-not release it while that gauge's automatic alert is still in force there. Then a person publishes the all-clear, or
-replaces or cancels the alert.
+The bell says "All-clear waiting" and `/admin/signals` says what holds it. A river's all-clear and,
+once `20261221090350` is applied, a reservoir's wait for the same things. **Look at the river
+first**: the hold is there because nobody knows it is down.
+
+- **A gauge or reservoir that is high or silent over the same places:** unticking it releases the
+  hold, but not if it is the alert's own, if its alert was replaced by this one, or if its
+  automatic alert is still in force there.
+- **Another alert in force there** (a person's, a release notice, or an automatic one that cannot
+  clear yet): it holds until it clears, or somebody cancels or replaces it.
+- **A dam release notice this alert replaced:** only a person lifts that.
+
+Then a person publishes the all-clear, or replaces or cancels the alert.
 
 ### A draft that is waiting for you
 
@@ -334,7 +338,7 @@ select cron.alter_job(
 have somebody watch the gauges and publish by hand. The same statement with `active := true` turns
 it back on; check with `select jobname, active from cron.job where jobname = 'jaga-auto-alarm';`.
 If only `20261221090300` and later are missing, the alarm can stay on; the rising-gauge bell and the
-falling marker still go by zone, and a reservoir's all-clear does not yet wait for rivers.
+falling marker still go by zone, and a reservoir's all-clear does not yet wait as a river's does.
 
 **Do not run the zone drills of the plan (Task 7, step 7) in flood season without the owner's say.**
 While the mode is `drill`, no real automatic alert goes out anywhere.
