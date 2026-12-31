@@ -174,9 +174,14 @@ What to do when one arrives:
 4. That **gauge** then stays quiet for 12 hours (`quiet_hours`) at that level or lower; a higher
    level publishes again at once. Until the per-gauge area migrations are applied, the whole zone
    stays quiet instead.
-   Once `20261221090400` is applied, the alarm's own all-clear ends that quiet time: if the river
-   rises again, the gauge warns again. After the automatic all-clear, a person's all-clear keeps it only if it replaces that automatic
-   all-clear itself (possible for about an hour, until it closes); any other all-clear does not. A river hovering at its
+   Once `20261221090400` is applied, that quiet time also ends, and the gauge can warn again:
+   - after the alarm's own all-clear;
+   - after **your** all-clear, so if the river is still high the alarm warns again within about five
+     minutes. The one exception: your all-clear put straight over the automatic all-clear, for the
+     gauge's whole area (possible for about an hour, until that closes);
+   - after you lower it (a Watch over a Warning), once the river rises above where it stood then.
+   **To stop a faulty gauge: untick it first**, then cancel or all-clear its alert. An all-clear
+   alone no longer stops it. A river hovering at its
    line can then send about four alerts and four all-clears a day; with `watch_line` on, each uses
    LINE messages. The levers are `clear.min_hours`, `clear.gauge_margin_m` and `watch_line`.
 

@@ -1,52 +1,92 @@
 /*
- * The alarm's own all-clear ends a gauge's quiet time (the owner, 29 Dec 2026).
+ * When a gauge's quiet time is over (the owner, 29 to 31 Dec 2026).
  *
- * After an automatic alert a gauge stays quiet for `quiet_hours` (12) at that level or lower. The
- * quiet time went on running after the alarm had said "safe to return", so a river that rose again
- * raised nothing, on anyone's phone or bell, until the 12 hours were up.
- *
- * Now an alert the alarm itself has since lifted no longer counts as quiet time: one that was
- * answered by an automatic all-clear, or folded into an alert that was. A person's all-clear, a
- * cancellation and a dismissed draft keep the quiet time as before: those are a person's judgement
- * of the gauge. The all-clear's own bar (min_hours, the margin under the threshold and under the
- * Watch line) stands between one alert and the next, so this cannot flap faster than that.
- * Reservoirs are unchanged.
+ * After an automatic alert a gauge stays quiet for `quiet_hours` (12) at that level or lower. That
+ * ran on after the alarm had said "safe to return", and after an admin had all-cleared or lowered
+ * the alert, so a river that rose again raised nothing. An automatic alert now stops counting as
+ * quiet time when:
+ *  - the alarm answered it with its own all-clear (itself, or the alert it was folded into);
+ *  - a person's all-clear was put over it, or over anything after it. The one all-clear that keeps
+ *    the gauge quiet is a person's, put straight over the automatic all-clear, covering the
+ *    gauge's whole area;
+ *  - a person lowered it (a Watch over a Warning) and the river has since risen above where it
+ *    stood at that moment, or there was no reading then to compare with.
+ * A cancellation and a dismissed draft keep the quiet time as before. A gauge that has spoken
+ * again has a new quiet time, so one act of a person brings at most one new alert. An admin who
+ * means to stop a gauge unticks it. Reservoirs are unchanged.
  */
-create function public.auto_alarm_all_cleared(p_alert uuid, p_level public.alert_level) returns boolean
+create function public.auto_alarm_quiet_ended(
+  p_alert uuid, p_station uuid, p_level public.alert_level, p_value double precision
+) returns boolean
 language sql stable security definer set search_path = '' as $$
-  -- The alert and whatever it was folded into or replaced by, however many steps on.
+  -- The alert and whatever it was folded into or replaced by, however many steps on. `auto` is
+  -- the alarm's own, and `old` marks which of them were.
   with recursive chain as (
-    select a.id, a.superseded_by from public.alerts a where a.id = p_alert
+    select a.id, a.superseded_by, a.level,
+           exists (select 1 from public.auto_alarm_events x where x.alert_id = a.id) as auto,
+           exists (select 1 from public.auto_alarm_events x
+                    where x.alert_id = a.id and x.level = 'return') as auto_return
+      from public.alerts a where a.id = p_alert
     union
-    select a.id, a.superseded_by from public.alerts a join chain c on a.id = c.superseded_by
+    select a.id, a.superseded_by, a.level,
+           exists (select 1 from public.auto_alarm_events x where x.alert_id = a.id),
+           exists (select 1 from public.auto_alarm_events x
+                    where x.alert_id = a.id and x.level = 'return')
+      from public.alerts a join chain c on a.id = c.superseded_by
+  ),
+  -- Each place where a person replaced one of them.
+  person as (
+    select c.level as was, c.auto as was_auto, c.auto_return, a.id, a.level, a.issued_at
+      from chain c join public.alerts a on a.id = c.superseded_by
+     where not exists (select 1 from public.auto_alarm_events x where x.alert_id = a.id)
   )
-  select exists (
-    select 1 from chain c
-      join public.auto_alarm_events x on x.alert_id = c.id
-     where x.level = 'return' and x.status = 'auto_published'
-       -- Not if a person has had a say since that still counts against this reading: their own
-       -- all-clear put straight over that automatic one, or an alert of theirs at this level or
-       -- worse that they cancelled. A lower alert of theirs never holds back a higher one; one
-       -- still in force is judged by what it covers, as any alert is. Only the person's own
-       -- alerts after it are followed: at the next automatic alert the alarm has spoken again, and
-       -- what a person does to that one is judged on its own event.
-       and not exists (
-         with recursive later as (
-           select a.id, a.superseded_by, a.level, a.cancelled_at
-             from public.alerts a
-            where a.id = c.superseded_by
-              and not exists (select 1 from public.auto_alarm_events y where y.alert_id = a.id)
-           union
-           select a.id, a.superseded_by, a.level, a.cancelled_at from public.alerts a
-             join later l on a.id = l.superseded_by
-            where not exists (select 1 from public.auto_alarm_events y where y.alert_id = a.id)
-         )
-         select 1 from later l
-          where (l.id = c.superseded_by and l.level = 'return')
-             or (l.cancelled_at is not null
-                 and public.alert_rank(l.level) >= public.alert_rank(p_level))));
+  select
+    -- A person's all-clear over something other than the automatic all-clear.
+    exists (select 1 from person p
+             where p.level = 'return' and p.was <> 'return')
+    -- A person lowered an automatic alert, and the river is now above where it stood then.
+    or exists (
+      select 1 from person p
+       where p.was_auto and p.level <> 'return'
+         and public.alert_rank(p.level) < public.alert_rank(p.was)
+         and p_value > coalesce((
+               select o.value from public.observations o
+                where o.station_id = p_station and o.variable = 'water_level_msl'
+                  and o.value is not null and o.ts <= p.issued_at
+                  and o.ts >= p.issued_at - make_interval(secs => (coalesce(
+                        (select (s.value ->> 'max_age_h')::double precision
+                           from public.system_settings s where s.key = 'auto_alarm'), 3)
+                        * 3600)::integer)
+                order by o.ts desc limit 1), '-infinity'::double precision))
+    -- The alarm's own all-clear, unless a person has had a say since that still counts against
+    -- this reading: their all-clear put straight over it for the whole of the gauge's area, or an
+    -- alert of theirs at this level or worse that they cancelled. Only the person's own alerts
+    -- after it are followed: at the next automatic alert the alarm has spoken again.
+    or exists (
+      select 1 from chain c
+       where c.auto_return
+         and not exists (
+           with recursive later as (
+             select a.id, a.superseded_by, a.level, a.cancelled_at
+               from public.alerts a
+              where a.id = c.superseded_by
+                and not exists (select 1 from public.auto_alarm_events y where y.alert_id = a.id)
+             union
+             select a.id, a.superseded_by, a.level, a.cancelled_at from public.alerts a
+               join later l on a.id = l.superseded_by
+              where not exists (select 1 from public.auto_alarm_events y where y.alert_id = a.id)
+           )
+           select 1 from later l
+            where (l.id = c.superseded_by and l.level = 'return'
+                   and not exists (
+                         select 1 from unnest(public.gauge_area(p_station)) g(code)
+                          where not exists (select 1 from public.alert_tambons t
+                                             where t.alert_id = l.id and t.tambon = g.code)))
+               or (l.cancelled_at is not null
+                   and public.alert_rank(l.level) >= public.alert_rank(p_level))));
 $$;
-revoke all on function public.auto_alarm_all_cleared(uuid, public.alert_level) from public, anon, authenticated;
+revoke all on function public.auto_alarm_quiet_ended(uuid, uuid, public.alert_level, double precision)
+  from public, anon, authenticated;
 
 -- One clause is added to the gauge loop's quiet test. The rest of auto_alarm_check() is left as
 -- installed, and the patch stops if the text it looks for is not there exactly once.
@@ -54,8 +94,8 @@ do $$
 declare
   def text := replace(pg_get_functiondef('public.auto_alarm_check()'::regprocedure), E'\r', '');
   anchor constant text := 'and public.auto_alarm_folded_into_cancelled(x.alert_id))';
-  added constant text := anchor || E'\n         -- The alarm has since said "safe": a new rise is new news.\n'
-    || '         and not public.auto_alarm_all_cleared(x.alert_id, r.level)';
+  added constant text := anchor || E'\n         -- Said safe, or lowered by a person and risen since: a new rise is new news.\n'
+    || '         and not public.auto_alarm_quiet_ended(x.alert_id, g.station_id, r.level, r.value)';
   found integer;
 begin
   if (select md5(replace(p.prosrc, E'\r', '')) from pg_proc p
