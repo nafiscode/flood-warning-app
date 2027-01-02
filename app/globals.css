@@ -1945,6 +1945,8 @@ body {
   /* A phone held sideways from the home screen: nothing under the notch (viewportFit "cover"). */
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
+  /* The hotline bar is fixed to the screen's foot; the page leaves room for it (FooterPin). */
+  padding-bottom: var(--jaga-footer, 8.5rem);
   background: var(--jaga-ground);
   color: var(--jaga-text);
   font-family: var(--font-sans);
