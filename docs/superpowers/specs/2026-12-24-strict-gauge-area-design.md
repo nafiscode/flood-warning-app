@@ -42,7 +42,9 @@ silently.
 
 - First lists: X.119A, X.274, X.119 (Kolok zone). The owner reviews each on a map plus a
   before-and-after table (which gauges warned a tambon, and which will). Unreviewed gauges keep
-  the whole zone, so nothing changes without that review.
+  the whole zone until that review. Quiet time and dismissals are different: they belong to the
+  gauge from the moment the migrations are applied, reviewed or not, so cancelling one gauge's
+  alert lets another gauge of the zone publish. To stop a zone, untick its gauges.
 - The X.119A alert in force (26 tambons) is left alone. Cancelling or shrinking it is the owner's
   call.
 - Everything is built on branch `per-gauge-areas`; nothing is applied to `jaga-dev` and no RLS file

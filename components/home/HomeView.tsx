@@ -25,6 +25,7 @@ import {
   alertsElsewhereCount,
   areaStatus,
   damReleaseAt,
+  alertRank,
   severity,
   type PublicStatus,
 } from "@/lib/public-status";
@@ -166,7 +167,9 @@ export function HomeView(props: HomeViewProps) {
       ? heroStatusFor(status, place.area.code, fresh)
       : ({ kind: "outside" } as const),
   }));
-  const rank = (s: WatchedStatus["status"]) => (s.kind === "alert" ? severity(s) : 0);
+  // A real alert before any drill, then by level; an alert that says Normal is not worse than none.
+  const rank = (s: WatchedStatus["status"]) =>
+    s.kind === "alert" && severity(s) > 0 ? alertRank(s.alert) : 0;
   const homeRank = hero ? rank(hero) : 0;
   const worse = watched
     .filter((w) => rank(w.status) > homeRank)

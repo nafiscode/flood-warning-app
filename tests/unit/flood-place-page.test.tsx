@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FloodPlace } from "@/components/flood/FloodPlace";
+import type { AlertLevel } from "@/lib/brand/tokens";
+import { exampleAlert } from "@/lib/dev-examples";
 import type { PlaceGauge, PlaceView } from "@/lib/flood-places";
 import { renderWithIntl } from "./render";
 
@@ -46,6 +48,41 @@ const page = (gauges: PlaceGauge[]) =>
       districts={[]}
     />,
   );
+
+describe("the place page's alerts", () => {
+  it("come real first, then most severe, then newest", () => {
+    const at = (level: AlertLevel, hour: number, drill = false) =>
+      exampleAlert(level, ["940101"], {
+        id: `${level}-${hour}-${drill}`,
+        issuedAt: new Date(Date.UTC(2026, 10, 20, hour)).toISOString(),
+        drill,
+      });
+    const alerts = [
+      at("evacuate", 6, true),
+      at("watch", 5),
+      at("warning", 4),
+      at("evacuate", 3),
+      at("warning", 5),
+    ];
+    const { container } = renderWithIntl(
+      <FloodPlace
+        view={{ ...view([]), alerts, status: { generatedAt: NOW, inService: true, alerts } }}
+        name="จ.ปัตตานี"
+        province={null}
+        siblings={[]}
+        districts={[]}
+      />,
+    );
+    const cards = [...container.querySelectorAll("li[data-alert-level]")];
+    expect(cards.map((c) => c.getAttribute("data-alert-id"))).toEqual([
+      "evacuate-3-false",
+      "warning-5-false",
+      "warning-4-false",
+      "watch-5-false",
+      "evacuate-6-true",
+    ]);
+  });
+});
 
 describe("the place page's gauges", () => {
   it("pulse on each current reading and on no silent one", () => {

@@ -514,14 +514,21 @@ describe("tambon colors on the map", () => {
     expect(JSON.stringify(fill)).toContain(BANA.code);
   });
 
-  it("the newest alert wins for a tambon, and a late one is outlined, not recolored", () => {
+  it("the most severe alert wins for a tambon, and a late one is outlined, not recolored", () => {
     const late = exampleAlert("warning", [BANA.code], {
       nextUpdateAt: new Date(EXAMPLE_NOW - 60_000).toISOString(),
     });
     expect(staleTambons(exampleStatus([late]), EXAMPLE_NOW)).toEqual([BANA.code]);
-    const fill = alertFillColor(exampleStatus([late, exampleAlert("watch", [BANA.code])]));
-    expect(JSON.stringify(fill)).toContain("240, 127, 26");
-    expect(JSON.stringify(fill)).not.toContain("242, 194, 48");
+    const watch = exampleAlert("watch", [BANA.code]);
+    for (const alerts of [
+      [late, watch],
+      [watch, late],
+    ]) {
+      const fill = alertFillColor(exampleStatus(alerts));
+      expect(JSON.stringify(fill)).toContain("240, 127, 26");
+      expect(JSON.stringify(fill)).not.toContain("242, 194, 48");
+      expect(staleTambons(exampleStatus(alerts), EXAMPLE_NOW)).toEqual([BANA.code]);
+    }
   });
 });
 

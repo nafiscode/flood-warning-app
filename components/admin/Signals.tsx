@@ -4,6 +4,7 @@ import { RefreshEvery } from "@/components/admin/RefreshEvery";
 import { SignalsMap, type MapPoint } from "@/components/admin/SignalsMap";
 import { fallingForZone, metres, type ZoneFalling } from "@/lib/water-falling";
 import { coastalGate, slowReturn, type Gate, type GateReference } from "@/lib/coastal-gate";
+import type { GaugeArea, HeldClear } from "@/lib/gauge-areas";
 import {
   FORECAST_STALE_H,
   gaugeNow,
@@ -227,6 +228,82 @@ function Figure({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
+/** What the zone cards need to show and review each gauge's warning area. */
+type Areas = { list: GaugeArea[]; action?: (form: FormData) => void };
+
+/**
+ * Who this gauge's automated alarm warns (24 Dec 2026). Until a person has read the list and
+ * marked it, that is the whole warning zone, and it says so. The form sends back exactly the
+ * codes shown, so a list that changed in the meantime is not marked.
+ */
+function AreaBox({
+  gauge,
+  areas,
+  locale,
+  t,
+}: {
+  gauge: Gauge;
+  areas?: Areas;
+  locale: string;
+  t: T;
+}) {
+  const area = areas?.list.find((a) => a.stationId === gauge.id);
+  if (!area) return null;
+  const count = area.tambons.length;
+  const reviewed = !area.zoneWide;
+  // The database refuses a list with nothing on the gauge's own path, so the button says so first.
+  const canMark = area.tambons.some((x) => x.reason === "path");
+  const form = areas?.action ? (
+    <form action={areas.action}>
+      <input type="hidden" name="station" value={area.stationId} />
+      {reviewed ? null : <input type="hidden" name="reviewed" value="on" />}
+      {area.tambons.map((x) => (
+        <input key={x.code} type="hidden" name="tambon" value={x.code} />
+      ))}
+      <button type="submit" className={buttonSecondary} disabled={!reviewed && !canMark}>
+        {t(reviewed ? "area.unmark" : "area.mark")}
+      </button>
+    </form>
+  ) : null;
+  return (
+    <div
+      id={`area-${area.stationId}`}
+      className="flex flex-col gap-2 rounded-xl border border-jaga-line p-2"
+      data-signal-area={gauge.code}
+      data-area-reviewed={reviewed}
+    >
+      <p className="font-medium text-jaga-ink">
+        {reviewed ? t("area.reviewed", { count }) : t("area.zoneWide")}
+      </p>
+      {reviewed && area.reviewedAt ? (
+        <p className={hint}>
+          {t("area.reviewedAt", { time: when(locale, Date.parse(area.reviewedAt)) })}
+        </p>
+      ) : null}
+      {count > 0 ? (
+        <details>
+          <summary className="min-h-tap cursor-pointer font-bold text-jaga-ink">
+            {t(reviewed ? "area.list" : "area.proposed", { count })}
+          </summary>
+          <ul className="list-disc ps-5">
+            {area.tambons.map((x) => (
+              <li key={x.code}>
+                {locale === "th" ? x.nameTh : x.nameEn}{" "}
+                <span className={hint}>({t(`area.reason.${x.reason}`)})</span>
+              </li>
+            ))}
+          </ul>
+          {/* The mark is inside, so the names are on the screen when it is tapped. */}
+          {reviewed ? null : form}
+        </details>
+      ) : (
+        <p className={hint}>{t("area.none")}</p>
+      )}
+      {form && (reviewed || count === 0) ? form : null}
+    </div>
+  );
+}
+
 function GaugeBlock({
   gauge,
   role,
@@ -236,6 +313,7 @@ function GaugeBlock({
   t,
   autoAction,
   clearSuspectAction,
+  areas,
 }: {
   gauge: Gauge;
   role: "key" | "upstream";
@@ -245,6 +323,7 @@ function GaugeBlock({
   t: T;
   autoAction?: (form: FormData) => void;
   clearSuspectAction?: (form: FormData) => void;
+  areas?: Areas;
 }) {
   const state = gaugeNow(gauge, now);
   const refs: Ref[] = [];
@@ -313,6 +392,7 @@ function GaugeBlock({
       {gauge.id ? (
         <AutoTick gauge={gauge} t={t} action={autoAction} clearAction={clearSuspectAction} />
       ) : null}
+      <AreaBox gauge={gauge} areas={areas} locale={locale} t={t} />
     </section>
   );
 }
@@ -387,6 +467,7 @@ function ZoneCard({
   clearSuspectAction,
   levelsAction,
   saved,
+  areas,
 }: {
   zone: Zone;
   gate: Gate | null;
@@ -403,6 +484,7 @@ function ZoneCard({
   clearSuspectAction?: (form: FormData) => void;
   levelsAction?: (form: FormData) => void;
   saved: boolean;
+  areas?: Areas;
 }) {
   const s = suggest(zone, now);
   const rain = rainNow(zone.rain, now);
@@ -496,6 +578,7 @@ function ZoneCard({
           t={t}
           autoAction={autoAction}
           clearSuspectAction={clearSuspectAction}
+          areas={areas}
         />
       ) : (
         <p className={hint}>{t("gauge.noKey")}</p>
@@ -510,6 +593,7 @@ function ZoneCard({
           t={t}
           autoAction={autoAction}
           clearSuspectAction={clearSuspectAction}
+          areas={areas}
         />
       ) : null}
       {zone.others.length > 0 && (
@@ -528,6 +612,7 @@ function ZoneCard({
                           : `, ${st.belowBankM > 0 ? t("gauge.below", { value: fix(st.belowBankM) }) : t("gauge.over", { value: fix(-st.belowBankM) })}`
                       }${st.stale ? `, ${t("gauge.stale", { hours: Math.round(st.ageH) })}` : ""}`
                     : t("gauge.none")}
+                  <AreaBox gauge={g} areas={areas} locale={locale} t={t} />
                 </li>
               );
             })}
@@ -1200,6 +1285,8 @@ function AutoPanel({
   modeAction,
   lineAction,
   dismissAction,
+  held = [],
+  heldFailed = false,
 }: {
   data: Signals;
   locale: string;
@@ -1208,6 +1295,8 @@ function AutoPanel({
   modeAction?: (form: FormData) => void;
   lineAction?: (form: FormData) => void;
   dismissAction?: (form: FormData) => void;
+  held?: HeldClear[];
+  heldFailed?: boolean;
 }) {
   const auto = data.auto ?? {
     graceMinutes: 20,
@@ -1340,6 +1429,28 @@ function AutoPanel({
           ))}
         </div>
       )}
+      {heldFailed ? <p className="font-bold">{t("held.failed")}</p> : null}
+      {held.length > 0 && (
+        <div className="flex flex-col gap-2" data-signals-held={held.length}>
+          <h3 className="font-bold text-jaga-ink">{t("held.title")}</h3>
+          <ul className="list-disc ps-5">
+            {held.map((h) => (
+              <li key={h.alertId} data-held-reason={h.kind}>
+                {[
+                  h.drill ? t("held.drill") : "",
+                  t(`level.${h.level}`),
+                  h.zoneId ? zoneName(h.zoneId) : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                : {t(`held.${h.kind}`, { code: h.code ?? "" })}{" "}
+                <span className={hint}>{t("held.at", { time: when(locale, h.at) })}</span>
+              </li>
+            ))}
+          </ul>
+          <p className={hint}>{t("held.note")}</p>
+        </div>
+      )}
       {events.some((e) => e.status !== "pending") && (
         <details>
           <summary className="min-h-tap cursor-pointer font-bold text-jaga-ink">
@@ -1424,6 +1535,11 @@ export function SignalsView({
   reservoirs,
   refreshMinutes,
   falling = [],
+  areas = [],
+  areasFailed = false,
+  areaAction,
+  held = [],
+  heldFailed = false,
 }: {
   data: Signals;
   /** One row per river mouth (`coastal_gate_reference`); empty until the migration is applied. */
@@ -1442,6 +1558,13 @@ export function SignalsView({
    * is applied.
    */
   falling?: ZoneFalling[];
+  /** Each gauge's warning area (24 Dec 2026); empty until the migration is applied. */
+  areas?: GaugeArea[];
+  areasFailed?: boolean;
+  areaAction?: (form: FormData) => void;
+  /** Automatic all-clears that are waiting, and why. */
+  held?: HeldClear[];
+  heldFailed?: boolean;
   locale: string;
   t: T;
   action?: (form: FormData) => void;
@@ -1524,7 +1647,10 @@ export function SignalsView({
         modeAction={modeAction}
         lineAction={lineAction}
         dismissAction={dismissAction}
+        held={held}
+        heldFailed={heldFailed}
       />
+      {areasFailed ? <p className="font-bold">{t("area.failed")}</p> : null}
       {view === "map" ? (
         <SignalsMap
           points={mapPoints(data, locale)}
@@ -1604,6 +1730,7 @@ export function SignalsView({
           clearSuspectAction={clearSuspectAction}
           levelsAction={levelsAction}
           saved={savedZone === zone.id}
+          areas={{ list: areas, action: areaAction }}
         />
       ))}
       {view === "map" ? null : <MouthsWithoutZone gates={gates} locale={locale} t={t} />}

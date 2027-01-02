@@ -8,7 +8,7 @@ It holds nothing secret and nothing personal. The owner's full working notes sta
 `CLAUDE.local.md`, which is gitignored and never leaves the laptop.
 
 **Keep this file current whenever the answer to one of its questions changes.**
-Last updated: 28 November 2026.
+Last updated: 29 December 2026.
 
 ## Live
 
@@ -23,6 +23,7 @@ Last updated: 28 November 2026.
 - Go-live was 25 October 2026. Flood peak is November to December.
 
 - `20261220120000_a8_alert_gauge_public` (the public alert answer names the gauge that set off an alert) was applied on 20 December 2026; its RLS file passed. The map code that uses it is live only once its pull request is merged.
+- **Not live: each gauge warning its own area.** The code is on branch `per-gauge-areas`, not merged, and its five migrations are **not applied** to `jaga-dev`: `20261221090000_a8_gauge_areas`, `20261221090100_a8_alarm_by_area`, `20261221090150_a8_tambon_level_most_severe`, `20261221090200_a8_all_clear_holds` `20261221090300_a8_area_bell_falling` and `20261221090350_a8_reservoir_waits_for_rivers`. They were tested on a throwaway local database only. The gauge lists (seed 66) have not been generated. Before applying: `docs/runbook.md`, "Applying the per-gauge area migrations".
 
 ## Phases
 

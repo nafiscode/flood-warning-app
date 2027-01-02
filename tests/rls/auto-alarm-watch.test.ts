@@ -278,6 +278,8 @@ describe("the alarm's own Watch", () => {
     );
     await read(plain, 1.0, Number(plain.watch_m) - 0.5);
     await read(plain, 0.2, Number(plain.watch_m) - 0.5);
+    // The zone's other armed gauge is reporting, and low: a silent one would hold the all-clear.
+    await at(key, zoneWatch - 1);
     await check();
     const f = await inForce();
     expect(f).toHaveLength(1);
@@ -302,6 +304,8 @@ describe("the alarm's own Watch", () => {
     );
     await read(plain, 1.0, Number(plain.watch_m) - 0.5);
     await read(plain, 0.2, Number(plain.watch_m) - 0.5);
+    // The zone's other armed gauge is reporting, and low: a silent one would hold the all-clear.
+    await at(key, zoneWatch - 1);
     for (let h = -2; h <= 0; h++)
       await db.query(
         `insert into public.forecasts (source, zone_id, variable, issued_at, valid_at, value)

@@ -1342,7 +1342,11 @@
       },
       "gaugeWatch": {
         "title": "Sungai melepasi paras berjaga-jaga",
-        "body": "{count, plural, other {# stesen dengan dua bacaan terakhir melepasi paras berjaga-jaganya sendiri, dan belum ada amaran di kawasan itu. Maklumat untuk pertimbangan anda, bukan cadangan amaran}}"
+        "body": "{count, plural, other {# stesen dengan dua bacaan terakhir melepasi paras berjaga-jaganya sendiri, dan belum ada amaran yang meliputi seluruh kawasannya. Maklumat untuk pertimbangan anda, bukan cadangan amaran}}"
+      },
+      "heldClear": {
+        "title": "Notis selamat pulang belum dihantar",
+        "body": "{count, plural, other {# amaran: air di stesennya sudah turun, tetapi “boleh balik rumah” belum dihantar kerana di kawasan yang sama masih ada air tinggi, stesen yang tidak melapor atau amaran lain yang berkuat kuasa. Ia mungkin menunggu lama; anda boleh semak, lanjutkan, ganti atau batalkan}}"
       }
     },
     "teamInstall": {
@@ -3585,7 +3589,7 @@
       },
       "quota": "Kuota LINE bulan ini selepas dihantar: {after} daripada {limit}",
       "quotaOver": "Melebihi kuota LINE bulan ini: {after} daripada {limit}",
-      "overlaps": "Sebahagian mukim yang dipilih sudah mempunyai {count} amaran yang berkuat kuasa. Amaran baharu akan dipaparkan di mukim itu, tetapi yang lama masih berkuat kuasa. Untuk menggantikannya, kembali dan tekan “Gantikan dengan amaran baharu” pada amaran lama.",
+      "overlaps": "Sebahagian mukim yang dipilih sudah mempunyai {count} amaran yang berkuat kuasa. Yang lama masih berkuat kuasa, dan setiap mukim memaparkan amaran yang paling teruk, jadi tahap yang lebih rendah atau “Boleh balik rumah” tidak akan dipaparkan di situ{mode, select, drill {} drillSent {, tetapi masih dihantar kepada penerima latihan itu} other {, tetapi masih dihantar ke telefon orang ramai}}. Untuk menurunkan tahap atau memberitahu boleh balik rumah, kembali dan tekan “Gantikan dengan amaran baharu” pada amaran lama.",
       "evacuate": "Saya mengesahkan amaran “Pindah” untuk {count} mukim",
       "publish": "Keluarkan amaran",
       "publishDrill": "Simpan sebagai amaran latihan",
@@ -4696,6 +4700,35 @@
       "title": "Air turun",
       "line": "{gauge} turun {drop} m dari paras tertinggi pada {since} · bacaan terbaharu {level} m MSL pada {time}",
       "note": "Tanda di sebelah amaran yang orang ramai nampak. Ia tidak menukar paras dan bukan pembatalan amaran."
+    },
+    "area": {
+      "saved": "Semakan kawasan amaran telah disimpan.",
+      "error": "Tidak dapat disimpan. Senarai mungkin telah berubah: baca semula.",
+      "zoneWide": "Memberi amaran kepada seluruh zon (senarai belum disemak)",
+      "reviewed": "Memberi amaran kepada {count} mukim",
+      "reviewedAt": "Senarai disemak pada {time}",
+      "list": "Lihat senarai ({count})",
+      "proposed": "Senarai cadangan, belum digunakan ({count})",
+      "none": "Belum ada senarai mukim untuk stesen ini.",
+      "mark": "Tanda disemak: guna senarai ini",
+      "unmark": "Buang tanda (amaran seluruh zon)",
+      "reason": {
+        "path": "laluan air",
+        "manual": "ditambah oleh pentadbir"
+      },
+      "failed": "Tidak dapat memuatkan kawasan amaran stesen."
+    },
+    "held": {
+      "title": "Pengumuman selamat automatik yang masih menunggu",
+      "rain": "hujan masih turun di zon ini",
+      "silent": "stesen {code} tidak cukup data untuk menunjukkan air sudah surut",
+      "high": "paras air di stesen {code} masih tinggi",
+      "dam": "empangan {code} masih tinggi, atau notis pelepasan airnya masih berkuat kuasa",
+      "alert": "amaran lain masih berkuat kuasa di kawasan yang sama",
+      "at": "(sebab terakhir, direkodkan {time})",
+      "note": "Amaran kekal seperti sedia ada. Jika perlu, lanjutkan, ganti atau batalkan secara manual.",
+      "drill": "Latihan",
+      "failed": "Tidak dapat memuatkan sebab pengumuman selamat masih menunggu."
     }
   },
   "lineQuota": {

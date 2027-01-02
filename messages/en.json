@@ -1342,7 +1342,11 @@
       },
       "gaugeWatch": {
         "title": "A river is above its Watch line",
-        "body": "{count, plural, one {# gauge's last two readings are above its own Watch level, with no alert in force in its area. For your judgement, not a suggestion to publish} other {# gauges' last two readings are above their own Watch levels, with no alert in force in their areas. For your judgement, not a suggestion to publish}}"
+        "body": "{count, plural, one {# gauge's last two readings are above its own Watch level, with no alert covering its whole area. For your judgement, not a suggestion to publish} other {# gauges' last two readings are above their own Watch levels, with no alert covering their whole areas. For your judgement, not a suggestion to publish}}"
+      },
+      "heldClear": {
+        "title": "All-clear waiting",
+        "body": "{count, plural, one {# alert's own water is down, but no “safe to return” has gone out: something over the same ground is still high, silent or in force. It may wait a long time; you can check it, and extend, replace or cancel it} other {# alerts' own water is down, but no “safe to return” has gone out: something over the same ground is still high, silent or in force. They may wait a long time; you can check them, and extend, replace or cancel them}}"
       }
     },
     "teamInstall": {
@@ -3585,7 +3589,7 @@
       },
       "quota": "LINE quota this month after sending: {after} of {limit}",
       "quotaOver": "Over this month's LINE quota: {after} of {limit}",
-      "overlaps": "{count, plural, one {# alert is} other {# alerts are}} already in force in some of these tambons. The new one will be shown there, but the old one stays in force. To replace it instead, go back and use “Replace with a new alert” on the old one.",
+      "overlaps": "{count, plural, one {# alert is} other {# alerts are}} already in force in some of these tambons. The old one stays in force, and each tambon shows the most severe alert, so a lower level or an all-clear will not show there{mode, select, drill {} drillSent {, but it is still sent to the drill’s audience} other {, but it is still sent to people’s phones}}. To lower the level or give the all-clear, go back and use “Replace with a new alert” on the old one.",
       "evacuate": "I confirm an Evacuate alert for {count, plural, one {# tambon} other {# tambons}}",
       "publish": "Publish the alert",
       "publishDrill": "Save as a drill",
@@ -4696,6 +4700,35 @@
       "title": "The water is going down",
       "line": "{gauge} has fallen {drop} m from its peak at {since} · newest reading {level} m MSL at {time}",
       "note": "A marker readers see beside the alert. It changes no level and is not a cancellation."
+    },
+    "area": {
+      "saved": "The warning area review is saved.",
+      "error": "Could not save. The list may have changed: read it again.",
+      "zoneWide": "Warns the whole zone (list not reviewed)",
+      "reviewed": "Warns {count, plural, one {# subdistrict} other {# subdistricts}}",
+      "reviewedAt": "List reviewed {time}",
+      "list": "See the list ({count})",
+      "proposed": "Proposed list, not in use ({count})",
+      "none": "No subdistrict list for this gauge yet.",
+      "mark": "Mark reviewed: use this list",
+      "unmark": "Remove the mark (warn the whole zone)",
+      "reason": {
+        "path": "the water passes through",
+        "manual": "added by hand"
+      },
+      "failed": "Could not load the gauges’ warning areas."
+    },
+    "held": {
+      "title": "Automatic all-clears that are waiting",
+      "rain": "rain is still falling on the zone",
+      "silent": "gauge {code} has not reported enough to show the water is down",
+      "high": "the water at gauge {code} is still high",
+      "dam": "dam {code} is still high, or its release notice still stands",
+      "alert": "another alert is still in force over the same places",
+      "at": "(last reason, recorded {time})",
+      "note": "The alert stays as it is. If needed, extend, replace or cancel it by hand.",
+      "drill": "Drill",
+      "failed": "Could not load why all-clears are waiting."
     }
   },
   "lineQuota": {

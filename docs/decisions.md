@@ -2696,9 +2696,49 @@ work without sweeping up the owner's own uncommitted edits to `messages/*.json`.
 - **Reason:** its level appears to be held by the Pattani barrage, so it reached Watch (13.15 m) while the river above and below was flat or falling, and each Watch warned all 76 tambons of the zone.
 
 ## 2026-12-24: an automatic gauge alert covers its own tambon and downstream only
-- **Decision:** the automated alarm's area, sends, map outline and all-clear follow the gauge's own tambon plus the tambons its water passes through downstream, from a list the owner reviews per gauge. No floodplain-beside or upstream tambons are added by the generator; extras are manual only. Unreviewed gauges stay zone-wide, and a reviewed gauge with no rows falls back to its zone. First lists: X.119A, X.274, X.119. The X.119A alert in force (24 Dec 13:05, 26 tambons) is left as it is. Design: `docs/superpowers/specs/2026-12-24-strict-gauge-area-design.md`, amending the 20 Dec design. Not built yet.
+- **Decision:** the automated alarm's area, sends, map outline and all-clear follow the gauge's own tambon plus the tambons its water passes through downstream, from a list the owner reviews per gauge. No floodplain-beside or upstream tambons are added by the generator; extras are manual only. The area of an unreviewed gauge stays its whole zone, and so does that of a reviewed gauge with no rows (but see 29 December: quiet time and dismissals change for every gauge as soon as the migrations are applied). First lists: X.119A, X.274, X.119. The X.119A alert in force (24 Dec 13:05, 26 tambons) is left as it is. Design: `docs/superpowers/specs/2026-12-24-strict-gauge-area-design.md`, amending the 20 Dec design. Not built yet.
 - **Reason:** the X.119A alert reached all 26 Kolok tambons, upstream ones included; the owner asked for own tambon plus downstream, strictly.
+
+## 2026-12-29: how overlapping alerts behave now that a gauge warns its own area
+- **An alert folded into a later automatic one that a person cancelled no longer counts as its gauge's quiet time.** Reason: the cancelling was about the other gauge, and a river still above its line must not go unwarned for 12 hours.
+- **An automatic gauge alert never replaces a reservoir's alert at the same level.** Reason: the gauge's all-clear would then lift the dam's warning while the dam is still full.
+- **A tambon shows the most severe alert in force on it, not the newest (then the newest among equals).** Reason: safety rule 3, a later and lower alert must never lower the level people see; a person who wants a lower level replaces or cancels the higher alert.
+- **A real alert always comes before a drill, on every screen, whatever their levels and times.** Reason: a drill must never hide a real warning from someone in danger.
+
+## 2026-12-29: the automatic all-clear waits for everything over the same ground
+Migration `20261221090200_a8_all_clear_holds.sql`, not applied to the live database.
+- **A gauge's all-clear waits until every gauge over the same ground is down by the alarm's own two-reading test, on its Watch line.** That is the alert's own gauge whatever the alert's level, every armed gauge whose area touches the alert, and the gauge of any alert it replaced, armed or not. One low reading is not down, and nor is silence. Reason: a wrong all-clear sends people back into flood water, and a gauge that went straight to Warning would otherwise clear while still above Watch.
+- **A gauge with no Watch line is judged on the lowest line it does have.** Only a gauge with no line at all holds nothing. Reason: a missing Watch is not a sign that the river is low.
+- **A silent gauge that is neither armed nor behind a replaced alert holds nothing.** Reason: nobody has asked the alarm to listen to it.
+- **It also waits for a reservoir whose alert it replaced, until that reservoir passes its own all-clear test.** Reason: a gauge's Evacuate can replace a dam's Warning, and its all-clear would lift the dam's while the dam is still full.
+- **It waits too for a ticked reservoir above the same tambons that is at its alarm share, filling or not, and for any reservoir there whose alarm is drafted and waiting.** When an alarm and an all-clear come due in one check, the alarm goes first. Reason: people must not be sent home minutes before a dam's warning. The reservoir's last figures count however old they are.
+- **No automatic all-clear, a gauge's or a reservoir's, lifts a dam release notice.** An alert that replaced one, directly or down the chain, stands until a person acts, whatever end time the notice gave. A notice somebody cancelled no longer counts. Reason: that time is when the gates should shut, not when the water has passed, and Jaga does not invent a travel time.
+- **Alerts joined by shared tambons clear together or not at all.** Another alert in force holds the all-clear, unless every alert in the joined group is an automatic gauge alert that could clear now by its own test. Reason: no all-clear may reach a tambon where another alert stays in force, and two automatic alerts must not wait for each other for ever. The cost is an alert standing longer.
+- **All of it is asked when the all-clear is drafted and again when a held draft comes due.** A reservoir's own all-clear waits only for a release notice its alert replaced; otherwise it is as before. (Changed 30 December: it now asks what a gauge's asks, below.)
+- **The admins' bell gets a silent line, "All-clear waiting".** Reason: a silent gauge or a person's alert can hold an all-clear for ever, and only a person can end that.
+
+## 2026-12-29: what changes the moment the area migrations are applied, before any list is reviewed
+- **Quiet time and dismissals belong to the gauge, not the zone, from the moment of applying.** Only the area an alert reaches waits for a reviewed list. So cancelling one gauge's alert, or dismissing its draft, no longer silences the zone: another ticked gauge of the zone that is above its line publishes at the next check, to the whole zone while its list is unreviewed. To stop a zone, untick its gauges (`docs/runbook.md`). This corrects the earlier wording that nothing changes until a list is reviewed. Reason: a person's word on one river says nothing about another that is still high.
+- **While the alarm is in real mode, a drill it published is not quiet time, for a gauge or a reservoir.** In drill mode a drill counts as before. Reason: a drill in the morning must not silence a real flood that afternoon.
+- **Drafts the old alarm marked "sent" lose their link to the alert they would have replaced** (in `20261221090100`). Reason: the link would hold back that alert's all-clear, and its neighbours', for ever.
+- **Not decided here:** whether a gauge should stay quiet for 12 hours after its own all-clear. It does, as before; that is the owner's call.
+
+## 2026-12-29: the rising-gauge bell and the falling marker follow each gauge's area
+Migration `20261221090300_a8_area_bell_falling.sql`, not applied to the live database.
+- **The admins' "rising gauge" bell rings for a gauge above its own Watch and below its Warning while any tambon of its area is under no real alert of Watch or worse.** An alert elsewhere in its zone no longer silences it. Reason: a rising river whose people nobody has warned must be seen.
+- **The public "water falling" marker is worked out per gauge, for that gauge's area.** It shows only for a gauge that raised an alert in force, or for a zone's key gauge when an alert no gauge raised is in force there. Reason: a place must not read "falling" because of a different river.
+- **No falling marker while another of those rivers in the same zone is not falling, nor over ground shared with a gauge that raised an alert and is not falling**, the gauges of replaced alerts included. A neighbouring zone's key gauge counts too when a person's or a reservoir's alert covers this ground and some of that zone's alone. A silent gauge is not falling. Reason: the marker must never read as a reason to stand down. The cost is fewer markers.
+
+## 2026-12-29: how the generator picks a gauge's list
+Choices made while building `pipeline/basins areas`, for the owner to check.
+- **A tambon is in when at least 0.5 km of the traced path lies inside it** (`gauge_areas.min_tambon_path_km`); the gauge's own tambon is always in. Reason: a line that clips a corner is noise on a 30 m model. What is left out is named in `areas.md`.
+- **Tambons on the path but outside the gauge's zone are included**, and marked so. Reason: the water does not stop at the zone's edge.
+- **A list needs at least one `path` row before it can be marked reviewed.** A manual entry that repeats a path tambon stays `path`. Reason: manual extras alone must never narrow the alarm.
 
 ## 2026-12-29: the rain and gauge-evidence lines no longer say "Thailand time"
 - **Decision:** the words are removed from those four lines in Thai, Malay and English. The times shown are unchanged.
 - **Reason:** the owner's rule of 13 October: the users are in Thailand, so no clock says whose time it is.
+
+## 2026-12-30: a reservoir's all-clear waits for what a river's does
+- **Decision:** the automatic "safe to return" of a reservoir now waits for the same things as a gauge's: rivers and reservoirs over the same ground high or silent, a release notice it replaced, rain on the places it covers, and any other alert in force over them (a person's, a release notice, or an automatic one that could not clear now itself). A river reading there that moved faster than a river can holds the draft for the grace time. A reservoir's alert can itself "clear now", so two alerts that are both down do not wait for each other. Migration `20261221090350`, not applied.
+- **Reason:** the owner's yes, after it was found that a reservoir could say "safe to return" over a river still high, in the rain, or beside a person's Warning. A silent gauge holds too, since nobody knows its river is down.

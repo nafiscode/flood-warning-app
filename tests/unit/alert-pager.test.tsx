@@ -21,6 +21,12 @@ describe("the alerts under the map, one at a time", () => {
     ]);
   });
 
+  it("puts every real alert before any drill", () => {
+    const drill = exampleAlert("evacuate", ["940101"], { drill: true });
+    const real = exampleAlert("watch", ["900101"]);
+    expect(sortPaged(paged(drill, real)).map((p) => p.alert.level)).toEqual(["watch", "evacuate"]);
+  });
+
   it("one alert: no pager buttons, but everything rule 3 asks for", () => {
     const { container, getByText } = renderWithIntl(
       <AlertPager

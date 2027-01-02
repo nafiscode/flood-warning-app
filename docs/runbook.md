@@ -171,8 +171,38 @@ What to do when one arrives:
 2. Check the gauge on `/admin/signals`: do the gauges upstream agree, and is the rise real?
 3. If it is right, leave it and set the next-update time as you would for your own alert. If it is
    wrong, **cancel** it with a reason, or **replace** it with the right level - never delete it.
-4. That zone then stays quiet for 12 hours (`quiet_hours`) at that level or lower; a higher level
-   publishes again at once.
+4. That **gauge** then stays quiet for 12 hours (`quiet_hours`) at that level or lower; a higher
+   level publishes again at once. Until the per-gauge area migrations are applied, the whole zone
+   stays quiet instead.
+
+### To stop a whole zone (once the per-gauge area migrations are applied)
+
+Cancelling one gauge's alert, or dismissing its draft, silences that gauge only. Another ticked
+gauge of the zone that is above its line publishes at the next check, within five minutes, whether
+or not any list has been reviewed. If the whole zone must stop:
+
+1. On `/admin/signals`, **untick every gauge of the zone** first. A gauge of a neighbouring zone
+   whose list reaches these tambons, and a reservoir above them, are ticked separately.
+2. Dismiss any draft still waiting: unticking does not stop a draft already made.
+3. Cancel the alerts that are wrong.
+4. Watch the rivers yourself and publish by hand: no new automatic alarm will go out for this
+   zone (an automatic all-clear for an alert still in force can). Tick the gauges again as
+   soon as they can be trusted, and write it in the handover note.
+
+### An all-clear that is waiting
+
+The bell says "All-clear waiting" and `/admin/signals` says what holds it. A river's all-clear and,
+once `20261221090350` is applied, a reservoir's wait for the same things. **Look at the river
+first**: the hold is there because nobody knows it is down.
+
+- **A gauge or reservoir that is high or silent over the same places:** unticking it releases the
+  hold, but not if it is the alert's own, if its alert was replaced by this one, or if its
+  automatic alert is still in force there.
+- **Another alert in force there** (a person's, a release notice, or an automatic one that cannot
+  clear yet): it holds until it clears, or somebody cancels or replaces it.
+- **A dam release notice this alert replaced:** only a person lifts that.
+
+Then a person publishes the all-clear, or replaces or cancels the alert.
 
 ### A draft that is waiting for you
 
@@ -189,6 +219,124 @@ admin's phone rings with a deadline, and the gauge is marked **"Reading looks wr
 4. Clear the suspect mark on `/admin/signals` once you trust the gauge again ("Believe this gauge
    again"). Until you do, every crossing on that gauge waits the grace time instead of going out
    at once.
+
+### Applying the per-gauge area migrations
+
+**First** run `npm run db:migrations`. `20261221090000` and `20261221090100` must show as not
+applied. An earlier cut of both (21 December, same numbers, different contents) was on this branch;
+if either was ever applied, `db:push` would silently skip the new file. Then stop and rewrite them
+under new numbers.
+
+Safest is to switch the `jaga-auto-alarm` cron job off just before the push and on again just after
+it (no automatic alarm goes out meanwhile). After any push that stopped part way, also check
+`/admin/alerts` for a lower alert published over a higher one. In the check below, 5a lists only
+cancellations and dismissals: also look at every 5b gauge whose area has no alert at that level in
+force.
+
+Six migrations, `20261221090000` to `20261221090350`, applied with the owner's yes. Each stops by
+itself if a function it replaces is not the one it was written from. From the moment they are in,
+quiet time belongs to each gauge, not the zone.
+
+**Before**, run this against the database. It only reads.
+
+```sql
+begin read only;
+-- 1. Each function is the one the migrations were written from. Any row that is not `true`: stop.
+select v.name,
+       coalesce(md5(replace(p.prosrc, E'\r', '')) = v.want, false) as as_expected
+  from (values
+    ('public.auto_alarm_check()', '6dcf0d387b19157ee6b123996545bf58'),
+    ('public.auto_alarm_publish(uuid)', '025dcf3bc42ac6824353b385fc10bd8e'),
+    ('public.auto_alarm_chain(uuid, text, public.alert_level, boolean)', '81df0f0c9af4200dd3e1cfbc6786d322'),
+    ('public.auto_alarm_chain_head(uuid, text, public.alert_level, boolean)', 'bdbf5e4247b4724431e2b5e7cd0d763a'),
+    ('public.tambon_level(text, public.hazard_type)', '6fd3d3ec9f60f50c8240a52ce5a0d48a'),
+    ('public.admin_attention()', '4354bf067ff96eb992b8b793de5c8c2e'),
+    ('public.gauge_at_watch()', '77df611cc2c001ec946b02dbfdac708d'),
+    ('public.zone_water_falling()', '3defbdee2990b7d915b07f2f37940ce6')) as v (name, want)
+  left join pg_proc p on p.oid = to_regprocedure(v.name);
+-- 2. Answered drafts that hold back an all-clear now. 20261221090100 lets these alerts go, so
+--    their all-clears may follow soon after it.
+select x.id, coalesce(s.code, x.dam_code) as gauge_or_dam, x.level, x.created_at,
+       x.supersedes as alert, a.level as alert_level,
+       a.cancelled_at is null and a.superseded_by is null as alert_in_force
+  from public.auto_alarm_events x
+  left join public.stations s on s.id = x.station_id
+  left join public.alerts a on a.id = x.supersedes
+ where x.status = 'sent' and x.supersedes is not null
+ order by x.created_at;
+-- 3. Ticked gauges with no water level for 3 hours: each will hold the all-clears over its ground.
+select s.code, o.ts as last_reading
+  from public.auto_alarm_gauges g
+  join public.stations s on s.id = g.station_id
+  left join lateral (
+    select ob.ts from public.observations ob
+     where ob.station_id = s.id and ob.variable = 'water_level_msl' and ob.value is not null
+     order by ob.ts desc limit 1) o on true
+ where g.enabled and (o.ts is null or o.ts < now() - interval '3 hours')
+ order by s.code;
+-- 4. Alerts in force over the same tambons at different levels: people there will see the most
+--    severe, no longer the newest.
+select a.id as higher, a.level as higher_level, a.issued_at as higher_issued,
+       b.id as lower, b.level as lower_level, b.issued_at as lower_issued,
+       count(*) as shared_tambons
+  from public.alerts a
+  join public.alert_tambons ta on ta.alert_id = a.id
+  join public.alert_tambons tb on tb.tambon = ta.tambon
+  join public.alerts b on b.id = tb.alert_id
+ where a.cancelled_at is null and a.superseded_by is null and not a.is_drill
+   and b.cancelled_at is null and b.superseded_by is null and not b.is_drill
+   and public.alert_rank(a.level) > public.alert_rank(b.level)
+ group by a.id, b.id
+ order by a.issued_at desc;
+-- 5a. Alerts cancelled and drafts dismissed in the last 12 hours.
+select 'alert cancelled' as what, a.id, a.level, a.is_drill,
+       a.signals_snapshot ->> 'subject' as gauge_or_dam, a.cancelled_at as at
+  from public.alerts a
+ where a.cancelled_at > now() - interval '12 hours' and a.level <> 'return'
+union all
+select 'draft dismissed', x.id, x.level, null, coalesce(s.code, x.dam_code), x.decided_at
+  from public.auto_alarm_events x
+  left join public.stations s on s.id = x.station_id
+ where x.status = 'dismissed' and x.decided_at > now() - interval '12 hours'
+ order by at desc;
+-- 5b. Ticked gauges at or above one of their lines now. With a row in 5a for the same zone, each
+--     may publish within five minutes of the push.
+select z.basin, s.code, r.level, r.value, r.threshold, r.observed_at
+  from public.auto_alarm_gauges g
+  join public.stations s on s.id = g.station_id
+  join public.warning_zones z on z.id = s.zone_id
+ cross join lateral public.auto_alarm_reading(s.id) r
+ where g.enabled and r.level is not null
+ order by z.basin, s.code;
+rollback;
+```
+
+- **1** has any `false`: do not apply. Somebody changed that function since; the migration has to be
+  written again from the live one.
+- **2** has rows: those alerts can clear once the migrations are in. Check the rivers.
+- **3** has rows: untick those gauges, or accept that they hold every all-clear over their zone.
+- **4** has rows: people in the shared tambons will see the higher level. Cancel or replace the
+  higher alert first if it is no longer true.
+- **5a and 5b** both have rows: a gauge in 5b that was quiet only because of something in 5a will
+  publish within five minutes. Decide about each before applying.
+
+**If the push stops after `20261221090100` and before `20261221090200` is in**, the alarm warns by
+area but its all-clears do not yet wait for the other rivers. Switch the alarm's job off until it
+is resolved:
+
+```sql
+select cron.alter_job(
+  job_id := (select jobid from cron.job where jobname = 'jaga-auto-alarm'), active := false);
+```
+
+**There are no automatic alarms, for rivers or reservoirs, while it is off**: tell every admin, and
+have somebody watch the gauges and publish by hand. The same statement with `active := true` turns
+it back on; check with `select jobname, active from cron.job where jobname = 'jaga-auto-alarm';`.
+If only `20261221090300` and later are missing, the alarm can stay on; the rising-gauge bell and the
+falling marker still go by zone, and a reservoir's all-clear does not yet wait as a river's does.
+
+**Do not run the zone drills of the plan (Task 7, step 7) in flood season without the owner's say.**
+While the mode is `drill`, no real automatic alert goes out anywhere.
 
 ## A dam operator has sent a release notice
 

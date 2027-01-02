@@ -189,7 +189,6 @@ describe("the review step", () => {
     }
     expect(container.querySelector("[data-drill='true']")).not.toBeNull();
     expect(container.querySelector("[data-publish]")!.textContent).toBe("Save as a drill");
-    expect(container.querySelector("[data-review-overlaps='1']")).not.toBeNull();
     // LINE is off until ticked (owner, 22 Oct), so no quota is spent and none is reported.
     expect(container.textContent).not.toContain("201 of 200");
     fireEvent.click(container.querySelector("input[name='modeChoice'][value='real']")!);
@@ -197,6 +196,41 @@ describe("the review step", () => {
     expect(container.textContent).not.toContain("201 of 200");
     fireEvent.click(container.querySelector("input[name='channels'][value='line']")!);
     expect(container.textContent).toContain("201 of 200");
+  });
+
+  it("counts only the overlaps of the kind being published, and says a lower one is still sent", async () => {
+    answer({
+      preview: {
+        ...PREVIEW,
+        overlaps: [
+          { id: "x", level: "watch", drill: false, shared: 1 },
+          { id: "y", level: "watch", drill: true, shared: 1 },
+          { id: "z", level: "warning", drill: true, shared: 1 },
+        ],
+      },
+      launched: false,
+    });
+    const { container } = renderWithIntl(form(), "en");
+    fireEvent.click(container.querySelector("[data-review]")!);
+    await waitFor(() => expect(container.querySelector("[data-publish]")).not.toBeNull());
+    // A drill nobody receives: nothing is said about phones.
+    const silent = container.querySelector("[data-review-overlaps='2']")!.textContent!;
+    expect(silent).not.toMatch(/sent|phones/);
+    expect(silent).toContain("Replace with a new alert");
+    fireEvent.click(container.querySelector("input[name='modeChoice'][value='drillSent']")!);
+    await waitFor(() =>
+      expect(container.querySelector("[data-review-overlaps='2']")?.textContent).toContain(
+        "still sent to the drill’s audience",
+      ),
+    );
+    fireEvent.click(container.querySelector("input[name='modeChoice'][value='real']")!);
+    // Leaving a sent drill changes the words, so the review is asked for again.
+    await waitFor(() =>
+      expect(container.querySelector("[data-review-overlaps='1']")).not.toBeNull(),
+    );
+    const note = container.querySelector("[data-review-overlaps='1']")!.textContent!;
+    expect(note).toContain("still sent to people’s phones");
+    expect(note).toContain("Replace with a new alert");
   });
 
   it("asks for a second yes before an Evacuate, and only then", async () => {

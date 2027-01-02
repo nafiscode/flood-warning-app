@@ -1,6 +1,6 @@
 import type { ExpressionSpecification } from "maplibre-gl";
 import { alert as alertColors, type AlertLevel } from "@/lib/brand/tokens";
-import { isStale, type PublicAlert, type PublicStatus } from "@/lib/public-status";
+import { isStale, mostSevereAlert, type PublicAlert, type PublicStatus } from "@/lib/public-status";
 
 const NOTHING = "rgba(0, 0, 0, 0)";
 
@@ -9,14 +9,14 @@ function rgba(hex: string, alpha: number): string {
   return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
 
-/** The alert in force for each tambon that has one: the newest alert naming it wins. */
+/** The alert in force for each tambon that has one: the most severe naming it, then the newest. */
 export function alertByTambon(status: PublicStatus): Map<string, PublicAlert> {
-  const byTambon = new Map<string, PublicAlert>();
+  const naming = new Map<string, PublicAlert[]>();
   for (const alert of status.alerts) {
     if (alert.hazard !== "flood") continue;
-    for (const code of alert.tambons) if (!byTambon.has(code)) byTambon.set(code, alert);
+    for (const code of alert.tambons) naming.set(code, [...(naming.get(code) ?? []), alert]);
   }
-  return byTambon;
+  return new Map([...naming].map(([code, alerts]) => [code, mostSevereAlert(alerts)!]));
 }
 
 /**

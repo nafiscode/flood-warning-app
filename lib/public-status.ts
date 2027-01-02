@@ -69,13 +69,56 @@ export type PublicStatus = {
 export type AreaStatus =
   { kind: "alert"; alert: PublicAlert } | { kind: "normal" } | { kind: "notInService" };
 
-/** The alert in force for a tambon: the newest one that names it. */
+/** For ordering only ("most severe first"): return sits just above normal. */
+const SEVERITY: Record<AlertLevel, number> = {
+  normal: 0,
+  return: 1,
+  watch: 2,
+  warning: 3,
+  evacuate: 4,
+};
+
+type Ranked = { level: AlertLevel; drill?: boolean };
+
+/**
+ * How much an alert matters beside another: any real alert before any drill, then by level. The
+ * one place this order is kept; every list and every "which one shows" goes through it.
+ */
+export function alertRank(a: Ranked): number {
+  return (a.drill ? 0 : 10) + SEVERITY[a.level];
+}
+
+/** For sorting: real before drill, then the most severe, then the newest. */
+export function mostSevereFirst(
+  a: Ranked & Pick<PublicAlert, "issuedAt">,
+  b: Ranked & Pick<PublicAlert, "issuedAt">,
+): number {
+  return alertRank(b) - alertRank(a) || Date.parse(b.issuedAt) - Date.parse(a.issuedAt);
+}
+
+/**
+ * Of several alerts in force on one tambon, the one it shows: a real one before any drill, then
+ * the most severe, then the newest. A later, lower alert never lowers the level (safety rule 3),
+ * and one past its next-update time counts like any other. `tambon_level()` in the database keeps
+ * the same rule, and leaves drills out altogether.
+ */
+export function mostSevereAlert<T extends Ranked>(newestFirst: readonly T[]): T | null {
+  let best: T | null = null;
+  for (const a of newestFirst) {
+    if (!best || alertRank(a) > alertRank(best)) best = a;
+  }
+  return best;
+}
+
+/** The alert in force that decides what a tambon shows: the most severe naming it. */
 export function alertForTambon(
   status: PublicStatus,
   tambon: string,
   hazard = "flood",
 ): PublicAlert | null {
-  return status.alerts.find((a) => a.hazard === hazard && a.tambons.includes(tambon)) ?? null;
+  return mostSevereAlert(
+    status.alerts.filter((a) => a.hazard === hazard && a.tambons.includes(tambon)),
+  );
 }
 
 export function areaStatus(status: PublicStatus, tambon: string): AreaStatus {
@@ -97,15 +140,6 @@ export function reasonFor(alert: Pick<PublicAlert, "reason" | "messages">, local
 export function isStale(alert: Pick<PublicAlert, "nextUpdateAt">, now: number): boolean {
   return now > Date.parse(alert.nextUpdateAt);
 }
-
-/** For ordering only ("most severe first"): return sits just above normal. */
-const SEVERITY: Record<AlertLevel, number> = {
-  normal: 0,
-  return: 1,
-  watch: 2,
-  warning: 3,
-  evacuate: 4,
-};
 
 export function severity(status: AreaStatus): number {
   return status.kind === "alert" ? SEVERITY[status.alert.level] : 0;
@@ -240,9 +274,11 @@ export function damReleaseAt(
   tambon: string | null,
 ): string | null {
   if (!status || !tambon) return null;
-  const alert = status.alerts.find(
+  const naming = status.alerts.filter(
     (a) => a.release?.damCode === damCode && a.tambons.includes(tambon),
   );
+  // A drill's gates never opened: its clock counts only where there is no real release.
+  const alert = naming.find((a) => !a.drill) ?? naming[0];
   return alert?.release?.gatesOpenAt ?? null;
 }
 
