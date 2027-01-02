@@ -2721,7 +2721,7 @@ Migration `20261221090200_a8_all_clear_holds.sql`, not applied to the live datab
 - **Quiet time and dismissals belong to the gauge, not the zone, from the moment of applying.** Only the area an alert reaches waits for a reviewed list. So cancelling one gauge's alert, or dismissing its draft, no longer silences the zone: another ticked gauge of the zone that is above its line publishes at the next check, to the whole zone while its list is unreviewed. To stop a zone, untick its gauges (`docs/runbook.md`). This corrects the earlier wording that nothing changes until a list is reviewed. Reason: a person's word on one river says nothing about another that is still high.
 - **While the alarm is in real mode, a drill it published is not quiet time, for a gauge or a reservoir.** In drill mode a drill counts as before. Reason: a drill in the morning must not silence a real flood that afternoon.
 - **Drafts the old alarm marked "sent" lose their link to the alert they would have replaced** (in `20261221090100`). Reason: the link would hold back that alert's all-clear, and its neighbours', for ever.
-- **Not decided here:** whether a gauge should stay quiet for 12 hours after its own all-clear. It does, as before; that is the owner's call.
+- **Not decided here:** whether a gauge should stay quiet for 12 hours after its own all-clear. It did when this was written; the owner changed it the same day (below).
 
 ## 2026-12-29: the rising-gauge bell and the falling marker follow each gauge's area
 Migration `20261221090300_a8_area_bell_falling.sql`, not applied to the live database.
@@ -2735,6 +2735,10 @@ Choices made while building `pipeline/basins areas`, for the owner to check.
 - **Tambons on the path but outside the gauge's zone are included**, and marked so. Reason: the water does not stop at the zone's edge.
 - **A list needs at least one `path` row before it can be marked reviewed.** A manual entry that repeats a path tambon stays `path`. Reason: manual extras alone must never narrow the alarm.
 
+## 2026-12-29: the alarm's own all-clear ends a gauge's quiet time
+- **Decision:** a gauge whose alert the alarm has lifted with an automatic all-clear (its own, or the one it was folded into) warns again as soon as its river rises again. A dismissed draft and the cancellation of an automatic alert still keep the 12 hours. So does a person's say that replaces the automatic all-clear: their all-clear put straight over it, or an alert of theirs at that level or worse that they then cancel. No other all-clear counts after it (30 December: not one over a later automatic alert, nor one for a person's own alert); a lower alert of theirs never holds back a higher one. A new alert of a person's that does not replace the all-clear (it has closed by itself after an hour) does not count, so the alarm may warn again. Reservoir quiet time is unchanged, but where a gauge's alert was folded into a reservoir's, the reservoir's all-clear also ends it, so a river still high warns again within minutes. The new alert replaces the alarm's all-clear over the same area. Migration `20261221090400`, not applied.
+- **Reason:** the owner: a river that rose again after "safe to return" raised nothing until 12 hours after the first alert.
+
 ## 2026-12-29: the rain and gauge-evidence lines no longer say "Thailand time"
 - **Decision:** the words are removed from those four lines in Thai, Malay and English. The times shown are unchanged.
 - **Reason:** the owner's rule of 13 October: the users are in Thailand, so no clock says whose time it is.
@@ -2742,3 +2746,11 @@ Choices made while building `pipeline/basins areas`, for the owner to check.
 ## 2026-12-30: a reservoir's all-clear waits for what a river's does
 - **Decision:** the automatic "safe to return" of a reservoir now waits for the same things as a gauge's: rivers and reservoirs over the same ground high or silent, a release notice it replaced, rain on the places it covers, and any other alert in force over them (a person's, a release notice, or an automatic one that could not clear now itself). A river reading there that moved faster than a river can holds the draft for the grace time. A reservoir's alert can itself "clear now", so two alerts that are both down do not wait for each other. Migration `20261221090350`, not applied.
 - **Reason:** the owner's yes, after it was found that a reservoir could say "safe to return" over a river still high, in the rain, or beside a person's Warning. A silent gauge holds too, since nobody knows its river is down.
+
+## 2026-12-31: what a person does to an alert and the gauge's quiet time
+- **Decision** (the owner, "change all 3"): (1) a person's all-clear over an automatic alert no longer keeps the gauge quiet; only one put straight over the alarm's own all-clear does, and (2) only when it covers the gauge's whole area; (3) after a person lowers an automatic alert, the gauge warns again once the river rises above where it stood at that moment (or if it had no reading then). A cancellation and a dismissed draft keep the 12 hours. Each warning starts its own quiet time, so one act brings at most one new alert. Reservoirs are unchanged. Replaces the 30 December and 29 December lines above where they differ. Migration `20261221090400`, not applied.
+- **Reason:** an admin's all-clear or lowering should not leave a rising river silent for hours. To stop a faulty gauge, untick it.
+
+## 2026-12-31: reservoirs follow the same rules, and a margin after a lowering
+- **Decision** (the owner, "Yes, build these two changes"): reservoirs take the three rules above. After a lowering, an alert returns only once the water is 10 cm (river) or one point of full capacity (reservoir) above where it stood then; a higher level is never held back, and with no reading then it warns again. The margins are settings (`auto_alarm.lowered`). So that the whole-area rule means something for a reservoir, the alarm's own all-clear now also ends a reservoir's quiet time, as it does a river's. Migration `20261221090400`, not applied.
+- **Reason:** one set of rules for both, and no new alert from a centimetre of noise.

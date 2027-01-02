@@ -398,7 +398,8 @@ describe("quiet time belongs to the gauge", () => {
     expect(await inForce()).toHaveLength(0);
   });
 
-  it("the same gauge stays quiet after its own all-clear has closed", async () => {
+  /** `up` warns, falls, and the alarm's own all-clear goes out. Returns that all-clear's id. */
+  const warnedThenCleared = async () => {
     await review(up, upList);
     await at(up, up.watch + 0.04);
     await check();
@@ -410,11 +411,274 @@ describe("quiet time belongs to the gauge", () => {
     const back = await inForce();
     expect(back).toHaveLength(1);
     expect(back[0]).toMatchObject({ level: "return", codes: upList });
+    return back[0]!.id;
+  };
+
+  it("the same gauge warns again when its river rises after the alarm's own all-clear", async () => {
+    const allClear = await warnedThenCleared();
     // What alert_auto_close() does to an all-clear an hour later.
-    await db.query("update public.alerts set cancelled_at = now() where id = $1", [back[0]!.id]);
+    await db.query("update public.alerts set cancelled_at = now() where id = $1", [allClear]);
     await at(up, up.watch + 0.04);
     await check();
-    expect(await inForce()).toHaveLength(0);
+    expect(await inForce()).toMatchObject([{ level: "watch", gauge: up.code, codes: upList }]);
+  });
+
+  it("warns again while that all-clear is still showing: once, and replacing it", async () => {
+    const allClear = await warnedThenCleared();
+    await at(up, up.watch + 0.04);
+    await check();
+    await check();
+    expect((await inForce()).map((x) => x.level)).toEqual(["watch"]);
+    expect(await supersededBy(allClear)).toBe((await inForce())[0]!.id);
+  });
+
+  it("an all-clear reaching beyond the new alert stays for the others", async () => {
+    const allClear = await warnedThenCleared();
+    await review(up, upList.slice(0, 1));
+    await at(up, up.watch + 0.04);
+    await check();
+    expect((await inForce()).map((x) => x.level).sort()).toEqual(["return", "watch"]);
+    expect(await supersededBy(allClear)).toBeNull();
+  });
+
+  it.each([
+    ["the same area", 2],
+    ["only part of it", 1],
+  ])(
+    "a person's lower alert after the all-clear, over %s, never holds back a Warning",
+    async (_what, n) => {
+      const allClear = await warnedThenCleared();
+      // As if the first alert had been a Warning.
+      await db.query(
+        "update public.auto_alarm_events set level = 'warning' where station_id = $1 and level = 'watch'",
+        [up.id],
+      );
+      const theirs = await byHand("watch", upList.slice(0, n));
+      await db.query("update public.alerts set superseded_by = $2 where id = $1", [
+        allClear,
+        theirs,
+      ]);
+      await at(up, up.warning + 0.04);
+      await check();
+      expect((await inForce()).filter((x) => x.level === "warning")).toMatchObject([
+        { gauge: up.code, codes: upList },
+      ]);
+    },
+  );
+
+  const warnings = async () => (await inForce()).filter((x) => x.level === "warning");
+
+  it("a person's all-clear over a later automatic Watch does not hold back a Warning", async () => {
+    await warningThenCleared();
+    await at(up, up.watch + 0.04);
+    await check();
+    const watch = (await inForce())[0]!;
+    expect(watch.level).toBe("watch");
+    await supersede(watch.id, await byHand("return", upList));
+    await at(up, up.warning + 0.04);
+    await check();
+    expect(await warnings()).toMatchObject([{ gauge: up.code, codes: upList }]);
+  });
+
+  it("an all-clear for a person's Watch does not hold back a Warning", async () => {
+    const allClear = await warningThenCleared();
+    const theirs = await byHand("watch", upList);
+    await supersede(allClear, theirs);
+    await supersede(theirs, await byHand("return", upList));
+    await at(up, up.warning + 0.04);
+    await check();
+    expect(await warnings()).toMatchObject([{ gauge: up.code, codes: upList }]);
+  });
+
+  it.each(["return", "watch"])(
+    "a person's %s after the alarm's all-clear keeps the quiet time",
+    async (level) => {
+      const allClear = await warnedThenCleared();
+      const theirs = await byHand(level, upList);
+      await db.query("update public.alerts set superseded_by = $2 where id = $1", [
+        allClear,
+        theirs,
+      ]);
+      // Cancelled for a warning, so that only the quiet time can hold the alarm back.
+      if (level === "watch") await cancel(theirs);
+      await at(up, up.watch + 0.04);
+      await check();
+      expect((await inForce()).map((x) => x.level)).toEqual(level === "watch" ? [] : ["return"]);
+    },
+  );
+
+  it("a gauge whose alert was folded into another's warns again after that one's all-clear", async () => {
+    await review(up, upList);
+    await review(down, downList);
+    await at(up, up.watch + 0.04);
+    await check();
+    await ageBy(1);
+    await at(down, down.watch + 0.04);
+    await check();
+    await ageBy(7);
+    await at(up, up.watch - 0.5);
+    await at(down, down.watch - 1);
+    await check();
+    expect((await inForce()).map((x) => x.level)).toEqual(["return"]);
+    await at(up, up.watch + 0.04);
+    await check();
+    expect((await inForce()).filter((x) => x.level === "watch")).toMatchObject([
+      { gauge: up.code, codes: upList },
+    ]);
+  });
+
+  const supersede = (old: string, by: string) =>
+    db.query("update public.alerts set superseded_by = $2 where id = $1", [old, by]);
+  /** `up` publishes a Warning, its river falls, the alarm says all clear. */
+  const warningThenCleared = async () => {
+    await review(up, upList);
+    await at(up, up.warning + 0.04);
+    await check();
+    await ageBy(6);
+    await at(up, up.watch - 0.5);
+    await at(down, down.watch - 1);
+    await check();
+    const back = await inForce();
+    expect(back).toMatchObject([{ level: "return", codes: upList }]);
+    return back[0]!.id;
+  };
+  /** `up`'s automatic Warning, over its whole list. */
+  const warned = async () => {
+    await review(up, upList);
+    await at(up, up.warning + 0.04);
+    await check();
+    const f = await inForce();
+    expect(f).toMatchObject([{ level: "warning", codes: upList }]);
+    return f[0]!.id;
+  };
+  const automatic = async (level: string) =>
+    (await inForce()).filter((x) => x.level === level && x.gauge === up.code);
+
+  it("a person's all-clear put over the automatic Warning does not keep the gauge quiet", async () => {
+    const first = await warned();
+    await supersede(first, await byHand("return", upList));
+    await check();
+    expect(await automatic("warning")).toMatchObject([{ codes: upList }]);
+    // And only once: the new Warning has its own quiet time.
+    await check();
+    await check();
+    expect(await automatic("warning")).toHaveLength(1);
+    expect(await eventsOf(up)).toHaveLength(2);
+  });
+
+  it("a person's all-clear for part of the area does not keep the gauge quiet", async () => {
+    const allClear = await warningThenCleared();
+    await supersede(allClear, await byHand("return", upList.slice(0, 1)));
+    await at(up, up.warning + 0.04);
+    await check();
+    expect(await automatic("warning")).toMatchObject([{ codes: upList }]);
+  });
+
+  it("an admin stops a faulty gauge by unticking it before the all-clear", async () => {
+    const first = await warned();
+    await as(db, { uid: w.admin });
+    await db.query("select public.admin_set_auto_alarm($1, false)", [up.id]);
+    await asOwner(db);
+    await supersede(first, await byHand("return", upList));
+    await check();
+    expect(await automatic("warning")).toHaveLength(0);
+  });
+
+  /** A person lowered the Warning to a Watch an hour ago, the river then `then` above its line. */
+  const lowered = async (then: number) => {
+    const first = await warned();
+    const theirs = await byHand("watch", upList);
+    await db.query("update public.alerts set issued_at = now() - interval '1 hour' where id = $1", [
+      theirs,
+    ]);
+    await supersede(first, theirs);
+    return async (now: number) => {
+      await readings(up, [
+        [100, up.warning + then],
+        [70, up.warning + then],
+        [20, up.warning + now],
+        [8, up.warning + now],
+      ]);
+      await check();
+    };
+  };
+
+  it("after a person lowered a Warning, the river at or below that level stays quiet", async () => {
+    const river = await lowered(0.3);
+    await river(0.3);
+    expect(await automatic("warning")).toHaveLength(0);
+    await river(0.1);
+    expect(await automatic("warning")).toHaveLength(0);
+  });
+
+  it("and warns again once the river rises above the level it was lowered at", async () => {
+    const river = await lowered(0.1);
+    await river(0.3);
+    expect(await automatic("warning")).toMatchObject([{ codes: upList }]);
+    await river(0.4);
+    expect(await automatic("warning")).toHaveLength(1);
+  });
+
+  it("a slow rise in steps stays quiet until it is 10 cm above where it was lowered", async () => {
+    const river = await lowered(0.1);
+    await river(0.13);
+    await river(0.16);
+    await river(0.19);
+    expect(await automatic("warning")).toHaveLength(0);
+    await river(0.2);
+    expect(await automatic("warning")).toMatchObject([{ codes: upList }]);
+  });
+
+  it("takes the margin from the settings", async () => {
+    await db.query(
+      `update public.system_settings
+          set value = jsonb_set(value, '{lowered,river_m}', '0.5') where key = 'auto_alarm'`,
+    );
+    const river = await lowered(0.1);
+    await river(0.4);
+    expect(await automatic("warning")).toHaveLength(0);
+    await river(0.6);
+    expect(await automatic("warning")).toHaveLength(1);
+  });
+
+  /** The same, with the admin's own Warning (a rewording, say) put in first. */
+  const reworded = async (then: number) => {
+    const first = await warned();
+    const own = await byHand("warning", upList);
+    await supersede(first, own);
+    const theirs = await byHand("watch", upList);
+    await db.query("update public.alerts set issued_at = now() - interval '1 hour' where id = $1", [
+      theirs,
+    ]);
+    await supersede(own, theirs);
+    return async (now: number) => {
+      await readings(up, [
+        [100, up.warning + then],
+        [70, up.warning + then],
+        [20, up.warning + now],
+        [8, up.warning + now],
+      ]);
+      await check();
+    };
+  };
+
+  it("counts a lowering with the admin's own alert in between, with the same margin", async () => {
+    const river = await reworded(0.1);
+    await river(0.19);
+    expect(await automatic("warning")).toHaveLength(0);
+    await river(0.2);
+    expect(await automatic("warning")).toMatchObject([{ codes: upList }]);
+  });
+
+  it("warns again where the river had no reading to compare with", async () => {
+    const first = await warned();
+    const theirs = await byHand("watch", upList);
+    await db.query("update public.alerts set issued_at = now() - interval '1 day' where id = $1", [
+      theirs,
+    ]);
+    await supersede(first, theirs);
+    await check();
+    expect(await automatic("warning")).toHaveLength(1);
   });
 });
 
@@ -774,5 +1038,142 @@ describe("the rules themselves", () => {
       "select 1 from pg_proc where proname in ('auto_alarm_chain', 'auto_alarm_chain_head')",
     );
     expect(old).toHaveLength(0);
+  });
+});
+
+describe("a reservoir, and what a person does to its alert", () => {
+  const DAM = "ban_baik";
+  let area: string[];
+  beforeEach(async () => {
+    area = (
+      await rows<{ c: string }>(
+        db,
+        `select t.tambon_code as c from public.dam_tambons t
+           join public.dams d on d.code = t.dam_code and d.geometry_source = t.source
+          where d.code = $1 order by 1`,
+        [DAM],
+      )
+    ).map((r) => r.c);
+    expect(area.length).toBeGreaterThan(1);
+    await db.query(
+      `insert into public.auto_alarm_dams (dam_code, enabled) values ($1, true)
+       on conflict (dam_code) do update set enabled = true`,
+      [DAM],
+    );
+    await db.query("delete from public.dam_readings where dam_code = $1", [DAM]);
+    // The rivers over the same ground are low and reporting: a silent one holds an all-clear.
+    for (const g of [down, up]) await at(g, g.watch - 1);
+  });
+  /** A reading of the reservoir at this share of its capacity, so many hours ago. */
+  const stored = (hoursAgo: number, share: number) =>
+    db.query(
+      `insert into public.dam_readings (dam_code, observed_at, storage_mcm, window_h)
+       select code, now() - make_interval(mins => $2::integer), storage_max_mcm * $3, 24
+         from public.dams where code = $1`,
+      [DAM, Math.round(hoursAgo * 60), share],
+    );
+  const supersede = (old: string, by: string) =>
+    db.query("update public.alerts set superseded_by = $2 where id = $1", [old, by]);
+  const warnings = async () => (await inForce()).filter((x) => x.level === "warning");
+  /** The reservoir's automatic Warning, on a reservoir filling past its share. */
+  const warned = async () => {
+    await stored(30, 0.955);
+    await stored(20, 0.96);
+    await check();
+    const f = await warnings();
+    expect(f).toMatchObject([{ codes: area }]);
+    return f[0]!.id;
+  };
+  /** Then it fell, and the alarm said all clear; then it fills again. */
+  const clearedThenFull = async () => {
+    await warned();
+    await ageBy(7);
+    await stored(12, 0.8);
+    await stored(11, 0.79);
+    await check();
+    const back = await inForce();
+    expect(back).toMatchObject([{ level: "return" }]);
+    return back[0]!.id;
+  };
+  const fills = async () => {
+    await stored(2, 0.96);
+    await stored(1, 0.97);
+    await check();
+  };
+
+  it("a person's all-clear put over its automatic Warning does not keep it quiet", async () => {
+    await supersede(await warned(), await byHand("return", area));
+    await check();
+    await check();
+    expect(await warnings()).toMatchObject([{ codes: area }]);
+  });
+
+  it("a person's all-clear over the alarm's own, for the whole area, keeps it quiet", async () => {
+    await supersede(await clearedThenFull(), await byHand("return", area));
+    await fills();
+    expect(await warnings()).toHaveLength(0);
+  });
+
+  it("a person's all-clear for part of its area does not keep it quiet", async () => {
+    await supersede(await clearedThenFull(), await byHand("return", area.slice(0, 1)));
+    await fills();
+    expect(await warnings()).toMatchObject([{ codes: area }]);
+  });
+
+  /** A person lowered the automatic Warning to a Watch ten hours ago, the reservoir at 96%. */
+  const lowered = async () => {
+    const first = await warned();
+    const theirs = await byHand("watch", area);
+    await db.query(
+      "update public.alerts set issued_at = now() - interval '10 hours' where id = $1",
+      [theirs],
+    );
+    await supersede(first, theirs);
+  };
+
+  it("after a lowering, a slow rise under 1% of capacity stays quiet, and 1% warns", async () => {
+    await lowered();
+    for (const [hoursAgo, share] of [
+      [8, 0.963],
+      [6, 0.966],
+      [4, 0.969],
+    ] as const) {
+      await stored(hoursAgo, share);
+      await check();
+    }
+    expect(await warnings()).toHaveLength(0);
+    await stored(2, 0.97);
+    await check();
+    expect(await warnings()).toMatchObject([{ codes: area }]);
+  });
+
+  it("counts a lowering with the admin's own alert in between", async () => {
+    const first = await warned();
+    const own = await byHand("warning", area);
+    await supersede(first, own);
+    const theirs = await byHand("watch", area);
+    await db.query(
+      "update public.alerts set issued_at = now() - interval '10 hours' where id = $1",
+      [theirs],
+    );
+    await supersede(own, theirs);
+    await stored(8, 0.969);
+    await check();
+    expect(await warnings()).toHaveLength(0);
+    await stored(2, 0.97);
+    await check();
+    expect(await warnings()).toMatchObject([{ codes: area }]);
+  });
+
+  it("warns again where the reservoir had no reading to compare with", async () => {
+    const first = await warned();
+    const theirs = await byHand("watch", area);
+    await db.query(
+      "update public.alerts set issued_at = now() - interval '10 days' where id = $1",
+      [theirs],
+    );
+    await supersede(first, theirs);
+    await check();
+    expect(await warnings()).toHaveLength(1);
   });
 });
